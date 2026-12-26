@@ -165,10 +165,15 @@ function buildHistoryGallery() {
   const grid = $('#historyGallery');
   if (!grid) return;
   const pick = new Set([
+    'photos/landmarks/wx_history_1990_189.webp',
     'photos/landmarks/px_hist_wenchang_1995.webp',
+    'photos/landmarks/wx_history_1995_190.webp',
+    'photos/landmarks/wx_history_1995_194.webp',
     'photos/landmarks/px_hist_old_map.webp',
     'photos/landmarks/px_huaixi_gate.webp',
-    'photos/landmarks/px_hist_hall_plan.webp',
+    'photos/landmarks/wx_history_2026_207.webp',
+    'photos/landmarks/wx_history_2024_150.webp',
+    'photos/landmarks/wx_history_2024_152.webp',
     'photos/landmarks/px_hist_centennial_2024.webp',
   ]);
   const order = [...pick];
@@ -177,15 +182,17 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json').then((r) => r.json()).then((data) => {
+fetch('data.json?v=9').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
+  const badge = $('.btn-badge');
+  if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
   buildTimeline(); buildPlaces(); buildHistoryGallery();
 }).catch((err) => { $('#timelineMeta').textContent = '索引加载失败：' + err.message; });
 
 /* ============================================================================
    2. 暖纸莫兰迪建筑沙盘风 · 四川省蓬溪中学 3D 四级立体台地校园
       真实还原「东低西高、南低北高」川中浅丘多层阶梯台地、白砖挡土墙毛石堡坎、
-      斜坡环道、绵延凤凰山与西麓浅丘，配 59 幅去重实拍与校史档案
+      斜坡环道、绵延凤凰山与西麓浅丘，配 219 幅去重实拍与校史档案
    ============================================================================ */
 const canvas = $('#gl');
 const pinsLayer = $('#pinsLayer');
@@ -2040,7 +2047,7 @@ function updateTourBar() {
   const s = TOUR_STOPS[tourIdx];
   if (tourOn) el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length} · ${esc(s.name)}</strong> — ${esc(s.desc)}`;
   else if (fpvOn) el.innerHTML = `<strong>第一视角跟随中</strong> · 拖动画面可随时退出并自由环视`;
-  else el.innerHTML = `<strong>自由操控中</strong> · 左键旋转 / 滚轮缩放 / 点击任意建筑看 ${PHOTOS.length || 59} 幅实拍`;
+  else el.innerHTML = `<strong>自由操控中</strong> · 左键旋转 / 滚轮缩放 / 点击任意建筑看 ${PHOTOS.length || 219} 幅实拍`;
 }
 function goTourStop(idx, start = true) {
   tourIdx = (idx + TOUR_STOPS.length) % TOUR_STOPS.length; tourElapsed = 0;
@@ -2368,7 +2375,7 @@ updateTourBar();
 $('#loading').style.display = 'none';
 requestAnimationFrame(animate);
 
-/* ---------- 极轻校园背景轻音乐（《水边的阿狄丽娜》与《起风了》交替循环，按需加载、极轻音量淡入淡出） ---------- */
+/* ---------- 极轻校园背景轻音乐（《水边的阿狄丽娜》与《起风了》交替循环，含清晰播放/暂停与独立静音键） ---------- */
 {
   const BGM_TRACKS = [
     { title: '水边的阿狄丽娜', src: './audio/01_adeline.mp3',  vol: 0.20 },
@@ -2376,14 +2383,22 @@ requestAnimationFrame(animate);
   ];
   const bgmAudio = new Audio();
   bgmAudio.preload = 'none';
-  let bgmIdx = 0, bgmPlaying = false, bgmUserMuted = false, bgmFadeTimer = null;
-  const btnToggle = $('#bgmToggle'), btnNext = $('#bgmNext');
+  let bgmIdx = 0, bgmPlaying = false, bgmUserPaused = false, bgmMuted = false, bgmFadeTimer = null;
+  const btnToggle = $('#bgmToggle'), btnMute = $('#bgmMute'), btnNext = $('#bgmNext');
 
   function updateBgmUI() {
-    if (!btnToggle) return;
     const t = BGM_TRACKS[bgmIdx];
-    btnToggle.classList.toggle('playing', bgmPlaying);
-    btnToggle.textContent = bgmPlaying ? `♪ ${t.title}` : `♪ 轻音乐 · ${t.title}`;
+    if (btnToggle) {
+      const activePlay = bgmPlaying && !bgmMuted;
+      btnToggle.classList.toggle('playing', activePlay);
+      btnToggle.textContent = bgmPlaying ? `⏸ ${t.title}` : `▶ 播放 · ${t.title}`;
+      btnToggle.title = bgmPlaying ? '点击暂停背景轻音乐' : '点击播放背景轻音乐';
+    }
+    if (btnMute) {
+      btnMute.classList.toggle('muted', bgmMuted);
+      btnMute.textContent = bgmMuted ? '🔇 已静音' : '🔇 静音';
+      btnMute.title = bgmMuted ? '点击恢复声音' : '一键静音';
+    }
   }
 
   function fadeVolumeTo(target, ms = 1400) {
@@ -2406,6 +2421,7 @@ requestAnimationFrame(animate);
     if (!bgmAudio.src.endsWith(tr.src.replace('./', ''))) {
       bgmAudio.src = tr.src;
     }
+    bgmAudio.muted = bgmMuted;
     bgmAudio.volume = autoFade ? 0.01 : tr.vol;
     const p = bgmAudio.play();
     if (p && typeof p.then === 'function') {
@@ -2425,41 +2441,61 @@ requestAnimationFrame(animate);
   }
 
   bgmAudio.addEventListener('ended', () => {
-    if (!bgmUserMuted) playTrack(bgmIdx + 1, true);
+    if (!bgmUserPaused && !bgmMuted) playTrack(bgmIdx + 1, true);
   });
 
   if (btnToggle) {
     btnToggle.addEventListener('click', (e) => {
       e.stopPropagation();
       if (bgmPlaying) {
-        bgmUserMuted = true;
+        bgmUserPaused = true;
         bgmPlaying = false;
         if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
         bgmAudio.pause();
         updateBgmUI();
       } else {
-        bgmUserMuted = false;
+        bgmUserPaused = false;
+        bgmMuted = false;
+        bgmAudio.muted = false;
         playTrack(bgmIdx, true);
       }
+    });
+  }
+  if (btnMute) {
+    btnMute.addEventListener('click', (e) => {
+      e.stopPropagation();
+      bgmMuted = !bgmMuted;
+      bgmAudio.muted = bgmMuted;
+      if (bgmMuted) {
+        bgmUserPaused = true;
+        if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+        if (bgmPlaying) { bgmAudio.pause(); bgmPlaying = false; }
+      } else {
+        bgmUserPaused = false;
+        if (!bgmPlaying) playTrack(bgmIdx, true);
+      }
+      updateBgmUI();
     });
   }
   if (btnNext) {
     btnNext.addEventListener('click', (e) => {
       e.stopPropagation();
-      bgmUserMuted = false;
+      bgmUserPaused = false;
+      bgmMuted = false;
+      bgmAudio.muted = false;
       playTrack(bgmIdx + 1, true);
     });
   }
 
-  window.__pengxiBgmMuted = () => bgmUserMuted || !bgmPlaying;
+  window.__pengxiBgmMuted = () => bgmMuted || bgmUserPaused || !bgmPlaying;
   function tryAutoStart(e) {
-    if (bgmUserMuted || bgmPlaying) return;
-    if (e && e.target && (e.target.id === 'bgmToggle' || e.target.id === 'bgmNext')) return;
+    if (bgmUserPaused || bgmMuted || bgmPlaying) return;
+    if (e && e.target && e.target.closest && e.target.closest('#bgmBar')) return;
     playTrack(bgmIdx, true);
   }
   window.addEventListener('pointerdown', tryAutoStart, { passive: true });
   window.addEventListener('keydown', tryAutoStart, { passive: true });
-  setTimeout(() => { if (!bgmUserMuted && !bgmPlaying) playTrack(0, true); }, 600);
+  setTimeout(() => { if (!bgmUserPaused && !bgmMuted && !bgmPlaying) playTrack(0, true); }, 600);
   updateBgmUI();
 }
 

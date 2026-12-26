@@ -116,6 +116,13 @@ button:hover { border-color: var(--accent); }
   border-radius: 999px; white-space: nowrap;
 }
 .bgm-btn.playing { background: var(--accent); color: var(--accent-text); }
+.bgm-mute {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 11.5px; font-weight: 500; padding: 3px 8px;
+  border-radius: 999px; white-space: nowrap;
+}
+.bgm-mute:hover { background: var(--surface-2); color: var(--accent); }
+.bgm-mute.muted { background: var(--surface-2); color: #A63E2E; font-weight: 600; }
 .bgm-next {
   border: none; background: transparent; color: var(--muted); font-size: 12px;
   width: 24px; height: 24px; padding: 0;
@@ -125,6 +132,7 @@ button:hover { border-color: var(--accent); }
 body[data-theme="dark"] .bgm-bar { border-color: rgba(114, 178, 152, 0.34); }
 body[data-theme="dark"] .bgm-btn { color: #D8E8DF; }
 body[data-theme="dark"] .bgm-btn.playing { color: #FFFFFF; }
+body[data-theme="dark"] .bgm-mute.muted { color: #F2A396; }
 
 .campus-frame {
   border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
