@@ -26,11 +26,19 @@ const favs = new Set(JSON.parse(localStorage.getItem('pengxi-favs-v2') || '[]'))
 const saveFavs = () => localStorage.setItem('pengxi-favs-v2', JSON.stringify([...favs]));
 
 let lastView = 'campus';
+let timelineBuilt = false, placesBuilt = false, historyBuilt = false;
+function ensureViewRendered(name) {
+  if (!PHOTOS.length) return;
+  if (name === 'timeline' && !timelineBuilt) { timelineBuilt = true; buildTimeline(); }
+  else if (name === 'places' && !placesBuilt) { placesBuilt = true; buildPlaces(); }
+  else if (name === 'history' && !historyBuilt) { historyBuilt = true; buildHistoryGallery(); }
+}
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
   document.querySelectorAll('#mainNav button[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   $('#favNavBtn').classList.toggle('active', name === 'gallery' && $('#galleryTitle').textContent === '我的收藏');
   if (name !== 'gallery') lastView = name;
+  ensureViewRendered(name);
   if (name === 'campus') requestAnimationFrame(resize);
   if (name === 'history' && window.__pengxiSyncCompare) requestAnimationFrame(window.__pengxiSyncCompare);
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -187,54 +195,154 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=14').then((r) => r.json()).then((data) => {
+fetch('data.json?v=15').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
-  buildTimeline(); buildPlaces(); buildHistoryGallery();
+  if (lastView !== 'campus') ensureViewRendered(lastView);
 }).catch((err) => { $('#timelineMeta').textContent = '索引加载失败：' + err.message; });
 
 /* ============================================================================
-   2. 暖纸莫兰迪建筑沙盘风 · 四川省蓬溪中学 3D 四级立体台地校园
+   2. 电影级四季光影 · 四川省蓬溪中学 3D 四级立体台地校园（v15 全链路防闪退升级）
       真实还原「东低西高、南低北高」川中浅丘多层阶梯台地、白砖挡土墙毛石堡坎、
-      斜坡环道、绵延凤凰山与西麓浅丘，配 219 幅去重实拍与校史档案
+      8 条实心斜坡环道、绵延凤凰山与西麓浅丘，配实时水面倒影、四季冬雪与顺坡自由漫步
    ============================================================================ */
+const IS_MOBILE = /iPhone|iPad|iPod|Android|Mobile|MicroMessenger/i.test(navigator.userAgent) || (window.innerWidth <= 760);
 const canvas = $('#gl');
 const pinsLayer = $('#pinsLayer');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: !IS_MOBILE || (window.devicePixelRatio || 1) < 2,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: true,
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = IS_MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+let shadowFrameTick = 0;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.04;
+renderer.toneMappingExposure = 1.06;
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xF6F2EA);
-scene.fog = new THREE.Fog(0xF6F2EA, 440, 1080);
+scene.background = new THREE.Color(0xDCEAF6);
+scene.fog = new THREE.Fog(0xDCEAF6, 420, 1080);
 
-const camera = new THREE.PerspectiveCamera(34, 1.6, 0.5, 1800);
+// 桌面端轻量 IBL 环境反射贴图（手机端跳过 HDR CubeMap 省显存防 OOM）
+if (!IS_MOBILE) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envSc = new THREE.Scene();
+  const envDome = new THREE.Mesh(
+    new THREE.SphereGeometry(40, 16, 12),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      uniforms: {},
+      vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 vP;
+        void main(){
+          float h = clamp(vP.y, -1.0, 1.0);
+          vec3 sky = mix(vec3(0.88, 0.92, 0.97), vec3(0.38, 0.62, 0.88), pow(max(h, 0.0), 0.65));
+          vec3 gnd = mix(vec3(0.78, 0.74, 0.67), vec3(0.48, 0.45, 0.40), clamp(-h * 1.6, 0.0, 1.0));
+          vec3 col = h >= 0.0 ? sky : gnd;
+          float sun = pow(max(dot(vP, normalize(vec3(0.55, 0.62, 0.42))), 0.0), 18.0);
+          col += vec3(1.12, 0.96, 0.78) * sun * 0.90;
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    })
+  );
+  envSc.add(envDome);
+  const envRT = pmrem.fromScene(envSc, 0.04);
+  scene.environment = envRT.texture;
+  if ('environmentIntensity' in scene) scene.environmentIntensity = 0.72;
+  envDome.geometry.dispose();
+  envDome.material.dispose();
+  pmrem.dispose();
+}
+
+// 电影级着色器动态天空穹顶（天顶→地平线渐变 + 太阳米氏光晕 + FBM 飘移柔云，联动昼夜与五态四季）
+const skyUniforms = {
+  uZenith: { value: new THREE.Color(0x4E8ED4) },
+  uHorizon: { value: new THREE.Color(0xDAEAF6) },
+  uGround: { value: new THREE.Color(0xDCD6CA) },
+  uSunDir: { value: new THREE.Vector3(0.45, 0.65, 0.42).normalize() },
+  uSunCol: { value: new THREE.Color(0xFFF3D4) },
+  uSunPower: { value: 1.0 },
+  uCloudAlpha: { value: 0.42 },
+  uCloudTint: { value: new THREE.Color(0xFFFFFF) },
+  uTime: { value: 0 },
+};
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(1280, 32, 20),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: skyUniforms,
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform vec3 uZenith, uHorizon, uGround, uSunDir, uSunCol, uCloudTint;
+      uniform float uSunPower, uCloudAlpha, uTime;
+      varying vec3 vDir;
+      float hash21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float vnoise(vec2 p){
+        vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x), mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      float fbm(vec2 p){
+        float v = 0.0, a = 0.5; mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for(int i = 0; i < 4; i++){ v += a * vnoise(p); p = rot * p * 2.05 + vec2(1.7, 9.2); a *= 0.5; }
+        return v;
+      }
+      void main(){
+        vec3 d = normalize(vDir); float h = d.y; vec3 col;
+        if (h >= 0.0) {
+          col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.58));
+          float sDot = max(dot(d, normalize(uSunDir)), 0.0);
+          float halo = pow(sDot, 8.0) * 0.28 + pow(sDot, 48.0) * 0.42;
+          float disc = smoothstep(0.9982, 0.9994, sDot) * 1.15;
+          col += uSunCol * (halo + disc) * uSunPower;
+          if (uCloudAlpha > 0.01 && h > 0.025) {
+            vec2 uv = d.xz / (h + 0.20) * 0.82 + vec2(uTime * 0.012, uTime * 0.005);
+            float n = fbm(uv);
+            float cMask = smoothstep(0.46, 0.78, n) * smoothstep(0.025, 0.22, h) * uCloudAlpha;
+            col = mix(col, uCloudTint * (0.84 + 0.28 * pow(sDot, 3.0) * uSunPower), clamp(cMask, 0.0, 0.82));
+          }
+        } else {
+          col = mix(uHorizon, uGround, clamp(-h * 3.8, 0.0, 1.0));
+        }
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  })
+);
+scene.add(skyDome);
+
+const camera = new THREE.PerspectiveCamera(34, 1.6, 0.4, 2200);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.enablePan = true;
-controls.screenSpacePanning = true;
-controls.panSpeed = 1.1;
+controls.screenSpacePanning = false;
+controls.panSpeed = 1.05;
 controls.maxPolarAngle = Math.PI * 0.478;
-controls.minDistance = 20;
+controls.minDistance = 18;
 controls.maxDistance = 560;
 
-// 温润日光建筑棚拍光效（暖白半球光 + 柔和暖阳 + 淡青背补光）
-const hemiLight = new THREE.HemisphereLight(0xFFFDF8, 0xB2AA9C, 0.96);
+// 立体感日光（明朗暖阳 + 清润冷色天光半球 + 柔青背补光）
+const hemiLight = new THREE.HemisphereLight(0xCCE2FA, 0x9C9282, IS_MOBILE ? 0.78 : 0.66);
 scene.add(hemiLight);
-const sunLight = new THREE.DirectionalLight(0xFFF4E0, 1.32);
+const sunLight = new THREE.DirectionalLight(0xFFF3DB, 1.56);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
 sunLight.shadow.camera.left = -310; sunLight.shadow.camera.right = 310;
 sunLight.shadow.camera.top = 310; sunLight.shadow.camera.bottom = -310;
-sunLight.shadow.camera.near = 20; sunLight.shadow.camera.far = 760;
+sunLight.shadow.camera.near = 20; sunLight.shadow.camera.far = 780;
 sunLight.shadow.bias = -0.00035; sunLight.shadow.normalBias = 0.04;
+sunLight.shadow.radius = 2.2;
 scene.add(sunLight);
-const fillLight = new THREE.DirectionalLight(0xD8E7F4, 0.34);
+scene.add(sunLight.target);
+const fillLight = new THREE.DirectionalLight(0xC5DCF4, 0.26);
 fillLight.position.set(-165, 92, -135);
 scene.add(fillLight);
 
@@ -246,12 +354,303 @@ const MAT = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness:
 const teachingWinMats = [];
 const dormWinMats = [];
 const lampMats = [];
+const lampHalos = [];
 const lampLights = [];
 const carHeadMats = [];
 const carTailMats = [];
 const clickableMeshes = [];
 const pinRegistry = [];
-const edgeMat = new THREE.LineBasicMaterial({ color: 0x7A7266, transparent: true, opacity: 0.18 });
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x7A7266, transparent: true, opacity: 0.14 });
+
+// 建筑底部接触阴影（Contact AO）与夜晚路灯柔光晕
+const contactAoTex = (() => {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 14, 64, 64, 62);
+  g.addColorStop(0, 'rgba(22, 20, 16, 0.38)');
+  g.addColorStop(0.62, 'rgba(22, 20, 16, 0.20)');
+  g.addColorStop(1, 'rgba(22, 20, 16, 0.0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+})();
+const contactAoMat = new THREE.MeshBasicMaterial({ map: contactAoTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+function addContactShadow(parent, x, z, w, d, y = 0.04) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w + 3.4, d + 3.4), contactAoMat);
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 1;
+  parent.add(m); return m;
+}
+const lampHaloTex = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+  g.addColorStop(0, 'rgba(255, 240, 192, 0.88)');
+  g.addColorStop(0.24, 'rgba(255, 200, 110, 0.30)');
+  g.addColorStop(0.55, 'rgba(255, 180, 82, 0.06)');
+  g.addColorStop(1, 'rgba(255, 176, 76, 0.0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+})();
+
+// 程序化碎叶肌理（配合有机微扰树冠，告别光滑圆球树！）
+const surfLeaf = (() => {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  let sr = 404; const fr = () => (sr = (sr * 16807) % 2147483647) / 2147483647;
+  ctx.fillStyle = '#F6F7F4'; ctx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 420; i++) {
+    const x = fr() * 128, y = fr() * 128, r = 2 + fr() * 4.5, v = fr();
+    ctx.fillStyle = v > 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(26,42,24,0.15)';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(2, 2);
+  return map;
+})();
+const leafClusterGeo = (() => {
+  const g = new THREE.IcosahedronGeometry(1, IS_MOBILE ? 1 : 2);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const n = 1 + 0.14 * Math.sin(x * 5.2 + y * 3.7) * Math.cos(z * 4.9 - y * 2.8) + 0.08 * Math.sin(z * 7.3 + x * 6.1);
+    pos.setXYZ(i, x * n, y * n, z * n);
+  }
+  g.computeVertexNormals();
+  return g;
+})();
+
+// 实时平面镜面水面倒影系统（怀昔园跪象池 + 西侧标准泳池与双圆池共享离屏镜像缓冲，近距高清倒影+手机节流零卡顿！）
+const waterReflectRT = new THREE.WebGLRenderTarget(IS_MOBILE ? 256 : 512, IS_MOBILE ? 256 : 512, {
+  minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true,
+});
+const reflectCam = new THREE.PerspectiveCamera();
+const waterTexMatrix = new THREE.Matrix4();
+const _biasMat = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+const _reflLook = new THREE.Vector3(), _reflFwd = new THREE.Vector3(), _waterWorldPos = new THREE.Vector3();
+const waterClipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.0);
+const waterReflectMeshes = [];
+const waterReflectMats = [];
+const waterSharedTime = { value: 0 };
+let waterFrameTick = 0;
+
+function makeReflectWaterMat({ baseMap = null, tint = 0x4E8E88, reflectMin = 0.24, reflectMax = 0.78, waveAmp = 0.011, waveFreq = 0.65 } = {}) {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uReflectTex: { value: waterReflectRT.texture },
+      uTexMatrix: { value: waterTexMatrix },
+      uBaseMap: { value: baseMap },
+      uHasBaseMap: { value: baseMap ? 1.0 : 0.0 },
+      uTint: { value: new THREE.Color(tint) },
+      uTime: waterSharedTime,
+      uReflMin: { value: reflectMin },
+      uReflMax: { value: reflectMax },
+      uWaveAmp: { value: waveAmp },
+      uWaveFreq: { value: waveFreq },
+      uSunDir: skyUniforms.uSunDir,
+      uSunCol: skyUniforms.uSunCol,
+      uSunPow: skyUniforms.uSunPower,
+      uFogCol: { value: new THREE.Color(0xD8E9F7) },
+      uFogNear: { value: 380.0 },
+      uFogFar: { value: 1080.0 },
+    },
+    vertexShader: `
+      uniform mat4 uTexMatrix;
+      varying vec4 vReflUv; varying vec2 vUv; varying vec3 vWorldPos;
+      void main() {
+        vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz; vReflUv = uTexMatrix * wp;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `
+      uniform sampler2D uReflectTex; uniform sampler2D uBaseMap;
+      uniform float uHasBaseMap, uTime, uReflMin, uReflMax, uWaveAmp, uWaveFreq, uSunPow, uFogNear, uFogFar;
+      uniform vec3 uTint, uSunDir, uSunCol, uFogCol;
+      varying vec4 vReflUv; varying vec2 vUv; varying vec3 vWorldPos;
+      void main() {
+        vec2 p = vWorldPos.xz * uWaveFreq;
+        float w1 = sin(p.x * 1.9 + uTime * 1.55 + cos(p.y * 1.4 - uTime * 0.9));
+        float w2 = cos(p.y * 2.3 - uTime * 1.25 + sin(p.x * 1.6 + uTime * 1.1));
+        vec2 ripple = vec2(w1, w2) * uWaveAmp;
+        vec2 projUv = vReflUv.xy / max(0.0001, vReflUv.w);
+        vec3 refl = texture2D(uReflectTex, clamp(projUv + ripple, vec2(0.004), vec2(0.996))).rgb;
+        vec3 baseCol = uTint;
+        if (uHasBaseMap > 0.5) {
+          vec3 texC = texture2D(uBaseMap, clamp(vUv + ripple * 0.45, vec2(0.002), vec2(0.998))).rgb;
+          baseCol = mix(texC, uTint, 0.14);
+        } else {
+          baseCol *= (0.86 + 0.14 * sin(p.x * 0.9 + p.y * 0.7));
+        }
+        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        vec3 nrm = normalize(vec3(ripple.x * 5.2, 1.0, ripple.y * 5.2));
+        float fresnel = mix(uReflMin, uReflMax, pow(1.0 - clamp(dot(nrm, viewDir), 0.0, 1.0), 2.3));
+        vec3 col = mix(baseCol, refl, fresnel);
+        vec3 halfV = normalize(normalize(uSunDir) + viewDir);
+        col += uSunCol * pow(max(dot(nrm, halfV), 0.0), 72.0) * 0.48 * uSunPow;
+        float fogF = smoothstep(uFogNear, uFogFar, length(cameraPosition - vWorldPos));
+        gl_FragColor = vec4(mix(col, uFogCol, fogF), 1.0);
+      }`,
+  });
+  waterReflectMats.push(mat);
+  return mat;
+}
+let walkOn = false;
+function updateWaterReflection() {
+  if (!waterReflectMeshes.length) return;
+  let best = null, bestDist = Infinity, bestY = 6.4;
+  for (let i = 0; i < waterReflectMeshes.length; i++) {
+    const m = waterReflectMeshes[i];
+    if (!m.visible) continue;
+    m.getWorldPosition(_waterWorldPos);
+    const d = _waterWorldPos.distanceTo(camera.position);
+    if (d < bestDist) { bestDist = d; best = m; bestY = _waterWorldPos.y; }
+  }
+  if (!best || bestDist > (IS_MOBILE ? 120 : 380)) return;
+  waterFrameTick = (waterFrameTick + 1) % (IS_MOBILE ? 4 : 2);
+  if ((!walkOn || IS_MOBILE) && waterFrameTick !== 0 && bestDist > 65) return;
+
+  reflectCam.fov = camera.fov; reflectCam.aspect = camera.aspect;
+  reflectCam.near = camera.near; reflectCam.far = camera.far;
+  reflectCam.updateProjectionMatrix();
+  reflectCam.position.set(camera.position.x, 2 * bestY - camera.position.y, camera.position.z);
+  camera.getWorldDirection(_reflFwd);
+  _reflLook.copy(camera.position).addScaledVector(_reflFwd, 30);
+  _reflLook.y = 2 * bestY - _reflLook.y;
+  reflectCam.up.set(0, 1, 0); reflectCam.lookAt(_reflLook); reflectCam.updateMatrixWorld(true);
+  waterTexMatrix.copy(_biasMat).multiply(reflectCam.projectionMatrix).multiply(reflectCam.matrixWorldInverse);
+  waterClipPlane.constant = -bestY + 0.05;
+  const prevVis = waterReflectMeshes.map((m) => m.visible);
+  waterReflectMeshes.forEach((m) => { m.visible = false; });
+  const prevAutoShadow = renderer.shadowMap.autoUpdate;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.clippingPlanes = [waterClipPlane];
+  const prevRT = renderer.getRenderTarget();
+  renderer.setRenderTarget(waterReflectRT);
+  renderer.clear();
+  renderer.render(scene, reflectCam);
+  renderer.setRenderTarget(prevRT);
+  renderer.clippingPlanes = [];
+  renderer.shadowMap.autoUpdate = prevAutoShadow;
+  waterReflectMeshes.forEach((m, i) => { m.visible = prevVis[i]; });
+}
+
+// 共享单位几何体池（大幅降低手机 WebGL 几何缓冲与显存压力！）
+const UNIT_BOX_GEO = new THREE.BoxGeometry(1, 1, 1);
+const UNIT_SPHERE_GEO = new THREE.SphereGeometry(1, IS_MOBILE ? 9 : 12, IS_MOBILE ? 7 : 9);
+const UNIT_CYL_POOL = new Map();
+function getUnitCylGeo(seg) {
+  let g = UNIT_CYL_POOL.get(seg);
+  if (!g) { g = new THREE.CylinderGeometry(1, 1, 1, seg); UNIT_CYL_POOL.set(seg, g); }
+  return g;
+}
+
+// 全校四季生态与冬雪覆盖统一注册系统
+const snowMeshes = [];
+const foliageItems = [];
+const blossomNodes = [];
+const grassItems = [];
+const winterTwigGroups = [];
+const swayTrees = [];
+const waterFloaters = [];
+let applyWaterSeason = () => {};
+let treeIdxCounter = 0, foliageSeed = 0;
+
+const leafMatOpts = { map: surfLeaf, roughness: 0.86 };
+const springLeafMats = [0x78BA62, 0x89C76E, 0x6AA959].map((c) => MAT(c, leafMatOpts));
+const summerLeafMats = [0x5B7F5C, 0x6A8D66, 0x76996E, 0x4E7353, 0x809E72].map((c) => MAT(c, leafMatOpts));
+const autumnLeafMats = [0xE3B43C, 0xD68632, 0xEAC552, 0xC46834, 0xB64B34].map((c) => MAT(c, leafMatOpts));
+const winterLeafMats = [0x586C60, 0x64726A, 0x726D65].map((c) => MAT(c, { ...leafMatOpts, roughness: 0.90 }));
+const grassSeasonMats = {
+  spring: MAT(0x9BC784, { roughness: 0.94 }),
+  autumn: MAT(0xC8B77C, { roughness: 0.94 }),
+  winter: MAT(0xE8EFF5, { roughness: 0.92 }),
+};
+const hillSeasonMats = {
+  spring: [0x8BB576, 0x79A666, 0x6A9658, 0x5B864D].map((c) => MAT(c, { roughness: 0.96 })),
+  autumn: [0xBCAA70, 0xAC965D, 0x9C814C, 0x8C6E42].map((c) => MAT(c, { roughness: 0.96 })),
+  winter: [0xE4ECF4, 0xDCE6F0, 0xD2DFEC, 0xC8D7E6].map((c) => MAT(c, { roughness: 0.92 })),
+};
+const hillMeshes = [];
+const snowMat = MAT(0xF6F9FC, { roughness: 0.90, metalness: 0.02 });
+const snowSoftMat = MAT(0xEFF5FA, { roughness: 0.92, transparent: true, opacity: 0.90 });
+const snowCapGeo = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.44);
+const coneSnowGeo = new THREE.ConeGeometry(1.18, 1.45, 7);
+
+function addSnowMesh(parent, geo, x, y, z, { rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, mat = snowMat } = {}) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  if (rx) m.rotation.x = rx;
+  if (ry) m.rotation.y = ry;
+  if (rz) m.rotation.z = rz;
+  if (sx !== 1 || sy !== 1 || sz !== 1) m.scale.set(sx, sy, sz);
+  m.castShadow = false; m.receiveShadow = true; m.visible = false;
+  parent.add(m);
+  snowMeshes.push(m);
+  return m;
+}
+function addSnowBox(parent, x, y, z, w, h, d, opts = {}) {
+  return addSnowMesh(parent, UNIT_BOX_GEO, x, y, z, { ...opts, sx: w, sy: h, sz: d, mat: opts.mat || snowMat });
+}
+function addSnowPitch(parent, x, y, z, w, d, h, axis = 'x') {
+  const span = axis === 'x' ? d + 0.9 : w + 0.9;
+  const depth = axis === 'x' ? w + 0.9 : d + 0.9;
+  const sh = h + 0.22, thick = 0.24;
+  const s = new THREE.Shape();
+  s.moveTo(-span / 2, 0.05); s.lineTo(0, sh); s.lineTo(span / 2, 0.05);
+  s.lineTo(span / 2 - 0.14, -0.02); s.lineTo(0, sh - thick); s.lineTo(-span / 2 + 0.14, -0.02);
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
+  geo.translate(0, 0, -depth / 2);
+  if (axis === 'x') geo.rotateY(Math.PI / 2);
+  return addSnowMesh(parent, geo, x, y + 0.06, z);
+}
+function registerFoliage(mesh, keepInWinter = false) {
+  const idx = foliageSeed++;
+  foliageItems.push({
+    mesh, keepInWinter,
+    summerMat: mesh.material,
+    springMat: springLeafMats[idx % springLeafMats.length],
+    autumnMat: autumnLeafMats[idx % autumnLeafMats.length],
+    winterMat: keepInWinter ? mesh.material : winterLeafMats[idx % winterLeafMats.length],
+  });
+  return mesh;
+}
+function registerGrass(mesh) {
+  grassItems.push({ mesh, summerMat: mesh.material });
+  return mesh;
+}
+const terraceTopItems = [];
+function applySeasonTheme(mode) {
+  const season = mode === 'blossom' ? 'spring' : (mode === 'autumn' ? 'autumn' : (mode === 'snow' ? 'winter' : 'summer'));
+  const isWin = season === 'winter';
+  for (const f of foliageItems) {
+    if (isWin && !f.keepInWinter) {
+      f.mesh.visible = false;
+    } else {
+      f.mesh.visible = true;
+      f.mesh.material = season === 'spring' ? f.springMat : (season === 'autumn' ? f.autumnMat : (isWin ? f.winterMat : f.summerMat));
+    }
+  }
+  for (const tw of winterTwigGroups) tw.visible = isWin;
+  for (const b of blossomNodes) {
+    const show = season === 'spring' || season === 'summer';
+    b.mesh.visible = show;
+    if (show) {
+      const k = season === 'spring' ? 1.18 : 1.0;
+      b.mesh.scale.set(b.baseScale.x * k, b.baseScale.y * k, b.baseScale.z * k);
+    }
+  }
+  for (const g of grassItems) {
+    g.mesh.material = season === 'summer' ? g.summerMat : grassSeasonMats[season];
+  }
+  for (const t of terraceTopItems) {
+    t.mat.color.setHex(season === 'spring' ? 0xB8D4A0 : (season === 'autumn' ? 0xCFC18D : (isWin ? 0xE6EDF4 : t.summerHex)));
+  }
+  for (const hm of hillMeshes) {
+    hm.mesh.material = season === 'summer' ? hm.summerMat : hillSeasonMats[season][hm.tier % 4];
+  }
+  applyWaterSeason(season);
+}
 
 // 真实川中浅丘四级阶梯台地高程基准（东低西高、南低北高）
 const GROUND_Y = 0.55;  // Tier 0：学苑路、文星路、400米田径场
@@ -260,6 +659,26 @@ const Y_MID    = 5.40;  // Tier 2：文昌大楼 A–E 栋、多功能体育馆�
 const Y_POOL   = 6.20;  // Tier 2.5：游泳池过渡台地
 const Y_AUX    = 9.00;  // Tier 3：书案路、明谦/文杰/逸夫楼、怀昔园、篮球场、2025新综合楼（+8.45m）
 const Y_LIFE   = 14.20; // Tier 4：沁馨苑高台食堂、文凰/栖梧/文凤居高坡宿舍、超市（+13.65m）
+
+// 四级台地间全部斜坡车行道与宏伟石梯步（供漫步模式顺坡平滑上下台地，严守挡墙防掉崖！）
+const WALK_RAMPS = [
+  { x0: 169, z0: -48, y0: GROUND_Y, x1: 155, z1: -48, y1: Y_PLAZA, hw: 32 },   // 正门外学苑路斜坡引道
+  { x0: 96,  z0: -12.5, y0: GROUND_Y, x1: 96,  z1: -18.2, y1: Y_PLAZA, hw: 17.5 }, // 校前广场下操场宽石阶
+  { x0: 31.8,z0: -38, y0: Y_PLAZA,  x1: 21.5,z1: -38, y1: Y_MID,   hw: 11.0 }, // 文昌大门前跨台地宏伟石梯步
+  { x0: 46,  z0: -112,y0: Y_PLAZA,  x1: 20,  z1: -112,y1: Y_MID,   hw: 5.5 },  // 跪象路东北坡道（广场→文昌北）
+  { x0: -84, z0: -112,y0: Y_MID,    x1: -102,z1: -112,y1: Y_AUX,   hw: 5.5 },  // 跪象路转书案路北坡道
+  { x0: -102,z0: -112,y0: Y_AUX,    x1: -126,z1: -116,y1: Y_LIFE,  hw: 5.4 },  // 环溪路北段上坡进食堂
+  { x0: -46, z0: 58,  y0: Y_MID,    x1: -94, z1: 58,  y1: Y_AUX,   hw: 5.8 },  // 跪象路南段爬坡（体育馆北→书案路）
+  { x0: -192,z0: 56,  y0: Y_AUX,    x1: -212,z1: 34,  y1: Y_LIFE,  hw: 5.6 },  // 环溪路西南段上坡进宿舍区
+  { x0: 58,  z0: 60,  y0: GROUND_Y, x1: 26,  z1: 68,  y1: Y_MID,   hw: 6.2 },  // 体育馆机动车通道（操场→体育馆）
+  { x0: 36,  z0: 184, y0: GROUND_Y, x1: 16,  z1: 174, y1: Y_MID,   hw: 6.0 },  // 体育馆南侧引道（文星路→体育馆）
+  { x0: -136,z0: 198, y0: GROUND_Y, x1: -136,z1: 136, y1: Y_AUX,   hw: 5.8 },  // 英才路南门坡道
+  { x0: -81.2,z0: -58,y0: Y_MID,    x1: -88.4,z1: -58,y1: Y_AUX,   hw: 4.5 },  // 文昌西上书案路北石阶
+  { x0: -81.2,z0: -22,y0: Y_MID,    x1: -88.4,z1: -22,y1: Y_AUX,   hw: 4.5 },  // 文昌西上书案路中石阶
+  { x0: -81.2,z0: 22, y0: Y_MID,    x1: -88.4,z1: 22, y1: Y_AUX,   hw: 4.5 },  // 文昌西上书案路南石阶
+  { x0: -156,z0: -104.5,y0: Y_AUX,  x1: -156,z1: -114.5,y1: Y_LIFE, hw: 7.8 }, // 沁馨苑门前依山长台阶
+  { x0: -206,z0: 100.5,y0: Y_AUX,   x1: -206,z1: 91.5, y1: Y_LIFE, hw: 5.0 },  // 文凤居下新综合楼石阶
+];
 
 function getTerrainY(lx, lz) {
   if ((lx <= -118 && lx >= -268 && lz <= -114 && lz >= -162) ||
@@ -285,10 +704,33 @@ function getTerrainY(lx, lz) {
   return GROUND_Y;
 }
 
+function getWalkGroundY(lx, lz) {
+  for (let i = 0; i < WALK_RAMPS.length; i++) {
+    const r = WALK_RAMPS[i];
+    const dx = r.x1 - r.x0, dz = r.z1 - r.z0;
+    const lenSq = dx * dx + dz * dz;
+    if (lenSq < 0.01) continue;
+    const t = ((lx - r.x0) * dx + (lz - r.z0) * dz) / lenSq;
+    if (t >= -0.06 && t <= 1.06) {
+      const px = r.x0 + dx * clamp01(t), pz = r.z0 + dz * clamp01(t);
+      const perp = Math.hypot(lx - px, lz - pz);
+      if (perp <= r.hw) {
+        return r.y0 + (r.y1 - r.y0) * clamp01(t);
+      }
+    }
+  }
+  return getTerrainY(lx, lz);
+}
+
+const walkColliders = [];
+function addWalkCollider(minX, maxX, minZ, maxZ) {
+  walkColliders.push({ minX, maxX, minZ, maxZ });
+}
+
 const world = new THREE.Group();
 scene.add(world);
 
-// 无限暖纸延伸大地（与网页 #F6F2EA 温柔衔接，呈现高级建筑沙盘感）
+// 无限暖纸延伸大地（与网页 #F6F2EA 温柔衔接）
 const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), MAT(0xEFEAE0, { roughness: 0.96 }));
 outerGround.rotation.x = -Math.PI / 2; outerGround.position.y = -0.15; outerGround.receiveShadow = true;
 world.add(outerGround);
@@ -305,10 +747,12 @@ camera.position.copy(DEFAULT_CAM);
 controls.target.copy(DEFAULT_TGT);
 controls.update();
 
-/* ---------- 精雕几何工厂 ---------- */
+/* ---------- 精雕几何工厂（全面接入共享单位几何体池省显存） ---------- */
 function box(p, x, y, z, w, h, d, c, o = {}) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), o.mat || MAT(c, o.matOpts));
+  const geo = o.edge ? new THREE.BoxGeometry(w, h, d) : UNIT_BOX_GEO;
+  const m = new THREE.Mesh(geo, o.mat || MAT(c, o.matOpts));
   m.position.set(x, y, z);
+  if (!o.edge) m.scale.set(w, h, d);
   if (o.rx) m.rotation.x = o.rx;
   if (o.ry) m.rotation.y = o.ry;
   if (o.rz) m.rotation.z = o.rz;
@@ -317,8 +761,12 @@ function box(p, x, y, z, w, h, d, c, o = {}) {
   p.add(m); return m;
 }
 function cyl(p, x, y, z, rt, rb, h, c, o = {}) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, o.seg || 16), o.mat || MAT(c, o.matOpts));
+  const seg = o.seg || (IS_MOBILE ? 10 : 14);
+  const sameR = Math.abs(rt - rb) < 0.0001;
+  const geo = sameR ? getUnitCylGeo(seg) : new THREE.CylinderGeometry(rt, rb, h, seg);
+  const m = new THREE.Mesh(geo, o.mat || MAT(c, o.matOpts));
   m.position.set(x, y, z);
+  if (sameR) m.scale.set(rt, h, rt);
   if (o.rx) m.rotation.x = o.rx;
   if (o.ry) m.rotation.y = o.ry;
   if (o.rz) m.rotation.z = o.rz;
@@ -326,9 +774,9 @@ function cyl(p, x, y, z, rt, rb, h, c, o = {}) {
   p.add(m); return m;
 }
 function sphere(p, x, y, z, r, c, o = {}) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r, o.wSeg || 14, o.hSeg || 10), o.mat || MAT(c, o.matOpts));
+  const m = new THREE.Mesh(UNIT_SPHERE_GEO, o.mat || MAT(c, o.matOpts));
   m.position.set(x, y, z);
-  if (o.sx || o.sy || o.sz) m.scale.set(o.sx || 1, o.sy || 1, o.sz || 1);
+  m.scale.set(r * (o.sx || 1), r * (o.sy || 1), r * (o.sz || 1));
   m.castShadow = o.cast !== false; m.receiveShadow = true;
   p.add(m); return m;
 }
@@ -342,7 +790,9 @@ function pitchedRoof(p, x, y, z, w, d, h, c, axis = 'x') {
   if (axis === 'x') geo.rotateY(Math.PI / 2);
   const m = new THREE.Mesh(geo, MAT(c, { roughness: 0.86 }));
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
-  p.add(m); return m;
+  p.add(m);
+  addSnowPitch(p, x, y, z, w, d, h, axis);
+  return m;
 }
 function bench(p, x, z, ry = 0, baseY = GROUND_Y + 0.05) {
   const g = new THREE.Group(); g.position.set(x, baseY, z); g.rotation.y = ry; p.add(g);
@@ -360,28 +810,36 @@ function addSolidStairs(parent, { x, z, baseY = GROUND_Y, width, steps, totalH, 
   }
 }
 
-// 莫兰迪建筑立面纹理（柔和陶土瓷砖、灰白纤细窗格、浅灰檐线、暖黄夜窗灯光）
+// 写实建筑立面纹理（按签名去重缓存 + 分通道分级分辨率，画质更细腻、显存直降 95%+ 防手机闪退！）
+const facadeMatCache = new Map();
 function makeFacadeMat({ floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1', stripe = '#B66A58', stripeH = 0.28, kind = 'teaching', ac = true }) {
-  const draw = (isEmissive) => {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const cacheKey = `${floors}|${cols}|${wall}|${win}|${stripe || ''}|${stripeH}|${kind}|${ac ? 1 : 0}`;
+  if (facadeMatCache.has(cacheKey)) return facadeMatCache.get(cacheKey);
+  const draw = (mode) => {
+    const isEmissive = mode === 'emissive', isRough = mode === 'rough', isBump = mode === 'bump';
+    const W = 512, H = 256;
+    const realW = mode === 'color' ? (IS_MOBILE ? 384 : 512) : 256;
+    const realH = mode === 'color' ? (IS_MOBILE ? 192 : 256) : 128;
+    const c = document.createElement('canvas'); c.width = realW; c.height = realH;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = isEmissive ? '#000000' : wall;
-    ctx.fillRect(0, 0, 512, 256);
-    const fh = 256 / floors, cw = 512 / cols;
-    if (!isEmissive) {
+    ctx.scale(realW / W, realH / H);
+    ctx.fillStyle = isEmissive ? '#000000' : (isRough ? '#DCDCDC' : (isBump ? '#B4B4B4' : wall));
+    ctx.fillRect(0, 0, W, H);
+    const fh = H / floors, cw = W / cols;
+    if (mode === 'color') {
       ctx.fillStyle = 'rgba(120,114,104,0.06)';
-      for (let y = 0; y < 256; y += 6) ctx.fillRect(0, y, 512, 1);
+      for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);
     }
     for (let f = 0; f < floors; f++) {
-      if (!isEmissive) {
+      if (mode === 'color') {
         if (stripe) {
           ctx.fillStyle = stripe;
-          ctx.fillRect(0, f * fh + fh * (1 - stripeH), 512, fh * stripeH);
+          ctx.fillRect(0, f * fh + fh * (1 - stripeH), W, fh * stripeH);
           ctx.fillStyle = 'rgba(255,250,242,0.14)';
-          for (let by = f * fh + fh * (1 - stripeH) + 3; by < (f + 1) * fh; by += 4) ctx.fillRect(0, by, 512, 1);
+          for (let by = f * fh + fh * (1 - stripeH) + 3; by < (f + 1) * fh; by += 4) ctx.fillRect(0, by, W, 1);
         }
         ctx.fillStyle = 'rgba(105,98,88,0.22)';
-        ctx.fillRect(0, f * fh, 512, 2.5);
+        ctx.fillRect(0, f * fh, W, 2.5);
       }
       for (let i = 0; i < cols; i++) {
         const px = 4.5, pyTop = 5.5, pyBot = stripe ? fh * stripeH + 2.5 : 6.5;
@@ -390,34 +848,51 @@ function makeFacadeMat({ floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1
         if (isEmissive) {
           if (((f * 7 + i * 11) % 5) !== 0) {
             ctx.fillStyle = (f + i) % 3 === 0 ? '#FFE6A8' : '#FFCD73';
-            ctx.fillRect(wx, wy, ww, wh);
+            ctx.fillRect(wx + 1, wy + 1, ww - 2, wh - 2);
           }
+        } else if (isRough) {
+          ctx.fillStyle = '#202020'; ctx.fillRect(wx + 1, wy + 1, ww - 2, wh - 2);
+        } else if (isBump) {
+          ctx.fillStyle = '#303030'; ctx.fillRect(wx + 1, wy + 1, ww - 2, wh - 2);
+          ctx.fillStyle = '#E0E0E0'; ctx.fillRect(wx - 2, wy + wh - 1, ww + 4, 3);
         } else {
-          ctx.fillStyle = win;
-          ctx.fillRect(wx, wy, ww, wh);
-          ctx.fillStyle = 'rgba(255,253,248,0.32)';
-          ctx.fillRect(wx, wy, ww, wh * 0.26);
-          ctx.fillStyle = 'rgba(244,240,234,0.68)';
+          const gg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+          gg.addColorStop(0, '#324E62'); gg.addColorStop(0.32, win); gg.addColorStop(1, '#3D5C70');
+          ctx.fillStyle = gg; ctx.fillRect(wx, wy, ww, wh);
+          ctx.fillStyle = 'rgba(14,22,30,0.34)'; ctx.fillRect(wx, wy, ww, wh * 0.16);
+          if ((f * 3 + i * 5) % 3 !== 0) {
+            ctx.fillStyle = 'rgba(236,230,218,0.22)';
+            ctx.fillRect(wx + 1.5, wy + wh * 0.24, ww * 0.22, wh * 0.72);
+            ctx.fillRect(wx + ww * 0.76, wy + wh * 0.24, ww * 0.20, wh * 0.72);
+          }
+          ctx.fillStyle = 'rgba(255,253,248,0.28)'; ctx.fillRect(wx, wy, ww, wh * 0.24);
+          ctx.fillStyle = 'rgba(244,240,234,0.74)';
           ctx.fillRect(wx + ww * 0.33, wy, 1.3, wh);
           ctx.fillRect(wx + ww * 0.66, wy, 1.3, wh);
           ctx.fillRect(wx, wy + wh * 0.65, ww, 1.4);
-          ctx.fillStyle = wall;
-          ctx.fillRect(i * cw - 2.2, f * fh, 4.4, fh);
+          ctx.fillStyle = wall; ctx.fillRect(i * cw - 2.2, f * fh, 4.4, fh);
           if (ac && (i % 4 === 1) && f < floors - 1) {
-            ctx.fillStyle = '#DED9CF';
-            ctx.fillRect(wx + ww - 7, wy + wh + 2, 6, 5);
+            ctx.fillStyle = '#DED9CF'; ctx.fillRect(wx + ww - 7, wy + wh + 2, 6, 5);
           }
         }
       }
     }
     const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    if (mode === 'color' || isEmissive) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = IS_MOBILE ? 1 : 2;
     return tex;
   };
-  const mat = new THREE.MeshStandardMaterial({
-    map: draw(false), roughness: 0.85, metalness: 0.03,
-    emissive: new THREE.Color(0xFFCB70), emissiveMap: draw(true), emissiveIntensity: 0,
-  });
+  const matOpts = {
+    map: draw('color'), roughness: IS_MOBILE ? 0.76 : 0.96, metalness: 0.06, envMapIntensity: 1.08,
+    emissive: new THREE.Color(0xFFCB70), emissiveMap: draw('emissive'), emissiveIntensity: 0,
+  };
+  if (!IS_MOBILE) {
+    matOpts.roughnessMap = draw('rough');
+    matOpts.bumpMap = draw('bump');
+    matOpts.bumpScale = 0.12;
+  }
+  const mat = new THREE.MeshStandardMaterial(matOpts);
+  facadeMatCache.set(cacheKey, mat);
   if (kind === 'teaching') teachingWinMats.push(mat);
   else if (kind === 'dorm') dormWinMats.push(mat);
   return mat;
@@ -586,9 +1061,10 @@ function makePoolTex() {
   return tex;
 }
 
-// 多层次自然树木（涂白梧桐/软色香樟/雪松/棕榈/垂柳/春樱秋枫）
+// 多层次自然树木（有机碎叶云团 + 四季皮肤 + 冬雪褪叶雪枝/常绿雪帽 + 雷雨摇曳！）
 function tree(p, x, z, o = {}) {
   const g = new THREE.Group(); g.position.set(x, o.baseY ?? GROUND_Y, z); p.add(g);
+  const tid = treeIdxCounter++;
   if (o.palm) {
     const th = o.h || 3.4;
     cyl(g, 0, th / 2, 0, 0.20, 0.28, th, 0x765C47, { seg: 7 });
@@ -596,32 +1072,62 @@ function tree(p, x, z, o = {}) {
       const a = (i / 7) * Math.PI * 2;
       box(g, Math.cos(a) * 1.15, th + 0.32, Math.sin(a) * 1.15, 2.2, 0.12, 0.52, 0x567E56, { ry: -a, rz: -0.26, cast: false });
     }
+    addSnowMesh(g, snowCapGeo, 0, th + 0.52, 0, { sx: 1.35, sy: 0.42, sz: 1.35 });
+    swayTrees.push({ g, phase: tid * 1.1, amp: 0.55 });
     return g;
   }
   const th = o.h || (2.3 + rnd() * 0.9);
   cyl(g, 0, th / 2, 0, 0.16, 0.25, th, 0x6F5744, { seg: 7 });
   if (o.whitewash) cyl(g, 0, 0.56, 0, 0.26, 0.28, 1.1, 0xF3EFE6, { seg: 7 });
   if (o.pine) {
-    const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.75, 3.8, 7), MAT(0x4A6E50));
+    const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.75, 3.8, 7), MAT(0x4A6E50, leafMatOpts));
     c1.position.y = th + 1.1; c1.castShadow = true; g.add(c1);
-    const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.25, 2.9, 7), MAT(0x5A7E5E));
+    const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.25, 2.9, 7), MAT(0x5A7E5E, leafMatOpts));
     c2.position.y = th + 2.9; c2.castShadow = true; g.add(c2);
+    addSnowMesh(g, coneSnowGeo, 0, th + 3.65, 0);
+    swayTrees.push({ g, phase: tid * 1.1, amp: 0.60 });
     return g;
   }
   const r = o.r || (2.1 + rnd() * 0.85);
-  const softGreens = [0x5B7F5C, 0x6A8D66, 0x76996E, 0x4E7353, 0x809E72];
-  const leaf = o.leaf ?? softGreens[Math.floor(rnd() * softGreens.length)];
-  sphere(g, 0, th + r * 0.72, 0, r, leaf, { sy: o.willow ? 1.18 : 0.84 });
-  sphere(g, r * 0.46, th + r * 0.50, r * 0.28, r * 0.64, leaf, { sy: 0.82, cast: false });
-  sphere(g, -r * 0.38, th + r * 0.56, -r * 0.26, r * 0.56, leaf, { sy: 0.84, cast: false });
+  const sy = o.willow ? 1.18 : 0.84;
+  const keepInWinter = !o.blossom && !o.willow && (tid % 5 === 0);
+  const baseLeafMat = o.leaf !== undefined ? MAT(o.leaf, leafMatOpts) : summerLeafMats[Math.floor(rnd() * summerLeafMats.length)];
+  const addCluster = (cx, cy, cz, cr, csy = sy, cast = true) => {
+    const m = new THREE.Mesh(leafClusterGeo, baseLeafMat);
+    m.position.set(cx, cy, cz); m.scale.set(cr, cr * csy, cr);
+    m.rotation.set(rnd() * 1.2, rnd() * Math.PI * 2, rnd() * 0.6);
+    m.castShadow = cast; m.receiveShadow = true; g.add(m);
+    registerFoliage(m, keepInWinter);
+    return m;
+  };
+  addCluster(0, th + r * 0.72, 0, r, sy, true);
+  addCluster(r * 0.46, th + r * 0.50, r * 0.28, r * 0.64, 0.82, false);
+  addCluster(-r * 0.38, th + r * 0.56, -r * 0.26, r * 0.56, 0.84, false);
+  if (keepInWinter) {
+    addSnowMesh(g, snowCapGeo, 0, th + r * 0.92, 0, { sx: r * 1.02, sy: r * 0.55, sz: r * 1.02 });
+  } else {
+    // 冬雪落叶树枯枝雪帽
+    const tw = new THREE.Group(); tw.visible = false;
+    for (let bi = 0; bi < 4; bi++) {
+      const ba = (bi / 4) * Math.PI * 2 + (tid % 3) * 0.4;
+      cyl(tw, Math.cos(ba) * r * 0.28, th + r * 0.42, Math.sin(ba) * r * 0.28, 0.05, 0.11, r * 0.95, 0x624E3E, { seg: 5, rx: Math.sin(ba) * 0.52, rz: -Math.cos(ba) * 0.52, cast: false });
+    }
+    addSnowMesh(tw, snowCapGeo, 0, th + r * 0.80, 0, { sx: r * 0.72, sy: r * 0.32, sz: r * 0.72, mat: snowSoftMat });
+    g.add(tw); winterTwigGroups.push(tw);
+  }
   if (o.willow) {
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      cyl(g, Math.cos(a) * r * 0.72, th + 0.45, Math.sin(a) * r * 0.72, 0.04, 0.11, 2.2, 0x86A873, { seg: 5, cast: false });
+      const wTwig = cyl(g, Math.cos(a) * r * 0.72, th + 0.45, Math.sin(a) * r * 0.72, 0.04, 0.11, 2.2, 0x86A873, { seg: 5, cast: false });
+      registerFoliage(wTwig, false);
     }
   } else if (o.blossom) {
-    for (let i = 0; i < 4; i++) sphere(g, (rnd() - 0.5) * r, th + r * 0.8, (rnd() - 0.5) * r, r * 0.40, o.blossom, { cast: false });
+    for (let i = 0; i < 4; i++) {
+      const bm = sphere(g, (rnd() - 0.5) * r, th + r * 0.8, (rnd() - 0.5) * r, r * 0.40, o.blossom, { cast: false });
+      blossomNodes.push({ mesh: bm, baseScale: bm.scale.clone() });
+    }
   }
+  swayTrees.push({ g, phase: tid * 0.9, amp: o.willow ? 1.15 : 0.78 });
   return g;
 }
 
@@ -659,7 +1165,7 @@ function registerClickable(obj, { title, filter, note = '', pinName, pinPos, pin
       openDrawer(title, list, `共 ${list.length} 幅实拍与档案，点开大图`, note);
     });
     pinsLayer.appendChild(el);
-    pinRegistry.push({ el, anchor, priority, tier });
+    pinRegistry.push({ el, anchor, priority, tier, title, filter, note, pinPos });
   }
 }
 
@@ -676,7 +1182,12 @@ function makeBlock(parent, { x, z, w, h, d, baseY = GROUND_Y, floors = 5, cols =
   g.add(body);
   box(g, 0, 0.38, 0, w + 0.5, 0.76, d + 0.5, 0xD2CABB);
   box(g, 0, h + 0.34, 0, w + 0.35, 0.68, d + 0.35, 0xEAE4D8);
-  box(g, w * 0.24, h + 1.25, 0, Math.min(4.6, w * 0.15), 1.5, Math.min(3.8, d * 0.36), 0xE2DBD0);
+  const mw = Math.min(4.6, w * 0.15), md = Math.min(3.8, d * 0.36);
+  box(g, w * 0.24, h + 1.25, 0, mw, 1.5, md, 0xE2DBD0);
+  // 自动挂顶面冬雪层 + 底部软接触阴影
+  addSnowBox(g, 0, h + 0.82, 0, w + 0.32, 0.30, d + 0.32);
+  addSnowBox(g, w * 0.24, h + 2.12, 0, mw + 0.18, 0.24, md + 0.18);
+  addContactShadow(g, 0, 0, w, d, 0.05);
   parent.add(g); return g;
 }
 
@@ -701,6 +1212,7 @@ function addTerracePlateau(pts, topY, { topColor = 0xC5D4B7, sideColor = 0xB8B1A
   s.closePath();
   const geo = new THREE.ExtrudeGeometry(s, { depth: topY, bevelEnabled: false });
   const topMat = MAT(topColor, { roughness: 0.94 });
+  terraceTopItems.push({ mat: topMat, summerHex: topColor });
   const sideMat = MAT(sideColor, { roughness: 0.90 });
   const mesh = new THREE.Mesh(geo, [topMat, sideMat]);
   mesh.rotation.x = Math.PI / 2;
@@ -718,7 +1230,7 @@ function addTerracePlateau(pts, topY, { topColor = 0xC5D4B7, sideColor = 0xB8B1A
   return mesh;
 }
 
-// 绿草斜坡护坎（衔接高低两级台地，立体感鲜明！）
+// 绿草斜坡护坎（衔接高低两级台地，接入四季变色！）
 function addGrassSlope(x0, z0, x1, z1, yLow, yHigh, run = 6.5, col = 0x8BA878) {
   const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
   if (len < 0.1) return;
@@ -735,6 +1247,7 @@ function addGrassSlope(x0, z0, x1, z1, yLow, yHigh, run = 6.5, col = 0x8BA878) {
   geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, MAT(col, { roughness: 0.95, side: THREE.DoubleSide }));
   m.receiveShadow = true;
+  registerGrass(m);
   campus.add(m);
 }
 
@@ -786,7 +1299,7 @@ addTerracePlateau([
 // 2026 贡嘎杯实拍标志：看台背后白瓷砖高挡墙 + 墙根深灰毛石堡坎
 box(campus, 35.15, GROUND_Y + 1.0, 108, 0.45, 2.0, 106, 0x7A7E82);
 box(campus, 35.18, GROUND_Y + 3.4, 108, 0.36, 2.85, 106, 0xEAE8E2);
-box(campus, 34.4, Y_MID + 0.55, 108, 1.4, 1.0, 104, 0x5A7E56);
+registerGrass(box(campus, 34.4, Y_MID + 0.55, 108, 1.4, 1.0, 104, 0x5A7E56));
 
 // Tier 2.5（Y = 6.20）：游泳池过渡台地
 addTerracePlateau([
@@ -854,11 +1367,13 @@ const hillTerraces = [
   [-290, 42, 34, 10.2, 48, 0x8BA77B, Y_LIFE - 2.0],
   [-252, 128, 38, 8.5, 32, 0x92AC82, Y_AUX - 1.0],
 ];
-for (const [hx, hz, rx, hy, rz, col, by] of hillTerraces) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(rx * 0.68, rx, hy, 24), MAT(col, { roughness: 0.96 }));
+hillTerraces.forEach(([hx, hz, rx, hy, rz, col, by], idx) => {
+  const sm = MAT(col, { roughness: 0.96 });
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rx * 0.68, rx, hy, 24), sm);
   m.scale.set(1, 1, rz / rx); m.position.set(hx, by + hy / 2, hz); m.receiveShadow = true; m.castShadow = false;
   phoenixHill.add(m);
-}
+  hillMeshes.push({ mesh: m, summerMat: sm, tier: idx });
+});
 // 凤凰山主峰 + 西肩岭 + 西麓北麓山脊共 165 棵浓密苍翠山林，打造真实川中丘陵绿海天际线！
 for (let i = 0; i < 165; i++) {
   let tx, tz, ty;
@@ -899,6 +1414,7 @@ for (let i = 0; i < 8; i++) {
 }
 const topRoof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.1, 8), MAT(0x5E6268, { roughness: 0.82 }));
 topRoof.position.y = 4.6; topRoof.castShadow = true; hilltop.add(topRoof);
+addSnowMesh(hilltop, new THREE.ConeGeometry(4.32, 2.15, 8), 0, 4.78, 0);
 
 // 凤凰山后方半透明淡化高楼剪影（依山势坐落高处，还原实拍山顶住宅天际线）
 const ghostWall = MAT(0xE2DCD0, { transparent: true, opacity: 0.46, roughness: 0.94 });
@@ -986,7 +1502,7 @@ buildGoldFence(156, 174, 44, 174, 10, GROUND_Y);
 buildGoldFence(44, -20.5, 154, -20.5, 10, Y_PLAZA);
 
 // 校前广场（2.35）与下方田径场（0.55）之间的阶梯绿篱、宣传栏与宽石阶（1:1 对照校门俯拍实景！）
-box(gateGroup, 98, Y_PLAZA + 0.48, -18.4, 108, 0.82, 2.2, 0x5E8258);
+registerGrass(box(gateGroup, 98, Y_PLAZA + 0.48, -18.4, 108, 0.82, 2.2, 0x5E8258));
 addSolidStairs(gateGroup, { x: 96, z: -17.5, baseY: GROUND_Y, width: 32, steps: 6, totalH: Y_PLAZA - GROUND_Y, depth: 4.5, dirX: 0, dirZ: 1, color: 0xDDD6C8 });
 for (const bx of [62, 96, 126]) {
   box(gateGroup, bx - 2.4, Y_PLAZA + 1.9, -18.0, 0.14, 2.9, 0.14, 0xA8ACA8);
@@ -1134,6 +1650,8 @@ const adminMain = new THREE.Mesh(new THREE.BoxGeometry(66, 17.2, 13.5), [adminEn
 adminMain.position.set(78, Y_PLAZA + 8.6, -88); adminMain.castShadow = true; adminMain.receiveShadow = true;
 adminGroup.add(adminMain);
 box(adminGroup, 78, Y_PLAZA + 17.55, -88, 66.5, 0.72, 13.9, 0xEAE4D8);
+addSnowBox(adminGroup, 78, Y_PLAZA + 18.06, -88, 66.2, 0.30, 13.6);
+addContactShadow(adminGroup, 78, -88, 66, 13.5, Y_PLAZA + 0.06);
 box(adminGroup, 83, Y_PLAZA + 8.8, -81.1, 4.4, 17.6, 1.4, 0x546E7D, { matOpts: { roughness: 0.25, metalness: 0.28 } });
 for (let my = 3.2; my <= 16.0; my += 3.2) box(adminGroup, 83, Y_PLAZA + my, -80.35, 4.5, 0.24, 0.14, 0xEAE6DE);
 
@@ -1215,6 +1733,8 @@ const dome = new THREE.Mesh(
   MAT(0xEEF0EE, { map: makeGeodesicTex(), roughness: 0.36, metalness: 0.20 })
 );
 dome.position.y = 9.0; dome.castShadow = true; dome.receiveShadow = true; planetGroup.add(dome);
+addSnowMesh(planetGroup, new THREE.SphereGeometry(5.96, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.36), 0, 9.12, 0);
+addSnowBox(planetGroup, 0, 9.35, 0, 12.6, 0.24, 12.6);
 const finial = new THREE.Group(); finial.position.set(0, 15.2, 0); planetGroup.add(finial);
 const ringMat = MAT(0xCCA856, { metalness: 0.65, roughness: 0.28 });
 finial.add(new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.08, 8, 18), ringMat));
@@ -1448,13 +1968,43 @@ registerClickable(yifuGroup, {
    8. 怀昔园 & 跪象池（Tier 3: Y_AUX = 9.00，含独立落位广场的孔子像与书案路雕塑）
    ============================================================================ */
 const gardenGroup = new THREE.Group(); gardenGroup.position.set(-134, Y_AUX, -58); campus.add(gardenGroup);
-box(gardenGroup, 0, 0.06, 0, 44, 0.12, 26, 0x7E9C6F, { cast: false });
-const pond = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 11.5, 0.16, 28), MAT(0x4E7D73, { roughness: 0.25, metalness: 0.16 }));
-pond.scale.set(1.35, 1, 0.72); pond.position.set(-3, 0.12, 2); gardenGroup.add(pond);
+const gardenLawn = box(gardenGroup, 0, 0.06, 0, 44, 0.12, 26, 0x7E9C6F, { cast: false });
+registerGrass(gardenLawn);
+// 怀昔园跪象池：物理菲涅尔实时镜面倒影 + 夜晚水中月 + 春樱飘花 / 秋叶浮水 / 冬结清冷薄冰！
+const pondWaterMat = makeReflectWaterMat({ tint: 0x3D7A72, reflectMin: 0.32, reflectMax: 0.84, waveAmp: 0.0085, waveFreq: 0.72 });
+const pondGeo = new THREE.CircleGeometry(11.4, 32);
+pondGeo.rotateX(-Math.PI / 2);
+const pond = new THREE.Mesh(pondGeo, pondWaterMat);
+pond.scale.set(1.35, 1, 0.72); pond.position.set(-3, 0.22, 2); gardenGroup.add(pond);
+waterReflectMeshes.push(pond);
+const pondRim = new THREE.Mesh(new THREE.RingGeometry(11.2, 12.0, 32), MAT(0xCFC9BE, { roughness: 0.88, side: THREE.DoubleSide }));
+pondRim.rotation.x = -Math.PI / 2; pondRim.scale.set(1.35, 0.72, 1); pondRim.position.set(-3, 0.16, 2); gardenGroup.add(pondRim);
+const pondIceGeo = new THREE.CircleGeometry(11.35, 28); pondIceGeo.rotateX(-Math.PI / 2);
+const pondIce = new THREE.Mesh(pondIceGeo, MAT(0xDDECF6, { roughness: 0.24, metalness: 0.12, transparent: true, opacity: 0.86 }));
+pondIce.scale.set(1.35, 1, 0.72); pondIce.position.set(-3, 0.25, 2); pondIce.visible = false; gardenGroup.add(pondIce);
+const pondPads = [];
 for (let i = 0; i < 24; i++) {
   const a = rnd() * Math.PI * 2, rad = 2 + rnd() * 6.5;
-  cyl(gardenGroup, -5 + Math.cos(a) * rad * 1.2, 0.24, 2.5 + Math.sin(a) * rad * 0.65, 0.82, 0.82, 0.05, 0x5E9454, { seg: 8, cast: false });
-  if (i % 5 === 0) sphere(gardenGroup, -5 + Math.cos(a) * rad * 1.2, 0.40, 2.5 + Math.sin(a) * rad * 0.65, 0.24, 0xDC8A9E, { cast: false });
+  const px = -5 + Math.cos(a) * rad * 1.2, pz = 2.5 + Math.sin(a) * rad * 0.65;
+  const pad = cyl(gardenGroup, px, 0.25, pz, 0.82, 0.82, 0.05, 0x5E9454, { seg: 8, cast: false });
+  pondPads.push(pad);
+  if (i % 5 === 0) {
+    const fl = sphere(gardenGroup, px, 0.40, pz, 0.24, 0xDC8A9E, { cast: false });
+    pondPads.push(fl);
+  }
+}
+// 跪象池春秋水面飘花/落叶微荡浮片
+const pondFloaterItems = [];
+const fLeafGeo = new THREE.PlaneGeometry(0.55, 0.38);
+for (let i = 0; i < 22; i++) {
+  const a = rnd() * Math.PI * 2, rad = 1.6 + rnd() * 7.8;
+  const fx = -3 + Math.cos(a) * rad * 1.25, fz = 2 + Math.sin(a) * rad * 0.66;
+  const fm = new THREE.Mesh(fLeafGeo, MAT(0xF5A4BA, { side: THREE.DoubleSide, roughness: 0.85 }));
+  fm.rotation.set(-Math.PI / 2, rnd() * Math.PI * 2, 0);
+  fm.position.set(fx, 0.26, fz); fm.visible = false;
+  gardenGroup.add(fm);
+  pondFloaterItems.push(fm);
+  waterFloaters.push({ mesh: fm, bx: fx, bz: fz, phase: i * 1.3 });
 }
 
 // 复古砖红仿老校二道门「蓬溪县立初级中學 / 求是·团结」（三段巴洛克波浪山花 + 十字镂空红砖窗！）
@@ -1512,9 +2062,11 @@ for (let i = 0; i < 8; i++) {
 }
 const pavEave1 = new THREE.Mesh(new THREE.ConeGeometry(4.1, 1.25, 8), MAT(0x565C63, { roughness: 0.78 }));
 pavEave1.position.y = 3.75; pavEave1.castShadow = true; pav.add(pavEave1);
+addSnowMesh(pav, new THREE.ConeGeometry(4.2, 1.28, 8), 0, 3.88, 0);
 cyl(pav, 0, 4.35, 0, 1.8, 1.9, 0.85, 0x8A342B, { seg: 8 });
 const pavRoof = new THREE.Mesh(new THREE.ConeGeometry(2.95, 1.55, 8), MAT(0x50565D, { roughness: 0.78 }));
 pavRoof.position.y = 5.25; pavRoof.castShadow = true; pav.add(pavRoof);
+addSnowMesh(pav, new THREE.ConeGeometry(3.05, 1.58, 8), 0, 5.40, 0);
 sphere(pav, 0, 6.1, 0, 0.24, 0xC6A254);
 
 // 孔子拱礼立像 + 米黄论语基座 + 树状月季花园（精确贴合广场北花坛 Tier 1 = Y_PLAZA，绝不悬空！）
@@ -1572,6 +2124,9 @@ box(canteen, 0, 5.8, 0, 52, 11.6, 22, 0xF2EFE7, { edge: true });
 box(canteen, 0, 6.2, 11.1, 38, 8.6, 0.18, 0x72A699, { matOpts: { roughness: 0.28, metalness: 0.18 } });
 for (let mx = -18; mx <= 18; mx += 4.5) box(canteen, mx, 6.2, 11.22, 0.14, 8.6, 0.1, 0xECEAE4);
 box(canteen, 0, 12.6, 4.5, 48, 0.72, 12, 0xF3F0E9);
+addSnowBox(canteen, 0, 11.78, 0, 52.2, 0.28, 22.2);
+addSnowBox(canteen, 0, 13.08, 4.5, 48.2, 0.24, 12.2);
+addContactShadow(canteen, 0, 0, 52, 22, 0.06);
 for (let cx = -20; cx <= 20; cx += 8) box(canteen, cx, 11.8, 10.0, 0.52, 1.8, 0.52, 0xEAE4D9);
 box(canteen, 2, 4.4, 12.2, 23, 1.4, 2.0, 0xC4654B);
 box(canteen, -9.0, 2.3, 12.2, 1.3, 4.6, 2.0, 0xC4654B);
@@ -1658,6 +2213,8 @@ const trackMesh = new THREE.Mesh(
   new THREE.MeshStandardMaterial({ map: makeTrack400Tex(), roughness: 0.90 })
 );
 trackMesh.position.set(100, GROUND_Y + 0.08, 88); trackMesh.receiveShadow = true; sportsGroup.add(trackMesh);
+// 冬雪天 400 米足球场内场草坪银装覆雪层
+addSnowBox(sportsGroup, 100, GROUND_Y + 0.22, 88, 62, 0.08, 108, { mat: snowSoftMat });
 for (const gz of [43, 133]) {
   box(sportsGroup, 95, GROUND_Y + 1.5, gz, 0.22, 2.8, 0.22, 0xF5F4F0);
   box(sportsGroup, 105, GROUND_Y + 1.5, gz, 0.22, 2.8, 0.22, 0xF5F4F0);
@@ -1813,6 +2370,7 @@ ribbonSpecs.forEach((rb, i) => {
   const roofMesh = new THREE.Mesh(roofGeo, MAT(0xE8EAEB, { roughness: 0.46, metalness: 0.16, side: THREE.DoubleSide }));
   roofMesh.castShadow = true; roofMesh.receiveShadow = true;
   gym.add(roofMesh);
+  addSnowMesh(gym, roofGeo, 0, 0.28, 0);
 }
 
 // 2021–2026 现状实拍确认的东立面金色「体育馆」三字（置于最上层飘带正中波谷上沿！）
@@ -1840,10 +2398,71 @@ for (const bx of [-122, -94, -89, -62]) for (const bz of [88, 112]) {
   box(sportsGroup, bx, Y_AUX + 3.3, bz, 0.14, 1.25, 1.75, 0xF2EFE9);
 }
 box(sportsGroup, -94, Y_POOL + 0.12, 160, 68, 0.24, 42, 0xE4DDD2, { cast: false });
-const mainPool = new THREE.Mesh(new THREE.BoxGeometry(28, 0.12, 34), new THREE.MeshStandardMaterial({ map: makePoolTex(), roughness: 0.26 }));
-mainPool.position.set(-108, Y_POOL + 0.22, 160); sportsGroup.add(mainPool);
-cyl(sportsGroup, -78, Y_POOL + 0.22, 154, 7.6, 7.6, 0.16, 0x6BB6CC, { seg: 24, cast: false });
-cyl(sportsGroup, -67, Y_POOL + 0.22, 166, 5.4, 5.4, 0.16, 0x76C0D4, { seg: 24, cast: false });
+// 露天标准泳池 + 双圆戏水池：盛夏满池镜面倒影 / 春秋浅水飘花落叶 / 冬雪抽干露褪色浅蓝瓷砖雪底！
+const poolDryMat = MAT(0xB8CDD6, { roughness: 0.88 });
+const poolDryFloor = box(sportsGroup, -108, Y_POOL + 0.21, 160, 27.6, 0.06, 33.6, 0, { mat: poolDryMat, cast: false });
+poolDryFloor.visible = false;
+addSnowBox(sportsGroup, -108, Y_POOL + 0.28, 160, 26.8, 0.08, 32.8, { mat: snowSoftMat });
+const poolWaterMat = makeReflectWaterMat({ baseMap: makePoolTex(), tint: 0x4EA4BE, reflectMin: 0.26, reflectMax: 0.78, waveAmp: 0.010, waveFreq: 0.62 });
+const poolPlaneGeo = new THREE.PlaneGeometry(28, 34); poolPlaneGeo.rotateX(-Math.PI / 2);
+const mainPool = new THREE.Mesh(poolPlaneGeo, poolWaterMat);
+mainPool.position.set(-108, Y_POOL + 0.29, 160); sportsGroup.add(mainPool);
+waterReflectMeshes.push(mainPool);
+
+const roundPoolMat = makeReflectWaterMat({ tint: 0x5AB2C8, reflectMin: 0.26, reflectMax: 0.78, waveAmp: 0.010, waveFreq: 0.70 });
+const rpGeo1 = new THREE.CircleGeometry(7.6, 26); rpGeo1.rotateX(-Math.PI / 2);
+const rp1 = new THREE.Mesh(rpGeo1, roundPoolMat); rp1.position.set(-78, Y_POOL + 0.29, 154); sportsGroup.add(rp1);
+const rpGeo2 = new THREE.CircleGeometry(5.4, 24); rpGeo2.rotateX(-Math.PI / 2);
+const rp2 = new THREE.Mesh(rpGeo2, roundPoolMat); rp2.position.set(-67, Y_POOL + 0.29, 166); sportsGroup.add(rp2);
+waterReflectMeshes.push(rp1, rp2);
+const rpDry1 = cyl(sportsGroup, -78, Y_POOL + 0.21, 154, 7.5, 7.5, 0.06, 0, { mat: poolDryMat, seg: 24, cast: false }); rpDry1.visible = false;
+const rpDry2 = cyl(sportsGroup, -67, Y_POOL + 0.21, 166, 5.3, 5.3, 0.06, 0, { mat: poolDryMat, seg: 20, cast: false }); rpDry2.visible = false;
+addSnowMesh(sportsGroup, new THREE.CircleGeometry(7.2, 22).rotateX(-Math.PI / 2), -78, Y_POOL + 0.28, 154, { mat: snowSoftMat });
+addSnowMesh(sportsGroup, new THREE.CircleGeometry(5.0, 20).rotateX(-Math.PI / 2), -67, Y_POOL + 0.28, 166, { mat: snowSoftMat });
+
+// 注入蓬溪两处水体（怀昔园跪象池 + 露天泳池）四季联动！
+applyWaterSeason = (season) => {
+  const isWin = season === 'winter';
+  const isSpring = season === 'spring';
+  const isAutumn = season === 'autumn';
+  // 怀昔园跪象池：冬结冰、夏荷叶满塘、春秋飘花/金叶
+  pond.visible = !isWin;
+  pondIce.visible = isWin;
+  pondPads.forEach((m) => { m.visible = !isWin; });
+  pondWaterMat.uniforms.uTint.value.setHex(isAutumn ? 0x4A7266 : (isSpring ? 0x46887D : 0x3D7A72));
+  pondFloaterItems.forEach((fm, idx) => {
+    fm.visible = isSpring || isAutumn;
+    if (isSpring) fm.material.color.setHex(idx % 2 === 0 ? 0xF59AB2 : 0xFFE6EE);
+    else if (isAutumn) fm.material.color.setHex(idx % 2 === 0 ? 0xE8B43C : 0xD66B36);
+  });
+  // 露天泳池与双圆戏水池：冬抽干露瓷砖雪底，其余三季满池镜面倒影
+  mainPool.visible = !isWin; rp1.visible = !isWin; rp2.visible = !isWin;
+  poolDryFloor.visible = isWin; rpDry1.visible = isWin; rpDry2.visible = isWin;
+};
+
+// 全校主楼防穿模碰撞盒（保留全部斜坡与石梯步通道！）
+[
+  [44, 113, -96, -80],   // 勤政楼主楼
+  [112, 132, -92, -72],  // 勤政楼东翼
+  [30, 44, -95, -80],    // 天象馆
+  [-68, 7, -99, -85],    // 文昌 A 栋
+  [-68, 7, -71, -57],    // 文昌 B 栋
+  [-68, 7, -45, -31],    // 文昌 C 栋
+  [-68, 7, -19, -5],     // 文昌 D 栋
+  [-68, 7, 13, 27],      // 文昌 E 栋
+  [-202, -112, 12, 28],  // 明谦楼
+  [-202, -112, -34, -18],// 文杰楼
+  [-192, -118, -98, -81],// 逸夫楼
+  [-190, -130, -146, -122], // 沁馨苑食堂
+  [-248, -198, -108, -84],  // 文凰居
+  [-254, -234, -55, 31],    // 栖梧居
+  [-250, -182, 63, 83],     // 文凤居
+  [-196, -140, 98, 118],    // 2025 新综合楼
+  [-36, 28, 78, 166],       // 多功能体育馆
+  [34, 46, 30, 146],        // 看台与主席台
+  [-123, -93, 142, 178],    // 露天泳池池区
+  [-152, -122, -65, -47],   // 跪象池水域
+].forEach((b) => addWalkCollider(...b));
 
 registerClickable(sportsGroup, {
   title: '体育运动区：400米田径场 · 蓝黄看台 · 体育馆 · 泳池篮球场',
@@ -1895,6 +2514,8 @@ lampSpots.forEach(([lx, lz]) => {
   const lm = new THREE.MeshStandardMaterial({ color: 0xFFF3CF, emissive: 0xFFD27A, emissiveIntensity: 0 });
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.30, 8, 6), lm);
   bulb.position.set(lx, ly + 5.55, lz); campus.add(bulb); lampMats.push(lm);
+  const hm = new THREE.SpriteMaterial({ map: lampHaloTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const hs = new THREE.Sprite(hm); hs.position.set(lx, ly + 5.55, lz); hs.scale.set(4.6, 4.6, 1); campus.add(hs); lampHalos.push(hm);
   if (lampLights.length < 6) {
     const pt = new THREE.PointLight(0xFFD58A, 0, 44, 1.5);
     pt.position.set(lx, ly + 5.5, lz); campus.add(pt); lampLights.push(pt);
@@ -1985,7 +2606,7 @@ function sampleRoute(pts, u) {
   return [pts[0][0], pts[0][1], 0, pts[0][2]];
 }
 
-const RAIN_COUNT = 1600;
+const RAIN_COUNT = IS_MOBILE ? 900 : 1400;
 const rainGeo = new THREE.BufferGeometry();
 const rainPos = new Float32Array(RAIN_COUNT * 6);
 for (let i = 0; i < RAIN_COUNT; i++) {
@@ -1994,15 +2615,32 @@ for (let i = 0; i < RAIN_COUNT; i++) {
   rainPos[i * 6 + 3] = rx - 1.2; rainPos[i * 6 + 4] = ry - 6.5; rainPos[i * 6 + 5] = rz + 1.2;
 }
 rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xC8D8E6, transparent: true, opacity: 0.42 }));
+const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xC8D8E6, transparent: true, opacity: 0.44 }));
 rainLines.visible = false; scene.add(rainLines);
-const lightningBolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 120, 0), new THREE.Vector3(0, 20, 0)]), new THREE.LineBasicMaterial({ color: 0xEEF6FF, transparent: true, opacity: 0.95 }));
+const lightningBolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 120, 0), new THREE.Vector3(0, 20, 0)]), new THREE.LineBasicMaterial({ color: 0xEEF6FF, transparent: true, opacity: 0.95, fog: false }));
 lightningBolt.visible = false; scene.add(lightningBolt);
-let lightningFlash = 0, nextLightningAt = 0;
+let lightningFlash = 0, nextLightningAt = 0, thunderAudioCtx = null;
+function playSoftThunder() {
+  if (typeof window.__pengxiBgmMuted === 'function' && window.__pengxiBgmMuted()) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!thunderAudioCtx) thunderAudioCtx = new AC();
+    if (thunderAudioCtx.state === 'suspended') return;
+    const ctx = thunderAudioCtx, dur = 2.4, sr = ctx.sampleRate;
+    const buf = ctx.createBuffer(1, Math.floor(sr * dur), sr);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.9));
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(115, ctx.currentTime); lp.frequency.exponentialRampToValueAtTime(42, ctx.currentTime + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.001, ctx.currentTime); g.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 0.16); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    src.connect(lp); lp.connect(g); g.connect(ctx.destination); src.start();
+  } catch (_) {}
+}
 
-/* 春日花瓣飘落粒子系统（呼应生态蓬中满园月季与春花，放大清晰度让全景一眼可见漫天飘花） */
-const PETAL_COUNT = 420;
-const petalGeo = new THREE.PlaneGeometry(2.15, 1.38);
+/* 春日花瓣飘落粒子（清雅 180 片，全景与近景兼顾清晰且不糊屏） */
+const PETAL_COUNT = 180;
+const petalGeo = new THREE.PlaneGeometry(1.75, 1.12);
 const petalMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, transparent: true, opacity: 0.94 });
 const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, PETAL_COUNT);
 const petalData = [];
@@ -2010,36 +2648,378 @@ const petalDummy = new THREE.Object3D();
 const petalPalette = [new THREE.Color(0xE85A7A), new THREE.Color(0xF48CA4), new THREE.Color(0xFFBBC9), new THREE.Color(0xFFF0F4)];
 for (let i = 0; i < PETAL_COUNT; i++) {
   const p = {
-    x: -175 + rnd() * 370,
-    y: 4 + rnd() * 92,
-    z: -135 + rnd() * 300,
-    vx: 4.5 + rnd() * 4.8,
-    vy: 5.2 + rnd() * 4.6,
-    vz: (rnd() - 0.5) * 3.0,
-    rx: rnd() * Math.PI * 2,
-    ry: rnd() * Math.PI * 2,
-    rz: rnd() * Math.PI * 2,
-    spin: 1.4 + rnd() * 2.2,
-    phase: rnd() * Math.PI * 2,
-    scale: 0.85 + rnd() * 0.78,
+    x: -185 + rnd() * 370, y: 6 + rnd() * 94, z: -140 + rnd() * 305,
+    vx: 4.2 + rnd() * 4.4, vy: 4.6 + rnd() * 4.2, vz: (rnd() - 0.5) * 2.8,
+    rx: rnd() * Math.PI * 2, ry: rnd() * Math.PI * 2, rz: rnd() * Math.PI * 2,
+    spin: 1.4 + rnd() * 2.2, phase: rnd() * Math.PI * 2, scale: 0.80 + rnd() * 0.72,
   };
   petalData.push(p);
   petalMesh.setColorAt(i, petalPalette[i % petalPalette.length]);
-  petalDummy.position.set(p.x, p.y, p.z);
-  petalDummy.rotation.set(p.rx, p.ry, p.rz);
-  petalDummy.scale.setScalar(p.scale);
-  petalDummy.updateMatrix();
-  petalMesh.setMatrixAt(i, petalDummy.matrix);
+  petalDummy.position.set(p.x, p.y, p.z); petalDummy.rotation.set(p.rx, p.ry, p.rz); petalDummy.scale.setScalar(p.scale);
+  petalDummy.updateMatrix(); petalMesh.setMatrixAt(i, petalDummy.matrix);
 }
 petalMesh.instanceMatrix.needsUpdate = true;
 if (petalMesh.instanceColor) petalMesh.instanceColor.needsUpdate = true;
-petalMesh.visible = false;
-scene.add(petalMesh);
+petalMesh.visible = false; campus.add(petalMesh);
+
+/* 金秋落叶粒子（190 片飘落 + 360 片铺落于广场、跪象路、书案路与怀昔园地面） */
+const LEAF_COUNT = 190;
+const leafGeo = new THREE.PlaneGeometry(1.80, 1.12);
+const leafMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, transparent: true, opacity: 0.94 });
+const leafMesh = new THREE.InstancedMesh(leafGeo, leafMat, LEAF_COUNT);
+const leafData = [];
+const leafPalette = [new THREE.Color(0xF0C23E), new THREE.Color(0xE38E2D), new THREE.Color(0xD15D32), new THREE.Color(0xF5D969)];
+for (let i = 0; i < LEAF_COUNT; i++) {
+  const p = {
+    x: -185 + rnd() * 370, y: 6 + rnd() * 94, z: -140 + rnd() * 305,
+    vx: 3.4 + rnd() * 3.8, vy: 4.0 + rnd() * 3.8, vz: (rnd() - 0.5) * 2.6,
+    rx: rnd() * Math.PI * 2, ry: rnd() * Math.PI * 2, rz: rnd() * Math.PI * 2,
+    spin: 1.6 + rnd() * 2.4, phase: rnd() * Math.PI * 2, scale: 0.80 + rnd() * 0.75,
+  };
+  leafData.push(p);
+  leafMesh.setColorAt(i, leafPalette[i % leafPalette.length]);
+  petalDummy.position.set(p.x, p.y, p.z); petalDummy.rotation.set(p.rx, p.ry, p.rz); petalDummy.scale.setScalar(p.scale);
+  petalDummy.updateMatrix(); leafMesh.setMatrixAt(i, petalDummy.matrix);
+}
+leafMesh.instanceMatrix.needsUpdate = true;
+if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true;
+leafMesh.visible = false; campus.add(leafMesh);
+
+const GROUND_LEAF_COUNT = 360;
+const gLeafMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.25, 0.90), new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.92, side: THREE.DoubleSide }), GROUND_LEAF_COUNT);
+const gLeafZones = [
+  [36, 146, -66, -24, Y_PLAZA],     // 校前广场
+  [12, 22, -96, 42, Y_MID],         // 跪象路东段
+  [-100, -90, -98, 54, Y_AUX],      // 书案路
+  [-154, -116, -68, -46, Y_AUX],    // 怀昔园
+  [-190, -124, -120, -112, Y_LIFE], // 环溪路食堂门前
+];
+for (let i = 0; i < GROUND_LEAF_COUNT; i++) {
+  const zb = gLeafZones[i % gLeafZones.length];
+  const lx = zb[0] + rnd() * (zb[1] - zb[0]), lz = zb[2] + rnd() * (zb[3] - zb[2]);
+  petalDummy.position.set(lx, zb[4] + 0.14, lz);
+  petalDummy.rotation.set(-Math.PI / 2, rnd() * Math.PI * 2, 0);
+  petalDummy.scale.setScalar(0.65 + rnd() * 0.85);
+  petalDummy.updateMatrix(); gLeafMesh.setMatrixAt(i, petalDummy.matrix);
+  gLeafMesh.setColorAt(i, leafPalette[i % leafPalette.length]);
+}
+gLeafMesh.instanceMatrix.needsUpdate = true;
+if (gLeafMesh.instanceColor) gLeafMesh.instanceColor.needsUpdate = true;
+gLeafMesh.visible = false; campus.add(gLeafMesh);
+
+/* 冬日漫天飞雪粒子（620 片柔白雪花覆盖凤凰山与四级台地） */
+const SNOW_COUNT = IS_MOBILE ? 420 : 620;
+const snowFlakeMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.82, 6), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, transparent: true, opacity: 0.92 }), SNOW_COUNT);
+const snowData = [];
+const snowPalette = [new THREE.Color(0xFFFFFF), new THREE.Color(0xF0F7FD), new THREE.Color(0xDFEEF9)];
+for (let i = 0; i < SNOW_COUNT; i++) {
+  const p = {
+    x: -220 + rnd() * 420, y: 4 + rnd() * 105, z: -170 + rnd() * 365,
+    vx: 1.8 + rnd() * 2.4, vy: 4.8 + rnd() * 4.4, vz: (rnd() - 0.5) * 2.0,
+    rx: rnd() * Math.PI * 2, ry: rnd() * Math.PI * 2, rz: rnd() * Math.PI * 2,
+    spin: 0.8 + rnd() * 1.4, phase: rnd() * Math.PI * 2, scale: 0.68 + rnd() * 0.88,
+  };
+  snowData.push(p);
+  snowFlakeMesh.setColorAt(i, snowPalette[i % snowPalette.length]);
+  petalDummy.position.set(p.x, p.y, p.z); petalDummy.rotation.set(p.rx, p.ry, p.rz); petalDummy.scale.setScalar(p.scale);
+  petalDummy.updateMatrix(); snowFlakeMesh.setMatrixAt(i, petalDummy.matrix);
+}
+snowFlakeMesh.instanceMatrix.needsUpdate = true;
+if (snowFlakeMesh.instanceColor) snowFlakeMesh.instanceColor.needsUpdate = true;
+snowFlakeMesh.visible = false; campus.add(snowFlakeMesh);
+
+/* 夜晚静谧星空（420 颗分级闪烁星点）+ 凤凰山方向高悬皎洁明月（同步映入跪象池与泳池水中月！） */
+const nightSkyGroup = new THREE.Group();
+scene.add(nightSkyGroup);
+const starGlowTex = (() => {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 15);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(244,248,255,0.72)'); g.addColorStop(1, 'rgba(220,234,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 32, 32);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+function makeStarLayer(count, size, minElev, palette) {
+  const pos = new Float32Array(count * 3), col = new Float32Array(count * 3), tmp = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const th = rnd() * Math.PI * 2, ph = minElev + rnd() * (Math.PI * 0.46 - minElev), r = 1040 + rnd() * 80;
+    pos[i * 3] = Math.cos(th) * Math.cos(ph) * r; pos[i * 3 + 1] = Math.sin(ph) * r; pos[i * 3 + 2] = Math.sin(th) * Math.cos(ph) * r;
+    tmp.setHex(palette[i % palette.length]); col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({ map: starGlowTex, size, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+  nightSkyGroup.add(new THREE.Points(geo, mat));
+  return mat;
+}
+const starMat = makeStarLayer(340, 2.8, 0.08, [0xFFFFFF, 0xDCEBFF, 0xFFF4DC, 0xE8F1FF]);
+const starBrightMat = makeStarLayer(80, 5.0, 0.12, [0xFFF8E6, 0xCFE4FF, 0xFFFFFF, 0xFFE8C2]);
+
+const moonTex = (() => {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(58, 56, 8, 64, 64, 58);
+  g.addColorStop(0, '#FFFDF5'); g.addColorStop(0.76, '#F4EEDB'); g.addColorStop(0.93, '#DFD8C4'); g.addColorStop(1, 'rgba(223,216,196,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(64, 64, 58, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(64, 64, 54, 0, Math.PI * 2); ctx.clip();
+  for (const [mx, my, mr, a] of [[46, 48, 17, 0.12], [68, 42, 13, 0.10], [78, 66, 16, 0.11], [54, 76, 12, 0.08]]) {
+    const mg = ctx.createRadialGradient(mx, my, 1, mx, my, mr);
+    mg.addColorStop(0, `rgba(148,144,132,${a})`); mg.addColorStop(1, 'rgba(148,144,132,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const moonHaloTex = (() => {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 10, 64, 64, 62);
+  g.addColorStop(0, 'rgba(255,250,232,0.55)'); g.addColorStop(0.36, 'rgba(216,232,255,0.22)'); g.addColorStop(1, 'rgba(180,210,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const moonDiscMat = new THREE.SpriteMaterial({ map: moonTex, transparent: true, opacity: 0, depthWrite: false, fog: false });
+const moonHaloMat = new THREE.SpriteMaterial({ map: moonHaloTex, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+const moonDisc = new THREE.Sprite(moonDiscMat), moonHalo = new THREE.Sprite(moonHaloMat);
+const MOON_DIR = new THREE.Vector3(-0.36, 0.24, -0.90).normalize();
+moonDisc.position.copy(MOON_DIR).multiplyScalar(1050); moonDisc.scale.set(58, 58, 1);
+moonHalo.position.copy(MOON_DIR).multiplyScalar(1062); moonHalo.scale.set(205, 205, 1);
+nightSkyGroup.add(moonHalo, moonDisc);
+
+/* 凤凰山与川中浅丘上空盘旋飞鸟群（14 只白鹭与山雀，振翅滑翔交替，雷雨与深夜自动归巢！） */
+const skyBirds = [];
+{
+  const birdWhiteMat = MAT(0xFAF8F2, { roughness: 0.65, side: THREE.DoubleSide });
+  const birdDarkMat = MAT(0x3A414A, { roughness: 0.72, side: THREE.DoubleSide });
+  const wingShapeL = new THREE.Shape();
+  wingShapeL.moveTo(0, 0); wingShapeL.quadraticCurveTo(-0.55, 0.18, -1.35, -0.28);
+  wingShapeL.lineTo(-1.02, -0.44); wingShapeL.quadraticCurveTo(-0.42, -0.14, 0, -0.34); wingShapeL.closePath();
+  const wingGeoL = new THREE.ShapeGeometry(wingShapeL); wingGeoL.rotateX(-Math.PI / 2);
+  const wingGeoR = wingGeoL.clone(); wingGeoR.scale(-1, 1, 1);
+  const bodyGeo = new THREE.ConeGeometry(0.14, 0.92, 5); bodyGeo.rotateX(Math.PI / 2);
+  [
+    { cx: 48,   cz: -120, rx: 68, rz: 48, y: 54, speed:  0.18, count: 5, white: true },  // 凤凰山主峰与勤政楼上空盘旋白鹭
+    { cx: -60,  cz: -28,  rx: 82, rz: 66, y: 46, speed: -0.15, count: 5, white: false }, // 文昌大楼与怀昔园上空山雀
+    { cx: 40,   cz: 92,   rx: 64, rz: 52, y: 42, speed:  0.17, count: 4, white: true },  // 体育馆与田径场上空白鹭
+  ].forEach((fl, fi) => {
+    for (let i = 0; i < fl.count; i++) {
+      const g = new THREE.Group(), mat = fl.white ? birdWhiteMat : birdDarkMat;
+      g.add(new THREE.Mesh(bodyGeo, mat));
+      const lw = new THREE.Group(); lw.add(new THREE.Mesh(wingGeoL, mat));
+      const rw = new THREE.Group(); rw.add(new THREE.Mesh(wingGeoR, mat));
+      g.add(lw, rw); g.scale.setScalar(fl.white ? (1.05 + (i % 3) * 0.14) : (0.82 + (i % 3) * 0.12));
+      campus.add(g);
+      skyBirds.push({
+        g, lw, rw, cx: fl.cx + (i - 2) * 5, cz: fl.cz + ((i % 2) ? 4 : -4),
+        rx: fl.rx + (i - 2) * 4, rz: fl.rz + (i - 2) * 3, baseY: fl.y + (i - 2) * 2.8,
+        speed: fl.speed * (0.92 + (i % 3) * 0.06), angle: fi * 2.1 + i * 0.36,
+        flapPhase: i * 1.45 + fi * 2.3, flapSpeed: fl.white ? 5.6 : 8.2, winterKeep: fi === 0,
+      });
+    }
+  });
+}
 
 const DAY_NAMES = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 let simDay = 1, simMin = 445, speedMult = 1, paused = false, fpvOn = false, pinsVisible = true;
 let weatherMode = 'sunny', weatherManual = false;
 let tourOn = true, tourIdx = 0, tourElapsed = 0, tourWasUserPaused = false;
+// 开屏 13 秒电影感四季流转过场（边导览边依次演完 春樱 → 盛夏 → 秋叶 → 冬雪 → 雷雨）
+const SHOWCASE_SEQ = ['blossom', 'sunny', 'autumn', 'snow', 'rain'];
+const SHOWCASE_TITLES = { blossom: '春日飘花', sunny: '盛夏晴朗', autumn: '金秋落叶', snow: '冬日雪景', rain: '刮风雷雨' };
+const SHOWCASE_STEP_SEC = 2.6;
+let seasonShowcaseOn = false, seasonShowcaseElapsed = 0, seasonShowcaseStep = -1;
+function startSeasonShowcase() { seasonShowcaseOn = true; seasonShowcaseElapsed = 0; seasonShowcaseStep = -1; }
+function stopSeasonShowcase() { if (!seasonShowcaseOn) return; seasonShowcaseOn = false; seasonShowcaseStep = -1; updateTourBar(); }
+
+/* ============================================================================
+   12.5 蓬溪四级立体台地顺坡自由漫步 + 左下角全局通用虚拟小摇杆
+   ============================================================================ */
+const WALK_SPOTS = {
+  gate:     { x: 112,  z: -41,  yaw: -Math.PI / 2,    pitch: 0.04, name: '正门德才广场' },
+  wenchang: { x: 40,   z: -38,  yaw: -Math.PI / 2,    pitch: 0.14, name: '文昌大楼石梯' },
+  huaixi:   { x: -96,  z: -56,  yaw: -Math.PI * 0.52, pitch: 0.05, name: '怀昔园与书案路' },
+  canteen:  { x: -136, z: -116, yaw: -Math.PI * 0.72, pitch: 0.06, name: '高台沁馨苑食堂' },
+  gym:      { x: -44,  z: 122,  yaw: Math.PI * 0.5,   pitch: 0.10, name: '波浪体育馆高台' },
+  track:    { x: 64,   z: 88,   yaw: Math.PI * 0.45,  pitch: 0.05, name: '400米标准田径场' },
+};
+const walkPos = new THREE.Vector3(112, Y_PLAZA, -41);
+let walkCurY = Y_PLAZA;
+let walkYaw = -Math.PI / 2, walkPitch = 0.03, walkYawTarget = -Math.PI / 2, walkPitchTarget = 0.03;
+let walkTarget = null, walkBob = 0, walkThirdPerson = true, walkActiveSpot = 'gate', walkNearbyRef = null, walkNearbyTick = 0;
+let walkDragged = false;
+const walkKeys = Object.create(null);
+
+// 轻点路面暖玉脉冲导航圈
+const walkMarker = new THREE.Group(); walkMarker.visible = false;
+const walkRingIn = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.72, 24), new THREE.MeshBasicMaterial({ color: 0xF5BE42, side: THREE.DoubleSide, transparent: true, opacity: 0.90, depthWrite: false }));
+walkRingIn.rotation.x = -Math.PI / 2;
+const walkRingPulse = new THREE.Mesh(new THREE.RingGeometry(0.74, 1.04, 24), new THREE.MeshBasicMaterial({ color: 0xFFE38A, side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthWrite: false }));
+walkRingPulse.rotation.x = -Math.PI / 2;
+walkMarker.add(walkRingIn, walkRingPulse); campus.add(walkMarker);
+
+// 背书包蓬中学子漫步替身（肩后背影视角时现身，自带雨天撑伞）
+const walkAvatar = makeStudent(0x3E6E96, 0xC44D36);
+{
+  const bag = new THREE.Group();
+  box(bag, 0, 1.02, -0.22, 0.38, 0.44, 0.20, 0x244F45);
+  box(bag, 0, 0.92, -0.32, 0.28, 0.18, 0.05, 0xEDE6D8, { cast: false });
+  walkAvatar.add(bag);
+}
+walkAvatar.visible = false;
+campus.add(walkAvatar);
+
+let walkToastTimer = null;
+function showWalkToast(msg, ms = 3200) {
+  const el = $('#walkToast'); if (!el) return;
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(walkToastTimer); walkToastTimer = setTimeout(() => { el.hidden = true; }, ms);
+}
+
+// 左下角全局通用虚拟小摇杆（全景模式水平平移镜头，漫步模式控制人物爬坡上下四级台地）
+const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0 };
+const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
+{
+  const joyEl = $('#walkJoystick'), knobEl = $('#walkJoyKnob');
+  if (joyEl && knobEl) {
+    const MAX_R = 28;
+    const setJoyVec = (cx0, cy0) => {
+      const r = joyEl.getBoundingClientRect();
+      let dx = cx0 - (r.left + r.width * 0.5), dy = cy0 - (r.top + r.height * 0.5);
+      const dist = Math.hypot(dx, dy);
+      if (dist > MAX_R) { dx = (dx / dist) * MAX_R; dy = (dy / dist) * MAX_R; }
+      knobEl.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      walkJoy.x = dx / MAX_R; walkJoy.y = -dy / MAX_R;
+    };
+    const resetJoy = () => {
+      walkJoy.active = false; walkJoy.pointerId = null; walkJoy.x = 0; walkJoy.y = 0;
+      joyEl.classList.remove('active'); knobEl.style.transform = 'translate(0px, 0px)';
+    };
+    joyEl.addEventListener('pointerdown', (e) => {
+      e.stopPropagation(); e.preventDefault();
+      walkJoy.active = true; walkJoy.pointerId = e.pointerId; joyEl.classList.add('active');
+      if (walkOn) { walkTarget = null; walkMarker.visible = false; }
+      else { if (tourOn) setTour(false, true); if (fpvOn) setFpv(false); }
+      try { joyEl.setPointerCapture(e.pointerId); } catch (_) {}
+      setJoyVec(e.clientX, e.clientY);
+    });
+    joyEl.addEventListener('pointermove', (e) => {
+      if (!walkJoy.active || e.pointerId !== walkJoy.pointerId) return;
+      e.stopPropagation(); e.preventDefault(); setJoyVec(e.clientX, e.clientY);
+    });
+    const endJoy = (e) => {
+      if (!walkJoy.active || e.pointerId !== walkJoy.pointerId) return;
+      e.stopPropagation(); try { joyEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      resetJoy();
+    };
+    joyEl.addEventListener('pointerup', endJoy);
+    joyEl.addEventListener('pointercancel', endJoy);
+    window.__resetWalkJoy = resetJoy;
+  }
+}
+
+function isWalkBlocked(x, z, pad = 1.2) {
+  if (x < -262 || x > 186 || z < -156 || z > 204) return true;
+  for (let i = 0; i < walkColliders.length; i++) {
+    const c = walkColliders[i];
+    if (x > c.minX - pad && x < c.maxX + pad && z > c.minZ - pad && z < c.maxZ + pad) return true;
+  }
+  return false;
+}
+// 四级台地顺坡行走解算：建筑碰撞 + 垂直挡土墙高差拦截（>1.35m 不掉崖，走斜坡道或大石阶则丝滑通行！）
+function resolveWalkPos(ox, oz, nx, nz) {
+  const y0 = getWalkGroundY(ox, oz);
+  let rx = ox, rz = oz;
+  const canStep = (tx, tz, baseY) => !isWalkBlocked(tx, tz) && Math.abs(getWalkGroundY(tx, tz) - baseY) <= 1.38;
+  if (canStep(nx, rz, y0)) rx = nx;
+  const y1 = getWalkGroundY(rx, rz);
+  if (canStep(rx, nz, y1)) rz = nz;
+  return { x: rx, z: rz };
+}
+function setWalkViewMode(thirdPerson) {
+  walkThirdPerson = Boolean(thirdPerson);
+  const vb = $('#walkViewBtn');
+  if (vb) {
+    vb.classList.toggle('active', !walkThirdPerson);
+    vb.textContent = walkThirdPerson ? '👁 第一视角' : '🧍 背影视角';
+  }
+  if (walkOn) { camera.fov = walkThirdPerson ? 48 : 52; camera.updateProjectionMatrix(); }
+}
+const walkViewBtnEl = $('#walkViewBtn');
+if (walkViewBtnEl) walkViewBtnEl.addEventListener('click', (e) => { e.stopPropagation(); setWalkViewMode(!walkThirdPerson); });
+
+function teleportWalkSpot(key) {
+  const sp = WALK_SPOTS[key] || WALK_SPOTS.gate;
+  walkActiveSpot = key;
+  walkCurY = getWalkGroundY(sp.x, sp.z);
+  walkPos.set(sp.x, walkCurY, sp.z);
+  walkYaw = walkYawTarget = sp.yaw; walkPitch = walkPitchTarget = sp.pitch;
+  walkTarget = null; walkMarker.visible = false;
+  document.querySelectorAll('#walkSpots button').forEach((b) => b.classList.toggle('active', b.dataset.spot === key));
+}
+function setShadowRange(closeMode) {
+  const r = closeMode ? 90 : 310;
+  sunLight.shadow.camera.left = -r; sunLight.shadow.camera.right = r;
+  sunLight.shadow.camera.top = r; sunLight.shadow.camera.bottom = -r;
+  sunLight.shadow.camera.updateProjectionMatrix();
+  if (!closeMode) { sunLight.target.position.set(0, 0, 0); sunLight.target.updateMatrixWorld(); }
+}
+function setWalk(on, spotKey = null) {
+  if (on && tourOn) setTour(false, true);
+  if (on && fpvOn) setFpv(false);
+  walkOn = Boolean(on);
+  const wb = $('#walkBtn');
+  if (wb) { wb.classList.toggle('active', walkOn); wb.textContent = walkOn ? '退出漫步' : '🚶 漫步'; }
+  const hud = $('#walkHud');
+  if (hud) { hud.classList.toggle('open', walkOn); hud.setAttribute('aria-hidden', String(!walkOn)); }
+  const stg = $('#stage'); if (stg) stg.classList.toggle('is-walking', walkOn);
+  const jlbl = $('#walkJoyLbl'); if (jlbl) jlbl.textContent = walkOn ? '漫步' : '移动';
+  controls.enabled = !walkOn;
+  setShadowRange(walkOn);
+  if (walkOn) {
+    camera.fov = walkThirdPerson ? 48 : 52; camera.updateProjectionMatrix();
+    pinRegistry.forEach((p) => { p.el.style.display = 'none'; });
+    teleportWalkSpot(spotKey || 'gate');
+    setWalkViewMode(walkThirdPerson);
+    showWalkToast('🚶 已落地蓬中四级台地！可顺着石梯步与斜坡道一路爬上沁馨苑', 3600);
+  } else {
+    walkTarget = null; walkMarker.visible = false; walkAvatar.visible = false;
+    if (window.__resetWalkJoy) window.__resetWalkJoy();
+    for (const k in walkKeys) delete walkKeys[k];
+    camera.fov = 34; camera.updateProjectionMatrix();
+    camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update();
+  }
+  updateTourBar();
+}
+if ($('#walkBtn')) $('#walkBtn').addEventListener('click', () => setWalk(!walkOn));
+if ($('#walkExitBtn')) $('#walkExitBtn').addEventListener('click', () => setWalk(false));
+document.querySelectorAll('#walkSpots button').forEach((b) => {
+  b.addEventListener('click', (e) => { e.stopPropagation(); if (!walkOn) setWalk(true, b.dataset.spot); else teleportWalkSpot(b.dataset.spot); });
+});
+if ($('#walkNearby')) {
+  $('#walkNearby').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (walkNearbyRef && walkNearbyRef.filter) {
+      const list = walkNearbyRef.filter();
+      openDrawer(walkNearbyRef.title, list, `共 ${list.length} 幅实拍与档案，点击放大`, walkNearbyRef.note || '');
+    }
+  });
+}
+window.addEventListener('keydown', (e) => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (!walkOn) return;
+  if (e.code === 'KeyV') { setWalkViewMode(!walkThirdPerson); return; }
+  if (e.code === 'Escape') { setWalk(false); return; }
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyQ', 'KeyE'].includes(e.code)) {
+    walkKeys[e.code] = true;
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      walkTarget = null; walkMarker.visible = false; e.preventDefault();
+    }
+  }
+});
+window.addEventListener('keyup', (e) => { if (walkKeys[e.code]) delete walkKeys[e.code]; });
+window.addEventListener('blur', () => { for (const k in walkKeys) delete walkKeys[k]; });
 
 const PERIODS = [
   { name: '晨光入校', start: 420, end: 480, range: '07:00–08:00' },
@@ -2087,25 +3067,35 @@ function updateTourBar() {
   if (btn) { btn.classList.toggle('active', tourOn); btn.textContent = tourOn ? '自动导览' : '开启导览'; }
   if (!el) return;
   const s = TOUR_STOPS[tourIdx];
-  if (tourOn) el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length} · ${esc(s.name)}</strong> — ${esc(s.desc)}`;
-  else if (fpvOn) el.innerHTML = `<strong>第一视角跟随中</strong> · 拖动画面可随时退出并自由环视`;
-  else el.innerHTML = `<strong>自由操控中</strong> · 左键旋转 / 滚轮缩放 / 点击任意建筑看 ${PHOTOS.length || 219} 幅实拍`;
+  if (tourOn) {
+    const showBadge = seasonShowcaseOn && seasonShowcaseStep >= 0
+      ? ` · 四季光影 ${seasonShowcaseStep + 1}/${SHOWCASE_SEQ.length}（${SHOWCASE_TITLES[SHOWCASE_SEQ[seasonShowcaseStep]]}）` : '';
+    el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length} · ${esc(s.name)}${esc(showBadge)}</strong> — ${esc(s.desc)}`;
+  } else if (walkOn) {
+    el.innerHTML = `<strong>四级台地自由漫步中</strong> · 左下摇杆或 WASD 顺坡漫步，拖动环视，靠近建筑随时看实拍`;
+  } else if (fpvOn) {
+    el.innerHTML = `<strong>第一视角跟拍中</strong> · 拖动画面可随时退出并自由环视`;
+  } else {
+    el.innerHTML = `<strong>自由操控中</strong> · 左下摇杆水平移镜头 / 拖动旋转 / 滚轮缩放 / 点「🚶 漫步」爬坡逛台地`;
+  }
 }
 function goTourStop(idx, start = true) {
   tourIdx = (idx + TOUR_STOPS.length) % TOUR_STOPS.length; tourElapsed = 0;
   _tStartPos.copy(camera.position); _tStartTgt.copy(controls.target);
-  if (start) { if (fpvOn) setFpv(false); tourOn = true; tourWasUserPaused = false; }
+  if (start) { if (walkOn) setWalk(false); if (fpvOn) setFpv(false); tourOn = true; tourWasUserPaused = false; }
   updateTourBar();
 }
 function setTour(on, byUser = false) {
-  tourOn = on; if (!on) tourWasUserPaused = byUser;
-  if (on) { if (fpvOn) setFpv(false); tourElapsed = 0; _tStartPos.copy(camera.position); _tStartTgt.copy(controls.target); }
+  tourOn = on;
+  if (!on) { tourWasUserPaused = byUser; if (byUser && seasonShowcaseOn) stopSeasonShowcase(); }
+  if (on) { if (walkOn) setWalk(false); if (fpvOn) setFpv(false); tourElapsed = 0; _tStartPos.copy(camera.position); _tStartTgt.copy(controls.target); }
   updateTourBar();
 }
 function setFpv(on) {
+  if (on && walkOn) setWalk(false);
   if (on && tourOn) setTour(false, true);
   fpvOn = on;
-  const b = $('#fpvBtn'); b.classList.toggle('active', on); b.textContent = on ? '退出视角' : '第一视角';
+  const b = $('#fpvBtn'); if (b) { b.classList.toggle('active', on); b.textContent = on ? '退出跟拍' : '跟拍'; }
   if (!on) { camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update(); }
   updateTourBar();
 }
@@ -2115,9 +3105,7 @@ $('#tourNext').addEventListener('click', () => goTourStop(tourIdx + 1, true));
 $('#fpvBtn').addEventListener('click', () => setFpv(!fpvOn));
 $('#pauseBtn').addEventListener('click', (e) => { paused = !paused; e.target.textContent = paused ? '继续' : '暂停'; });
 $('#pinsBtn').addEventListener('click', (e) => { pinsVisible = !pinsVisible; e.target.classList.toggle('active', pinsVisible); if (!pinsVisible) pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); });
-$('#btnReset').addEventListener('click', () => { if (tourOn) setTour(false, true); if (fpvOn) setFpv(false); camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update(); });
-$('#btnRotate').addEventListener('click', () => { controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; $('#btnRotate').classList.add('active'); $('#btnPan').classList.remove('active'); });
-$('#btnPan').addEventListener('click', () => { controls.mouseButtons.LEFT = THREE.MOUSE.PAN; $('#btnPan').classList.add('active'); $('#btnRotate').classList.remove('active'); });
+$('#btnReset').addEventListener('click', () => { if (walkOn) setWalk(false); if (tourOn) setTour(false, true); if (fpvOn) setFpv(false); camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update(); });
 document.querySelectorAll('.speed-group button').forEach((b) => {
   b.addEventListener('click', () => {
     speedMult = Number(b.dataset.speed) || 1;
@@ -2127,18 +3115,24 @@ document.querySelectorAll('.speed-group button').forEach((b) => {
 });
 
 function setWeather(mode, manual = false) {
-  weatherMode = (mode === 'rain' || mode === 'blossom') ? mode : 'sunny';
+  if (manual) stopSeasonShowcase();
+  weatherMode = (mode === 'rain' || mode === 'blossom' || mode === 'autumn' || mode === 'snow') ? mode : 'sunny';
   weatherManual = manual;
-  const r = weatherMode === 'rain';
-  const bl = weatherMode === 'blossom';
+  const r = weatherMode === 'rain', bl = weatherMode === 'blossom', au = weatherMode === 'autumn', sn = weatherMode === 'snow';
   document.querySelectorAll('#weatherGroup button').forEach((b) => {
     b.classList.toggle('active', b.dataset.weather === weatherMode);
   });
+  applySeasonTheme(weatherMode);
   rainLines.visible = r;
   petalMesh.visible = bl;
+  leafMesh.visible = au;
+  gLeafMesh.visible = au;
+  snowFlakeMesh.visible = sn;
+  snowMeshes.forEach((m) => { m.visible = sn; });
   if (!r) { lightningBolt.visible = false; lightningFlash = 0; }
-  else nextLightningAt = performance.now() + 2600 + Math.random() * 3200;
+  else nextLightningAt = performance.now() + (seasonShowcaseOn ? 900 : 2600 + Math.random() * 3200);
   umbrellas.forEach((u) => { u.visible = r; });
+  lastClockStr = '';
 }
 document.querySelectorAll('#weatherGroup button').forEach((b) => {
   b.addEventListener('click', () => setWeather(b.dataset.weather, true));
@@ -2179,13 +3173,24 @@ let danmuEnabled = true, danmuIdx = 0, danmuLane = 0;
 const danmuLayer = $('#danmuLayer');
 const DANMU_TRACKS = [{ top: '10px' }, { top: '42px' }, { bottom: '42px' }, { bottom: '10px' }];
 const danmuLaneLastAt = [0, 0, 0, 0];
+const BAD_WORDS_RE = /操你|草你|肏|日你|干你妈|你妈逼|妈逼|傻逼|煞笔|沙比|傻比|sb\b|cnm|nmsl|tmd|他妈的|她妈的|草泥马|操蛋|去死|滚蛋|智障|脑残|贱人|婊子|妓女|嫖娼|做爱|性交|强奸|乱伦|色情|黄片|成人网|赌博|博彩|六合彩|代开发票|办证|枪支|冰毒|海洛因|大麻|毒品|传销|法轮功|台独|藏独|疆独|港独|反共|习近平|毛泽东|邓小平|胡锦涛|江泽民|六四|天安门事件|fuck|shit|bitch|asshole|cunt|dick|porn/i;
+function hasBlockedWord(str) {
+  if (!str) return false;
+  const clean = String(str).toLowerCase().replace(/[\s\-_.,，。！？!?:：;；'"~`*@#￥$%^&()（）【】\[\]]+/g, '');
+  return BAD_WORDS_RE.test(clean) || BAD_WORDS_RE.test(String(str).toLowerCase());
+}
+
+const USER_DANMU_KEY = 'pengxi-user-danmu-v2';
+let userDanmu = [];
+try { userDanmu = JSON.parse(localStorage.getItem(USER_DANMU_KEY) || '[]').filter((x) => typeof x === 'string' && x.trim() && !hasBlockedWord(x)); } catch (_) {}
+
 function spawnDanmu(text, isMine = false, isNight = false, forceTop = false) {
   if (!danmuEnabled || !danmuLayer || !$('#view-campus').classList.contains('active')) return;
+  if (hasBlockedWord(text)) return;
   if (danmuLayer.childElementCount >= 6 && !forceTop) return;
   const now = performance.now();
   let laneIdx;
   if (forceTop) {
-    // 优先顶部两条轨道中更空闲的一条，彻底避免用户发送的弹幕与刚飘出的弹幕重叠
     laneIdx = danmuLaneLastAt[0] <= danmuLaneLastAt[1] ? 0 : 1;
   } else {
     laneIdx = danmuLane++ % DANMU_TRACKS.length;
@@ -2198,7 +3203,13 @@ function spawnDanmu(text, isMine = false, isNight = false, forceTop = false) {
   danmuLaneLastAt[laneIdx] = now;
   const el = document.createElement('div');
   el.className = 'danmu-item' + (isMine ? ' mine' : '') + (isNight ? ' night' : '');
-  el.textContent = text;
+  const mBadge = isMine ? String(text).match(/^\[([^\]]+)\]\s*(.*)$/) : null;
+  if (mBadge) {
+    const b = document.createElement('span'); b.className = 'danmu-badge'; b.textContent = mBadge[1];
+    el.appendChild(b); el.appendChild(document.createTextNode(mBadge[2]));
+  } else {
+    el.textContent = text;
+  }
   const tr = DANMU_TRACKS[laneIdx];
   if (tr.top) el.style.top = tr.top; if (tr.bottom) el.style.bottom = tr.bottom;
   el.style.setProperty('--dur', '18s');
@@ -2207,24 +3218,42 @@ function spawnDanmu(text, isMine = false, isNight = false, forceTop = false) {
 }
 $('#danmuToggle').addEventListener('click', (e) => { danmuEnabled = !danmuEnabled; e.target.classList.toggle('active', danmuEnabled); e.target.textContent = danmuEnabled ? '弹幕 开' : '弹幕 关'; if (!danmuEnabled) danmuLayer.innerHTML = ''; });
 {
-  const gInp = $('#danmuGrade');
+  const nInp = $('#danmuNick'), gInp = $('#danmuGrade');
+  if (nInp) {
+    const sn = localStorage.getItem('pengxi-nick') || ''; if (sn) nInp.value = sn;
+    nInp.addEventListener('change', () => localStorage.setItem('pengxi-nick', nInp.value.trim().slice(0, 8)));
+  }
   if (gInp) {
-    const savedG = localStorage.getItem('pengxi-grade') || '';
-    if (savedG) gInp.value = savedG;
+    const savedG = localStorage.getItem('pengxi-grade') || ''; if (savedG) gInp.value = savedG;
     gInp.addEventListener('change', () => localStorage.setItem('pengxi-grade', gInp.value.trim().slice(0, 10)));
   }
 }
 $('#danmuForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  const inp = $('#danmuInput'); const t = inp.value.trim().slice(0, 36); if (!t) return;
-  const gInp = $('#danmuGrade');
+  const nInp = $('#danmuNick'), gInp = $('#danmuGrade'), inp = $('#danmuInput');
+  const nick = nInp ? nInp.value.trim().slice(0, 8) : '';
   const g = gInp ? gInp.value.trim().slice(0, 10) : '';
+  const t = inp.value.trim().slice(0, 36);
+  if (!t) return;
+  if (!nick) { nInp?.focus(); showWalkToast('请先填写你的昵称再发弹幕（用来区分真人留言）', 2600); return; }
+  if (hasBlockedWord(nick) || hasBlockedWord(g) || hasBlockedWord(t)) {
+    showWalkToast('请文明留言，内容含不适宜词汇未能发出', 2800); return;
+  }
+  localStorage.setItem('pengxi-nick', nick);
   if (g) localStorage.setItem('pengxi-grade', g);
-  const fullTxt = g ? `【${g}】${t}` : t;
+  const badge = g ? `校友 · ${g} · ${nick}` : `校友 · ${nick}`;
+  const fullTxt = `[${badge}] ${t}`;
+  if (!userDanmu.includes(fullTxt)) { userDanmu.push(fullTxt); try { localStorage.setItem(USER_DANMU_KEY, JSON.stringify(userDanmu.slice(-30))); } catch (_) {} }
   spawnDanmu(fullTxt, true, simMin >= 1140, true);
   inp.value = '';
 });
-setInterval(() => { if (!document.hidden && $('#view-campus').classList.contains('active')) spawnDanmu(SEED_DANMU[danmuIdx++ % SEED_DANMU.length], false, simMin >= 1140, false); }, 2400);
+let userDanmuIdx = 0, danmuTick = 0;
+setInterval(() => {
+  if (document.hidden || !$('#view-campus').classList.contains('active')) return;
+  danmuTick++;
+  if (userDanmu.length && danmuTick % 4 === 0) spawnDanmu(userDanmu[userDanmuIdx++ % userDanmu.length], true, simMin >= 1140, false);
+  else spawnDanmu(SEED_DANMU[danmuIdx++ % SEED_DANMU.length], false, simMin >= 1140, false);
+}, 2400);
 setTimeout(() => spawnDanmu(SEED_DANMU[danmuIdx++ % SEED_DANMU.length], false, false, false), 600);
 
 const SCHOOL_HISTORY = [
@@ -2255,24 +3284,55 @@ const SCHOOL_HISTORY = [
   }
 }
 
-let ptrDown = null;
-canvas.addEventListener('pointerdown', (e) => { ptrDown = [e.clientX, e.clientY, performance.now()]; });
+let ptrDown = null, walkLastX = 0, walkLastY = 0;
+const _invCampus = new THREE.Matrix4(), _hitW = new THREE.Vector3(), _hitL = new THREE.Vector3();
+const _walkEye = new THREE.Vector3(), _walkLook = new THREE.Vector3(), _walkWorldP = new THREE.Vector3();
+canvas.addEventListener('pointerdown', (e) => {
+  if (walkJoy.active && e.pointerId === walkJoy.pointerId) return;
+  ptrDown = [e.clientX, e.clientY, performance.now()];
+  walkLastX = e.clientX; walkLastY = e.clientY; walkDragged = false;
+});
 canvas.addEventListener('pointermove', (e) => {
-  if (!ptrDown) return;
+  if (!ptrDown || (walkJoy.active && e.pointerId === walkJoy.pointerId)) return;
   const moved = Math.hypot(e.clientX - ptrDown[0], e.clientY - ptrDown[1]);
+  if (walkOn) {
+    if (moved > 5) walkDragged = true;
+    const dx = e.clientX - walkLastX, dy = e.clientY - walkLastY;
+    walkLastX = e.clientX; walkLastY = e.clientY;
+    const sens = IS_MOBILE ? 0.0052 : 0.0040;
+    // 统一四向手感：左拉左看、右拉右看、上拉抬头、下拉低头（100% 符合手机与鼠标直觉！）
+    walkYawTarget += dx * sens;
+    walkPitchTarget = Math.max(-0.52, Math.min(0.62, walkPitchTarget - dy * sens * 0.85));
+    return;
+  }
   if (tourOn && moved > 6) setTour(false, true);
   if (fpvOn && moved > 14) setFpv(false);
 });
 canvas.addEventListener('wheel', () => { if (tourOn) setTour(false, true); }, { passive: true });
 const raycaster = new THREE.Raycaster();
 canvas.addEventListener('pointerup', (e) => {
-  if (!ptrDown) return;
+  if (!ptrDown || (walkJoy.active && e.pointerId === walkJoy.pointerId)) return;
   const dist = Math.hypot(e.clientX - ptrDown[0], e.clientY - ptrDown[1]), dur = performance.now() - ptrDown[2];
-  ptrDown = null;
-  if (dist > 6 || dur > 420) return;
+  ptrDown = null; walkDragged = false;
+  if (dist > 8 || dur > 420) return;
   const rect = canvas.getBoundingClientRect();
   const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(mouse, camera);
+  if (walkOn) {
+    // 漫步模式下轻点任意台地路面，发射射线落点并自动顺坡走到那里！
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -walkCurY);
+    if (raycaster.ray.intersectPlane(plane, _hitW)) {
+      _invCampus.copy(campus.matrixWorld).invert();
+      _hitL.copy(_hitW).applyMatrix4(_invCampus);
+      if (!isWalkBlocked(_hitL.x, _hitL.z)) {
+        const gy = getWalkGroundY(_hitL.x, _hitL.z);
+        walkTarget = { x: _hitL.x, z: _hitL.z };
+        walkMarker.position.set(_hitL.x, gy + 0.16, _hitL.z);
+        walkMarker.visible = true;
+      }
+    }
+    return;
+  }
   const hits = raycaster.intersectObjects(clickableMeshes, false);
   if (!hits.length) return;
   if (tourOn) setTour(false, true);
@@ -2282,7 +3342,7 @@ canvas.addEventListener('pointerup', (e) => {
 
 const _proj = new THREE.Vector3();
 function updatePins(isNight) {
-  if (!pinsVisible || fpvOn) { pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); return; }
+  if (!pinsVisible || fpvOn || walkOn) { pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); return; }
   const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
   const camDist = camera.position.distanceTo(controls.target), showTier2 = camDist <= 340;
   const list = [];
@@ -2338,12 +3398,27 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
+const _snowDay = new THREE.Color(0xD8E5F0), _snowNight = new THREE.Color(0x182334);
+const _springTint = new THREE.Color(0xEDF2EC), _autumnTint = new THREE.Color(0xEFE1C5), _flashCol = new THREE.Color(0xDCE8F7);
+
 window.__pengxiDebug = {
-  setCam: (lx, ly, lz, tx, ty, tz) => { setTour(false, true); camera.position.copy(toWorld(lx, ly, lz)); controls.target.copy(toWorld(tx, ty, tz)); controls.update(); },
+  setCam: (lx, ly, lz, tx, ty, tz) => { if (walkOn) setWalk(false); setTour(false, true); camera.position.copy(toWorld(lx, ly, lz)); controls.target.copy(toWorld(tx, ty, tz)); controls.update(); },
   setTime: (day, min) => { setDay(day, false); simMin = min; lastClockStr = ''; updateClockUI(simMin); },
   setWeather: (m) => setWeather(m, true),
+  setWalk: (on, spot) => setWalk(on, spot),
+  setWalkPose: (x, z, yaw, pitch = 0.04) => { walkCurY = getWalkGroundY(x, z); walkPos.set(x, walkCurY, z); walkYaw = walkYawTarget = yaw; walkPitch = walkPitchTarget = pitch; walkTarget = null; walkMarker.visible = false; },
+  setWalkView: (tp) => setWalkViewMode(tp),
+  setJoy: (x, y) => { walkJoy.active = Math.hypot(x, y) > 0.05; walkJoy.x = x; walkJoy.y = y; if (!walkOn && walkJoy.active) { if (tourOn) setTour(false, true); if (fpvOn) setFpv(false); } },
+  getCam: () => ({ cam: [Number(camera.position.x.toFixed(2)), Number(camera.position.y.toFixed(2)), Number(camera.position.z.toFixed(2))], tgt: [Number(controls.target.x.toFixed(2)), Number(controls.target.y.toFixed(2)), Number(controls.target.z.toFixed(2))] }),
+  getWalkState: () => ({ walkOn, walkThirdPerson, x: Number(walkPos.x.toFixed(2)), y: Number(walkCurY.toFixed(2)), z: Number(walkPos.z.toFixed(2)), nearby: walkNearbyRef?.title || null }),
   setPins: (v) => { pinsVisible = v; $('#pinsBtn').classList.toggle('active', v); if (!v) pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); },
-  stats: () => ({ clickable: clickableMeshes.length, pins: pinRegistry.length, photos: PHOTOS.length, simDay, simMin }),
+  showView,
+  stats: () => ({
+    clickable: clickableMeshes.length, pins: pinRegistry.length, photos: PHOTOS.length,
+    snowMeshes: snowMeshes.length, foliageItems: foliageItems.length, walkColliders: walkColliders.length,
+    glGeos: renderer.info.memory.geometries, glTexs: renderer.info.memory.textures,
+    glCalls: renderer.info.render.calls, isMobile: IS_MOBILE, weatherMode, seasonShowcaseOn, walkOn, simDay, simMin,
+  }),
 };
 
 let lastNow = performance.now(), animMs = 0;
@@ -2355,25 +3430,126 @@ function animate(now) {
   if (!paused) { simMin += dtSim * 0.9; if (simMin >= 1380) { simMin = 420; setDay(simDay + 1, false); } }
   updateClockUI(simMin);
 
-  const sk = skyAt(simMin), isNight = simMin >= 1140 || simMin < 430, isRain = weatherMode === 'rain';
+  // 电影感开屏：前 13 秒边高空导览边自动流转五态四季过场，随后柔滑回落盛夏（周二留雷雨）
+  if (seasonShowcaseOn && tourOn && !fpvOn && !walkOn && $('#view-campus').classList.contains('active')) {
+    seasonShowcaseElapsed += dt;
+    const step = Math.floor(seasonShowcaseElapsed / SHOWCASE_STEP_SEC);
+    if (step >= SHOWCASE_SEQ.length) {
+      seasonShowcaseOn = false; seasonShowcaseStep = -1;
+      if (!weatherManual) setWeather(simDay === 2 ? 'rain' : 'sunny', false);
+      updateTourBar();
+    } else if (step !== seasonShowcaseStep) {
+      seasonShowcaseStep = step; setWeather(SHOWCASE_SEQ[step], false); updateTourBar();
+    }
+  }
+
+  const sk = skyAt(simMin), isNight = simMin >= 1140 || simMin < 430;
+  const isRain = weatherMode === 'rain', isBlossom = weatherMode === 'blossom', isAutumn = weatherMode === 'autumn', isSnow = weatherMode === 'snow';
+  const dusk = clamp01((simMin - 1100) / 65);
+  const nightK = clamp01((simMin - 1145) / 55);
+  const golden = clamp01(1 - Math.abs(simMin - 1095) / 68) + clamp01(1 - Math.abs(simMin - 445) / 42) * 0.6;
+
   const bg = sk.color.clone();
-  if (isRain) bg.lerp(isNight ? _rainNight : _rainDay, 0.50);
-  if (lightningFlash > 0) { lightningFlash = Math.max(0, lightningFlash - dt * 4.5); bg.lerp(new THREE.Color(0xDCE8F7), lightningFlash * 0.45); }
-  scene.background.copy(bg); scene.fog.color.copy(bg);
+  if (isRain) bg.lerp(isNight ? _rainNight : _rainDay, 0.56);
+  else if (isSnow) bg.lerp(isNight ? _snowNight : _snowDay, 0.58);
+  else if (isAutumn && dusk < 0.5) bg.lerp(_autumnTint, 0.36 * (1 - dusk));
+  else if (isBlossom && dusk < 0.5) bg.lerp(_springTint, 0.30 * (1 - dusk));
+  if (lightningFlash > 0) { lightningFlash = Math.max(0, lightningFlash - dt * 4.2); bg.lerp(_flashCol, lightningFlash * 0.45); }
+
   const sunAng = clamp01((simMin - 420) / 720) * Math.PI;
-  sunLight.position.set(Math.cos(sunAng) * 280, Math.sin(sunAng) * 220 + 48, 150);
-  sunLight.intensity = isRain ? sk.sun * 0.52 : sk.sun;
-  hemiLight.intensity = isNight ? 0.44 : (isRain ? 0.70 : 0.96);
+  const sunRelX = Math.cos(sunAng) * 280, sunRelY = Math.max(36, Math.sin(sunAng) * 220 + 48), sunRelZ = 150;
+  if (!walkOn) sunLight.position.set(sunRelX, sunRelY, sunRelZ);
+
+  // 动态天空穹顶、飘移云与太阳米氏光晕
+  const zDay = isRain ? 0x4C5E70 : (isSnow ? 0x8BA3B8 : (isAutumn ? 0x3D72B4 : (isBlossom ? 0x62A0DF : 0x4888D0)));
+  const hDay = isRain ? 0x98AAB8 : (isSnow ? 0xDBE6F0 : (isAutumn ? 0xF2DEBA : (isBlossom ? 0xF3E6E2 : 0xD8E9F7)));
+  skyUniforms.uZenith.value.setHex(zDay); skyUniforms.uHorizon.value.setHex(hDay);
+  if (golden > 0.02 && !isRain) {
+    skyUniforms.uZenith.value.lerp(_cA.setHex(0x3B5682), Math.min(0.66, golden * 0.60));
+    skyUniforms.uHorizon.value.lerp(_cB.setHex(0xF5AE72), Math.min(0.84, golden * 0.78));
+  }
+  if (nightK > 0.01) {
+    skyUniforms.uZenith.value.lerp(_cA.setHex(0x0D1528), nightK);
+    skyUniforms.uHorizon.value.lerp(_cB.setHex(0x1C2A45), nightK);
+  }
+  if (lightningFlash > 0.01) {
+    skyUniforms.uZenith.value.lerp(_flashCol, lightningFlash * 0.40);
+    skyUniforms.uHorizon.value.lerp(_flashCol, lightningFlash * 0.46);
+  }
+  skyUniforms.uGround.value.copy(skyUniforms.uHorizon.value).multiplyScalar(0.86);
+  scene.background.copy(skyUniforms.uHorizon.value); scene.fog.color.copy(skyUniforms.uHorizon.value);
+  scene.fog.near = isRain ? 260 : (isSnow ? 320 : 420); scene.fog.far = isRain ? 820 : (isSnow ? 920 : 1080);
+  skyUniforms.uSunDir.value.set(sunRelX, sunRelY, sunRelZ).normalize();
+  skyUniforms.uSunCol.value.setHex(golden > 0.25 ? 0xFFB870 : 0xFFF4DA);
+  skyUniforms.uSunPower.value = (1 - nightK) * (isRain ? 0.14 : (isSnow ? 0.38 : 0.96));
+  skyUniforms.uCloudAlpha.value = isRain ? (0.78 * (1 - nightK * 0.5)) : (isSnow ? 0.64 : (0.44 * (1 - nightK * 0.78)));
+  skyUniforms.uCloudTint.value.setHex(isRain ? 0x6F7E8C : (golden > 0.25 ? 0xFFE0BA : (nightK > 0.5 ? 0x263550 : 0xFFFFFF)));
+  skyUniforms.uTime.value = now * 0.001;
+  skyDome.position.copy(camera.position); nightSkyGroup.position.copy(camera.position);
+
+  sunLight.color.setHex(nightK > 0.65 ? 0x9BBCE8 : (golden > 0.25 && !isRain ? 0xFFC88A : (isAutumn ? 0xFFF0CE : 0xFFF5E2)));
+  sunLight.intensity = sk.sun * (isRain ? 0.52 : (isSnow ? 0.92 : 1.18)) + (nightK > 0.5 && !isRain ? 0.14 * nightK : 0) + lightningFlash * 1.1;
+  hemiLight.color.setHex(nightK > 0.5 ? 0x2F4468 : (isRain ? 0xA8BBCB : 0xCCE2FA));
+  hemiLight.intensity = (isNight ? 0.42 : (isRain ? 0.66 : (isSnow ? 0.88 : (IS_MOBILE ? 0.78 : 0.66)))) + lightningFlash * 0.65;
+  if ('environmentIntensity' in scene) scene.environmentIntensity = (0.72 - nightK * 0.45) * (isRain ? 0.72 : 1.0);
+
+  // 水面微波与雾色联动
+  if (dtSim > 0) waterSharedTime.value += dt;
+  for (let i = 0; i < waterReflectMats.length; i++) {
+    const u = waterReflectMats[i].uniforms;
+    u.uFogCol.value.copy(scene.fog.color); u.uFogNear.value = scene.fog.near; u.uFogFar.value = scene.fog.far;
+  }
+
+  // 夜晚分级闪烁星空与皎洁明月
+  const starVis = (isRain || isSnow) ? 0 : clamp01((simMin - 1140) / 48);
+  starMat.opacity = starVis * 0.78 * (0.86 + 0.14 * Math.sin(now * 0.0024));
+  starBrightMat.opacity = starVis * 0.94 * (0.82 + 0.18 * Math.cos(now * 0.0033));
+  const moonAppear = clamp01((simMin - 1125) / 45);
+  moonDiscMat.opacity = isRain ? 0 : (isSnow ? moonAppear * 0.28 : moonAppear * 0.96);
+  moonHaloMat.opacity = isRain ? 0 : (isSnow ? moonAppear * 0.24 : moonAppear * 0.72);
+  moonDisc.visible = moonDiscMat.opacity > 0.01; moonHalo.visible = moonHaloMat.opacity > 0.01;
 
   const glow = isNight ? clamp01((simMin - 1100) / 55) : 0;
-  teachingWinMats.forEach((m) => { m.emissiveIntensity = glow * (simDay === 6 ? 0.15 : 0.85); });
-  dormWinMats.forEach((m) => { m.emissiveIntensity = glow * 0.9; });
-  lampMats.forEach((m) => { m.emissiveIntensity = glow * 1.4; });
-  lampLights.forEach((l) => { l.intensity = glow * 18; });
-  carHeadMats.forEach((m) => { m.emissiveIntensity = glow * 1.8; });
-  carTailMats.forEach((m) => { m.emissiveIntensity = glow * 1.2; });
+  teachingWinMats.forEach((m) => { m.emissiveIntensity = glow * (simDay === 6 ? 0.15 : 0.88) + (isRain && !isNight ? 0.24 : 0); });
+  dormWinMats.forEach((m) => { m.emissiveIntensity = glow * 0.92; });
+  lampMats.forEach((m) => { m.emissiveIntensity = Math.max(glow * 1.6, isRain ? 0.6 : 0); });
+  const haloOp = Math.max(glow * 0.34, isRain ? 0.16 : 0);
+  lampHalos.forEach((hm) => { hm.opacity = haloOp; });
+  lampLights.forEach((l) => { l.intensity = Math.max(glow * 18, isRain ? 4.5 : 0); });
+  carHeadMats.forEach((m) => { m.emissiveIntensity = Math.max(glow * 1.8, isRain ? 0.9 : 0); });
+  carTailMats.forEach((m) => { m.emissiveIntensity = Math.max(glow * 1.2, isRain ? 0.8 : 0); });
 
-  flags.forEach((fl, fi) => { fl.rotation.y = Math.sin(now * 0.0028 + fi) * 0.14; });
+  // 树木摇曳、水面浮叶与凤凰山盘旋飞鸟
+  {
+    const secT = now * 0.001;
+    if (!paused) {
+      for (let i = 0; i < waterFloaters.length; i++) {
+        const wf = waterFloaters[i]; if (!wf.mesh.visible) continue;
+        wf.mesh.position.x = wf.bx + Math.sin(secT * 0.65 + wf.phase) * 0.22;
+        wf.mesh.position.z = wf.bz + Math.cos(secT * 0.52 + wf.phase) * 0.20;
+        wf.mesh.rotation.y += dt * 0.22;
+      }
+    }
+    const windGust = isRain ? (0.65 + 0.35 * Math.sin(secT * 2.8) * Math.cos(secT * 1.3)) : 0.14;
+    const swayAmp = isRain ? 0.075 * windGust : (isSnow ? 0.016 : 0.010);
+    for (let i = 0; i < swayTrees.length; i++) {
+      const st = swayTrees[i];
+      st.g.rotation.z = Math.sin(secT * (isRain ? 3.6 : 1.3) + st.phase) * swayAmp * st.amp + (isRain ? 0.028 : 0);
+    }
+    const hideBirds = isRain || nightK > 0.55;
+    for (let i = 0; i < skyBirds.length; i++) {
+      const b = skyBirds[i], vis = !hideBirds && (!isSnow || b.winterKeep);
+      b.g.visible = vis; if (!vis) continue;
+      if (!paused) b.angle += b.speed * dt;
+      const a = b.angle;
+      b.g.position.set(b.cx + Math.cos(a) * b.rx, b.baseY + Math.sin(a * 2 + b.flapPhase) * 2.6, b.cz + Math.sin(a) * b.rz);
+      b.g.rotation.y = Math.atan2(-Math.sin(a) * b.rx * b.speed, Math.cos(a) * b.rz * b.speed);
+      const flap = Math.sin(secT * b.flapSpeed + b.flapPhase) * 0.58 * (Math.sin(secT * 0.72 + b.flapPhase) > -0.25 ? 1.0 : 0.12);
+      b.lw.rotation.z = flap; b.rw.rotation.z = -flap;
+    }
+  }
+
+  flags.forEach((fl, fi) => { fl.rotation.y = Math.sin(now * 0.0028 + fi) * (isRain ? 0.32 : 0.14); });
   for (const c of roadCars) {
     c.z += c.dir * c.speed * dtSim; if (c.z > 270) c.z = -250; if (c.z < -250) c.z = 270;
     c.mesh.position.set(c.lane, 0.52, c.z); c.mesh.rotation.y = c.dir > 0 ? 0 : Math.PI;
@@ -2385,7 +3561,7 @@ function animate(now) {
   const armTarget = gateOpen ? -Math.PI * 0.46 : 0;
   barrierArms.forEach((a) => { a.rotation.x += (armTarget - a.rotation.x) * Math.min(1, dt * 4); });
 
-  const activeWalk = simDay === 6 ? 6 : walkers.length;
+  const activeWalk = simDay === 6 ? 6 : (isSnow ? 10 : walkers.length);
   walkers.forEach((w, i) => {
     w.mesh.visible = i < activeWalk && !isNight; if (!w.mesh.visible) return;
     w.u += w.dir * w.speed * dtSim; if (w.u >= 1) { w.u = 1; w.dir = -1; } if (w.u <= 0) { w.u = 0; w.dir = 1; }
@@ -2401,36 +3577,144 @@ function animate(now) {
       if (arr[i * 6 + 1] < 0) { const y0 = 110 + Math.random() * 40; arr[i * 6 + 1] = y0; arr[i * 6 + 4] = y0 - 6.5; }
     }
     rainGeo.attributes.position.needsUpdate = true;
-    if (now > nextLightningAt) {
+    if (!paused && now > nextLightningAt) {
       lightningFlash = 1.0;
       const bx = (Math.random() - 0.5) * 320, bz = -180 + Math.random() * 140;
       const pts = []; for (let s = 0; s <= 7; s++) pts.push(new THREE.Vector3(bx + (Math.random() - 0.5) * 18, 150 - s * 21, bz + (Math.random() - 0.5) * 14));
       lightningBolt.geometry.setFromPoints(pts); lightningBolt.visible = true;
-      nextLightningAt = now + 4500 + Math.random() * 5500;
+      setTimeout(playSoftThunder, 420);
+      nextLightningAt = now + 5500 + Math.random() * 5500;
     } else if (lightningFlash < 0.35) lightningBolt.visible = false;
-  } else if (weatherMode === 'blossom') {
+  } else if (isBlossom) {
     const secT = now * 0.001;
     for (let i = 0; i < PETAL_COUNT; i++) {
       const p = petalData[i];
-      p.x += (p.vx + Math.sin(secT * 1.1 + p.phase) * 2.2) * dt;
-      p.y -= p.vy * dt;
-      p.z += (p.vz + Math.cos(secT * 0.9 + p.phase) * 1.8) * dt;
+      p.x += (p.vx + Math.sin(secT * 1.1 + p.phase) * 2.0) * dt; p.y -= p.vy * dt; p.z += (p.vz + Math.cos(secT * 0.9 + p.phase) * 1.6) * dt;
       p.rx += p.spin * dt; p.ry += p.spin * 0.8 * dt; p.rz += p.spin * 0.6 * dt;
-      if (p.y < 2 || p.x > 205) {
-        p.x = -185 + Math.random() * 360;
-        p.y = 75 + Math.random() * 35;
-        p.z = -140 + Math.random() * 290;
-      }
-      petalDummy.position.set(p.x, p.y, p.z);
-      petalDummy.rotation.set(p.rx, p.ry, p.rz);
-      petalDummy.scale.setScalar(p.scale);
-      petalDummy.updateMatrix();
-      petalMesh.setMatrixAt(i, petalDummy.matrix);
+      if (p.y < 2 || p.x > 205) { p.x = -195 + Math.random() * 365; p.y = 75 + Math.random() * 32; p.z = -140 + Math.random() * 305; }
+      petalDummy.position.set(p.x, p.y, p.z); petalDummy.rotation.set(p.rx, p.ry, p.rz); petalDummy.scale.setScalar(p.scale);
+      petalDummy.updateMatrix(); petalMesh.setMatrixAt(i, petalDummy.matrix);
     }
     petalMesh.instanceMatrix.needsUpdate = true;
+  } else if (isAutumn) {
+    const secT = now * 0.001;
+    for (let i = 0; i < LEAF_COUNT; i++) {
+      const p = leafData[i];
+      p.x += (p.vx + Math.sin(secT * 0.95 + p.phase) * 2.2) * dt; p.y -= p.vy * dt; p.z += (p.vz + Math.cos(secT * 0.85 + p.phase) * 1.8) * dt;
+      p.rx += p.spin * dt; p.ry += p.spin * 0.9 * dt; p.rz += p.spin * 0.7 * dt;
+      if (p.y < 2 || p.x > 205) { p.x = -195 + Math.random() * 365; p.y = 75 + Math.random() * 32; p.z = -140 + Math.random() * 305; }
+      petalDummy.position.set(p.x, p.y, p.z); petalDummy.rotation.set(p.rx, p.ry, p.rz); petalDummy.scale.setScalar(p.scale);
+      petalDummy.updateMatrix(); leafMesh.setMatrixAt(i, petalDummy.matrix);
+    }
+    leafMesh.instanceMatrix.needsUpdate = true;
+  } else if (isSnow) {
+    const secT = now * 0.001;
+    for (let i = 0; i < SNOW_COUNT; i++) {
+      const p = snowData[i];
+      p.x += (p.vx + Math.sin(secT * 0.85 + p.phase) * 1.5) * dt; p.y -= p.vy * dt; p.z += (p.vz + Math.cos(secT * 0.75 + p.phase) * 1.3) * dt;
+      p.rx += p.spin * dt; p.ry += p.spin * 0.7 * dt;
+      if (p.y < 1.5 || p.x > 210) { p.x = -225 + Math.random() * 415; p.y = 82 + Math.random() * 32; p.z = -170 + Math.random() * 365; }
+      petalDummy.position.set(p.x, p.y, p.z); petalDummy.rotation.set(p.rx, p.ry, p.rz); petalDummy.scale.setScalar(p.scale);
+      petalDummy.updateMatrix(); snowFlakeMesh.setMatrixAt(i, petalDummy.matrix);
+    }
+    snowFlakeMesh.instanceMatrix.needsUpdate = true;
   }
 
-  if (tourOn && !fpvOn) {
+  campus.updateMatrixWorld(true);
+  if (walkOn) {
+    if (walkKeys.KeyQ) walkYawTarget += 1.65 * dt;
+    if (walkKeys.KeyE) walkYawTarget -= 1.65 * dt;
+    let yDiff = walkYawTarget - walkYaw;
+    while (yDiff > Math.PI) yDiff -= Math.PI * 2;
+    while (yDiff < -Math.PI) yDiff += Math.PI * 2;
+    walkYaw += yDiff * Math.min(1, dt * 11.5);
+    walkPitch += (walkPitchTarget - walkPitch) * Math.min(1, dt * 11.5);
+
+    const fKey = (walkKeys.KeyW || walkKeys.ArrowUp ? 1 : 0) - (walkKeys.KeyS || walkKeys.ArrowDown ? 1 : 0);
+    const rKey = (walkKeys.KeyD || walkKeys.ArrowRight ? 1 : 0) - (walkKeys.KeyA || walkKeys.ArrowLeft ? 1 : 0);
+    const joyMag = walkJoy.active ? Math.hypot(walkJoy.x, walkJoy.y) : 0;
+    const usingJoy = joyMag > 0.12;
+    const fIn = usingJoy ? walkJoy.y : fKey, rIn = usingJoy ? walkJoy.x : rKey;
+    const speed = usingJoy ? (7.5 + Math.min(1, joyMag) * 9.5) : ((walkKeys.ShiftLeft || walkKeys.ShiftRight) ? 24.0 : 13.5);
+    let movedDist = 0;
+    if (Math.abs(fIn) > 0.02 || Math.abs(rIn) > 0.02) {
+      const len = Math.max(1, Math.hypot(fIn, rIn)), nf = fIn / len, nr = rIn / len;
+      const fx = Math.sin(walkYaw), fz = Math.cos(walkYaw), rx = -Math.cos(walkYaw), rz = Math.sin(walkYaw);
+      const res = resolveWalkPos(walkPos.x, walkPos.z, walkPos.x + (fx * nf + rx * nr) * speed * dt, walkPos.z + (fz * nf + rz * nr) * speed * dt);
+      movedDist = Math.hypot(res.x - walkPos.x, res.z - walkPos.z);
+      walkPos.x = res.x; walkPos.z = res.z;
+      if (usingJoy && !walkDragged) {
+        if (Math.abs(walkJoy.x) > 0.14) walkYawTarget -= walkJoy.x * 1.42 * dt;
+        walkPitchTarget += (-0.12 - walkPitchTarget) * Math.min(1, dt * 3.6);
+      }
+    } else if (walkTarget) {
+      const dx = walkTarget.x - walkPos.x, dz = walkTarget.z - walkPos.z, d = Math.hypot(dx, dz);
+      if (d < 0.75) { walkTarget = null; walkMarker.visible = false; }
+      else {
+        const step = Math.min(d, 14.5 * dt);
+        const res = resolveWalkPos(walkPos.x, walkPos.z, walkPos.x + (dx / d) * step, walkPos.z + (dz / d) * step);
+        movedDist = Math.hypot(res.x - walkPos.x, res.z - walkPos.z);
+        walkPos.x = res.x; walkPos.z = res.z;
+        if (!walkDragged) {
+          let diff = Math.atan2(dx, dz) - walkYawTarget;
+          while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+          walkYawTarget += diff * Math.min(1, dt * 4.5);
+        }
+        if (movedDist < step * 0.15) { walkTarget = null; walkMarker.visible = false; }
+      }
+    }
+    // 顺滑插值四级台地与 8 条斜坡道高程（爬坡与下石梯丝滑如电影摇臂！）
+    const targetY = getWalkGroundY(walkPos.x, walkPos.z);
+    walkCurY += (targetY - walkCurY) * Math.min(1, dt * 12.0);
+    walkPos.y = walkCurY;
+
+    walkJoy.elevBlend += ((usingJoy ? 1 : 0) - walkJoy.elevBlend) * Math.min(1, dt * 4.5);
+    if (walkMarker.visible) {
+      const pulse = (now * 0.0022) % 1;
+      walkRingPulse.scale.set(0.85 + pulse * 1.15, 0.85 + pulse * 1.15, 1);
+      walkRingPulse.material.opacity = (1 - pulse) * 0.78;
+    }
+    if (movedDist > 0.005) walkBob += movedDist * 1.25;
+    walkAvatar.visible = walkThirdPerson;
+    walkAvatar.position.set(walkPos.x, walkCurY + 0.08 + (movedDist > 0.005 ? Math.abs(Math.sin(walkBob)) * 0.08 : 0), walkPos.z);
+    walkAvatar.rotation.y = walkYaw;
+
+    const cp = Math.cos(walkPitch);
+    if (walkThirdPerson) {
+      const eb = walkJoy.elevBlend;
+      let camBack = 7.2 + eb * 2.2;
+      const bdx = -Math.sin(walkYaw), bdz = -Math.cos(walkYaw);
+      for (let t = 1.0; t >= 0.40; t -= 0.15) {
+        if (!isWalkBlocked(walkPos.x + bdx * camBack * t, walkPos.z + bdz * camBack * t, 0.4)) { camBack *= t; break; }
+      }
+      const camX = walkPos.x + bdx * camBack, camZ = walkPos.z + bdz * camBack;
+      const camY = Math.max(walkCurY + 2.4, walkCurY + (4.5 + eb * 2.0) - Math.sin(walkPitch) * 2.6);
+      _walkEye.set(camX, camY, camZ).applyMatrix4(campus.matrixWorld);
+      _walkLook.set(walkPos.x + Math.sin(walkYaw) * (10.5 + eb * 3.0), walkCurY + 2.2 + Math.sin(walkPitch) * 7.2, walkPos.z + Math.cos(walkYaw) * (10.5 + eb * 3.0)).applyMatrix4(campus.matrixWorld);
+    } else {
+      const eyeY = walkCurY + 2.25 + (movedDist > 0.005 ? Math.sin(walkBob) * 0.06 : 0);
+      _walkEye.set(walkPos.x, eyeY, walkPos.z).applyMatrix4(campus.matrixWorld);
+      _walkLook.set(walkPos.x + Math.sin(walkYaw) * cp * 14, eyeY + Math.sin(walkPitch) * 14, walkPos.z + Math.cos(walkYaw) * cp * 14).applyMatrix4(campus.matrixWorld);
+    }
+    camera.position.copy(_walkEye); camera.lookAt(_walkLook);
+
+    _walkWorldP.set(walkPos.x, walkCurY, walkPos.z).applyMatrix4(campus.matrixWorld);
+    sunLight.target.position.copy(_walkWorldP); sunLight.target.updateMatrixWorld();
+    sunLight.position.set(_walkWorldP.x + sunRelX * 0.65, sunRelY * 0.65, _walkWorldP.z + sunRelZ * 0.65);
+
+    if (now - walkNearbyTick > 180) {
+      walkNearbyTick = now;
+      let best = null, bestD = 52;
+      for (let i = 0; i < pinRegistry.length; i++) {
+        const p = pinRegistry[i]; if (!p.pinPos) continue;
+        const d = Math.hypot(p.pinPos[0] - walkPos.x, p.pinPos[2] - walkPos.z);
+        if (d < bestD) { bestD = d; best = p; }
+      }
+      walkNearbyRef = best;
+      const nb = $('#walkNearby'), nm = $('#walkNearbyName');
+      if (nb && nm) { if (best) { nm.textContent = best.title; nb.hidden = false; } else nb.hidden = true; }
+    }
+  } else if (tourOn && !fpvOn) {
     tourElapsed += dt;
     const s = TOUR_STOPS[tourIdx], t = clamp01(tourElapsed / s.dur);
     const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -2448,11 +3732,48 @@ function animate(now) {
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(hero.mesh.getWorldQuaternion(new THREE.Quaternion()));
     camera.position.lerp(wp.clone().add(new THREE.Vector3(0, 3.2, 0)).sub(fwd.clone().multiplyScalar(8.5)), 0.08);
     controls.target.lerp(wp.clone().add(new THREE.Vector3(0, 1.5, 0)).add(fwd.clone().multiplyScalar(8)), 0.1);
+  } else {
+    // 全局全景模式虚拟小摇杆：按当前镜头朝向纯水平前后左右平移（高度纹丝不动，速度随焦距自适应）
+    const joyMag = walkJoy.active ? Math.hypot(walkJoy.x, walkJoy.y) : 0;
+    if (joyMag > 0.08) {
+      _joyFwd.set(controls.target.x - camera.position.x, 0, controls.target.z - camera.position.z);
+      if (_joyFwd.lengthSq() < 1e-4) { camera.getWorldDirection(_joyFwd); _joyFwd.y = 0; }
+      _joyFwd.normalize();
+      _joyRight.set(-_joyFwd.z, 0, _joyFwd.x);
+      const dist = camera.position.distanceTo(controls.target);
+      const moveSpd = Math.max(22, Math.min(180, dist * 0.65));
+      const dx = (_joyFwd.x * walkJoy.y + _joyRight.x * walkJoy.x) * moveSpd * dt;
+      const dz = (_joyFwd.z * walkJoy.y + _joyRight.z * walkJoy.x) * moveSpd * dt;
+      const nextTx = Math.max(-240, Math.min(200, controls.target.x + dx));
+      const nextTz = Math.max(-200, Math.min(220, controls.target.z + dz));
+      const adx = nextTx - controls.target.x, adz = nextTz - controls.target.z;
+      controls.target.x = nextTx; controls.target.z = nextTz;
+      camera.position.x += adx; camera.position.z += adz;
+    }
+    controls.update();
   }
 
-  controls.update();
-  renderer.render(scene, camera);
-  updatePins(isNight);
+  if ($('#view-campus').classList.contains('active')) {
+    shadowFrameTick = (shadowFrameTick + 1) % (IS_MOBILE ? 8 : 3);
+    if (shadowFrameTick === 0) renderer.shadowMap.needsUpdate = true;
+    updateWaterReflection();
+    renderer.render(scene, camera);
+    updatePins(isNight);
+  }
+}
+
+{
+  const q = new URLSearchParams(location.search);
+  if (q.get('day')) { const dv = Number(q.get('day')); if (dv >= 1 && dv <= 7) setDay(dv, false); }
+  const hasW = Boolean(q.get('weather'));
+  if (['blossom', 'sunny', 'autumn', 'snow', 'rain'].includes(q.get('weather'))) setWeather(q.get('weather'), true);
+  if (q.get('t')) simMin = Math.max(420, Math.min(1379, Number(q.get('t')) || 445));
+  if (q.get('pins') === '0') { pinsVisible = false; $('#pinsBtn').classList.remove('active'); pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); }
+  if (q.get('danmu') === '0') { danmuEnabled = false; if ($('#danmuToggle')) { $('#danmuToggle').classList.remove('active'); $('#danmuToggle').textContent = '弹幕 关'; } danmuLayer.innerHTML = ''; }
+  if (q.get('view') && ['campus', 'timeline', 'places', 'history'].includes(q.get('view'))) showView(q.get('view'));
+  if (q.get('walk') === '1') setWalk(true, q.get('spot') || 'gate');
+  if (q.get('tour') === '0' || q.get('walk') === '1') tourOn = false;
+  if (tourOn && !hasW && q.get('intro') !== '0' && !walkOn) startSeasonShowcase();
 }
 
 resize();
@@ -2461,6 +3782,49 @@ updateTourBar();
 $('#loading').style.display = 'none';
 requestAnimationFrame(animate);
 
+/* ---------- 手机端三合一工具栏横滑引导（左右渐隐 + 可点箭头 + 首次进页 1.4 秒一次性轻推回弹） ---------- */
+{
+  const setups = [{ wrap: $('#tbWrap1'), scroller: $('#tbRow1') }, { wrap: $('#tbWrap2'), scroller: $('#periodBar') }];
+  let userTouchedBar = false;
+  function syncArrows(wrap, scroller) {
+    if (!wrap || !scroller) return;
+    const maxS = scroller.scrollWidth - scroller.clientWidth;
+    if (maxS <= 4) { wrap.classList.remove('has-left', 'has-right'); return; }
+    wrap.classList.toggle('has-left', scroller.scrollLeft > 6);
+    wrap.classList.toggle('has-right', scroller.scrollLeft < maxS - 6);
+  }
+  setups.forEach(({ wrap, scroller }) => {
+    if (!wrap || !scroller) return;
+    const btnL = wrap.querySelector('.tb-arrow-l'), btnR = wrap.querySelector('.tb-arrow-r');
+    const upd = () => syncArrows(wrap, scroller);
+    scroller.addEventListener('scroll', upd, { passive: true });
+    scroller.addEventListener('pointerdown', () => { userTouchedBar = true; }, { passive: true });
+    scroller.addEventListener('touchstart', () => { userTouchedBar = true; }, { passive: true });
+    if (btnL) btnL.addEventListener('click', () => { userTouchedBar = true; scroller.scrollBy({ left: -180, behavior: 'smooth' }); });
+    if (btnR) btnR.addEventListener('click', () => { userTouchedBar = true; scroller.scrollBy({ left: 180, behavior: 'smooth' }); });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(upd).observe(scroller);
+    window.addEventListener('resize', upd);
+    requestAnimationFrame(upd);
+  });
+  function runOncePeek(scroller) {
+    if (!scroller || userTouchedBar || scroller.scrollWidth - scroller.clientWidth <= 20) return;
+    const dist = Math.min(54, scroller.scrollWidth - scroller.clientWidth), t0 = performance.now(), dur = 1400;
+    function step(now) {
+      if (userTouchedBar) return;
+      const k = Math.min(1, (now - t0) / dur), e = Math.sin(k * Math.PI);
+      scroller.scrollLeft = Math.round(dist * e * e);
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  setTimeout(() => {
+    if (window.innerWidth <= 600 && !userTouchedBar) {
+      runOncePeek($('#tbRow1'));
+      setTimeout(() => runOncePeek($('#periodBar')), 320);
+    }
+  }, 1100);
+}
+
 /* ---------- 极轻校园背景轻音乐（《水边的阿狄丽娜》与《起风了》交替循环，含清晰播放/暂停与独立静音键） ---------- */
 {
   const BGM_TRACKS = [
@@ -2468,8 +3832,10 @@ requestAnimationFrame(animate);
     { title: '起风了',         src: './audio/02_qifengle.mp3', vol: 0.13 },
   ];
   const bgmAudio = new Audio();
-  bgmAudio.preload = 'none';
-  let bgmIdx = 0, bgmPlaying = false, bgmUserPaused = false, bgmMuted = false, bgmFadeTimer = null;
+  bgmAudio.preload = 'metadata';
+  bgmAudio.playsInline = true;
+  bgmAudio.src = BGM_TRACKS[0].src;
+  let bgmIdx = 0, bgmPlaying = false, bgmUserPaused = false, bgmMuted = false, bgmFadeTimer = null, bgmAutoBlocked = false;
   const btnToggle = $('#bgmToggle'), btnMute = $('#bgmMute'), btnNext = $('#bgmNext');
 
   function updateBgmUI() {
@@ -2477,13 +3843,14 @@ requestAnimationFrame(animate);
     if (btnToggle) {
       const activePlay = bgmPlaying && !bgmMuted;
       btnToggle.classList.toggle('playing', activePlay);
-      btnToggle.textContent = bgmPlaying ? `⏸ ${t.title}` : `▶ 播放 · ${t.title}`;
+      btnToggle.classList.toggle('need-tap', !bgmPlaying && !bgmUserPaused && !bgmMuted && bgmAutoBlocked);
+      btnToggle.textContent = bgmPlaying ? `⏸ ${t.title}` : (bgmAutoBlocked && !bgmUserPaused ? `🔊 点此开声 · ${t.title}` : `▶ 播放 · ${t.title}`);
       btnToggle.title = bgmPlaying ? '点击暂停背景轻音乐' : '点击播放背景轻音乐';
     }
     if (btnMute) {
       btnMute.classList.toggle('muted', bgmMuted);
       btnMute.textContent = bgmMuted ? '🔇 已静音' : '🔇 静音';
-      btnMute.title = bgmMuted ? '点击恢复声音' : '一键静音';
+      btnMute.title = bgmMuted ? '点击恢复声音' : '一键静音（同步静音雷声）';
     }
   }
 
@@ -2512,11 +3879,11 @@ requestAnimationFrame(animate);
     const p = bgmAudio.play();
     if (p && typeof p.then === 'function') {
       p.then(() => {
-        bgmPlaying = true;
+        bgmPlaying = true; bgmAutoBlocked = false;
         updateBgmUI();
         if (autoFade) fadeVolumeTo(tr.vol, 1500);
       }).catch(() => {
-        bgmPlaying = false;
+        bgmPlaying = false; bgmAutoBlocked = true;
         updateBgmUI();
       });
     } else {
@@ -2575,13 +3942,19 @@ requestAnimationFrame(animate);
 
   window.__pengxiBgmMuted = () => bgmMuted || bgmUserPaused || !bgmPlaying;
   function tryAutoStart(e) {
+    if (thunderAudioCtx && thunderAudioCtx.state === 'suspended') { try { thunderAudioCtx.resume(); } catch (_) {} }
     if (bgmUserPaused || bgmMuted || bgmPlaying) return;
     if (e && e.target && e.target.closest && e.target.closest('#bgmBar')) return;
     playTrack(bgmIdx, true);
   }
-  window.addEventListener('pointerdown', tryAutoStart, { passive: true });
-  window.addEventListener('keydown', tryAutoStart, { passive: true });
-  setTimeout(() => { if (!bgmUserPaused && !bgmMuted && !bgmPlaying) playTrack(0, true); }, 600);
+  for (const evName of ['pointerdown', 'click', 'touchend', 'keydown', 'wheel']) {
+    window.addEventListener(evName, tryAutoStart, { passive: true, capture: true });
+  }
+  document.addEventListener('WeixinJSBridgeReady', () => {
+    if (!bgmUserPaused && !bgmMuted && !bgmPlaying) playTrack(0, true);
+  }, false);
+  playTrack(0, true);
+  setTimeout(() => { if (!bgmUserPaused && !bgmMuted && !bgmPlaying) playTrack(0, true); }, 800);
   updateBgmUI();
 }
 
@@ -2819,9 +4192,10 @@ requestAnimationFrame(animate);
       ctx.stroke();
     } catch (_) {}
 
-    // 3D 场景时右上角轻印时刻标签
+    // 3D 场景时右上角轻印时刻与五态天气标签
     if (activeScene === '3d') {
-      const clk = `${DAY_NAMES[simDay]} ${$('#clockTime')?.textContent || '07:25'} · ${$('#clockStatus')?.textContent || '校园风光'}`;
+      const wLabel = SHOWCASE_TITLES[weatherMode] || '盛夏晴朗';
+      const clk = `${DAY_NAMES[simDay]} ${$('#clockTime')?.textContent || '07:25'} · ${wLabel}`;
       ctx.save();
       ctx.font = '400 18px "PengxiWenKai", serif';
       const tw = ctx.measureText(clk).width + 28;
@@ -2863,7 +4237,8 @@ requestAnimationFrame(animate);
     ctx.fillStyle = '#C44D36';
     ctx.fill();
 
-    const quoteTxt = (quoteInp?.value || '').trim() || '离校多年，归来仍是凤凰山下的少年。';
+    const rawQuote = (quoteInp?.value || '').trim();
+    const quoteTxt = (!rawQuote || hasBlockedWord(rawQuote)) ? '离校多年，归来仍是凤凰山下的少年。' : rawQuote;
     ctx.fillStyle = '#24211D';
     ctx.font = '400 31px "PengxiWenKai", "Kaiti SC", serif';
     const lines = wrapCjkLines(ctx, quoteTxt, 706, 3);

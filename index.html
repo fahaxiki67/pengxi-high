@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=14" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff?v=14" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=15" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=15" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=15">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -55,67 +55,110 @@
     <div class="campus-head">
       <div class="campus-head-left">
         <h2>3D 校园</h2>
-        <span class="campus-tip">拖动旋转 · 滚轮缩放 · 点击建筑看实拍</span>
+        <span class="campus-tip">左下摇杆前后左右移 · 拖动旋转 · 滚轮/双指缩放 · 点「漫步」爬坡逛台地 · 点击建筑看实拍</span>
       </div>
       <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐控制">
         <button id="bgmToggle" type="button" class="bgm-btn" title="点击暂停或播放背景轻音乐">▶ 播放 · 水边的阿狄丽娜</button>
-        <button id="bgmMute" type="button" class="bgm-mute" title="一键静音或恢复声音" aria-label="静音开关">🔇 静音</button>
+        <button id="bgmMute" type="button" class="bgm-mute" title="一键静音或恢复声音（同步静音雷声）" aria-label="静音开关">🔇 静音</button>
         <button id="bgmNext" type="button" class="bgm-next" title="切换下一首轻音乐" aria-label="切换下一首">⏭</button>
       </div>
     </div>
     <div class="campus-frame">
-      <!-- 外部两行紧凑工具栏：100% 在 3D 画布外，画布内零按钮遮挡 -->
+      <!-- 外部两行紧凑工具栏：100% 在 3D 画布外，画布内零按钮遮挡（手机端配左右可点箭头与首次进页轻推回弹引导） -->
       <div class="campus-toolbar">
-        <div class="tb-row1">
-          <div class="pill-group weather-group" id="weatherGroup" role="group" aria-label="校园天气与氛围">
-            <button type="button" data-weather="sunny" class="active" title="晴朗校园">☀ 晴朗</button>
-            <button type="button" data-weather="blossom" class="w-blossom" title="切换春日满园飘花">🌸 飘花</button>
-            <button type="button" data-weather="rain" class="w-rain" title="切换刮风雷雨">⛈ 雷雨</button>
-          </div>
-          <div class="pill-group" role="group" aria-label="镜头操作">
-            <button id="btnReset" title="回到默认全景">归位</button>
-            <button id="btnRotate" class="active" title="左键拖动旋转">旋转</button>
-            <button id="btnPan" title="左键拖动平移">平移</button>
-          </div>
-          <div class="clock-wrap">
-            <div class="clock-pill" aria-label="实时校园时钟与星期">
-              <button id="dayBtn" type="button" class="day-chip" title="点击切换周一至周日（看月假回家专车、周二雷雨与周末静校）">周一▾</button>
-              <span id="clockTime">07:25</span>
-              <span class="clock-dot">·</span>
-              <span id="clockStatus">晨光入校</span>
+        <div class="tb-scroll-wrap" id="tbWrap1">
+          <button type="button" class="tb-arrow tb-arrow-l" aria-label="向左滑动工具栏">‹</button>
+          <div class="tb-row1" id="tbRow1">
+            <div class="pill-group weather-group" id="weatherGroup" role="group" aria-label="四季风景与校园天气">
+              <button type="button" data-weather="blossom" class="w-blossom" title="切换春日飘花（新绿嫩叶与满园花瓣飘落）">🌸 春樱</button>
+              <button type="button" data-weather="sunny" class="active" title="盛夏晴朗（浓荫绿意，默认状态）">☀ 盛夏</button>
+              <button type="button" data-weather="autumn" class="w-autumn" title="切换金秋落叶（梧桐金黄、红枫点缀与秋叶飘落）">🍂 秋叶</button>
+              <button type="button" data-weather="snow" class="w-snow" title="切换冬日雪景（凤凰山银装素裹、全校屋顶积雪与飞雪）">❄ 冬雪</button>
+              <button type="button" data-weather="rain" class="w-rain" title="切换刮风雷雨（周二默认雷雨，雨天自动撑伞）">⛈ 雷雨</button>
             </div>
-            <div id="dayMenu" class="day-menu" role="menu" aria-hidden="true">
-              <button type="button" data-day="1" class="active">周一 · 上学日升旗</button>
-              <button type="button" data-day="2">周二 · 刮风雷雨</button>
-              <button type="button" data-day="3">周三 · 上学日</button>
-              <button type="button" data-day="4">周四 · 上学日</button>
-              <button type="button" data-day="5">周五 · 月假回家专车进广场</button>
-              <button type="button" data-day="6">周六 · 静谧校园</button>
-              <button type="button" data-day="7">周日 · 下午返校日</button>
+            <button id="btnReset" class="btn-pill btn-reset" title="回到默认全景">归位</button>
+            <div class="clock-wrap">
+              <div class="clock-pill" aria-label="实时校园时钟与星期">
+                <button id="dayBtn" type="button" class="day-chip" title="点击切换周一至周日（看月假回家专车、周二雷雨与周末静校）">周一▾</button>
+                <span id="clockTime">07:25</span>
+                <span class="clock-dot">·</span>
+                <span id="clockStatus">晨光入校</span>
+              </div>
+              <div id="dayMenu" class="day-menu" role="menu" aria-hidden="true">
+                <button type="button" data-day="1" class="active">周一 · 上学日升旗</button>
+                <button type="button" data-day="2">周二 · 刮风雷雨</button>
+                <button type="button" data-day="3">周三 · 上学日</button>
+                <button type="button" data-day="4">周四 · 上学日</button>
+                <button type="button" data-day="5">周五 · 月假回家专车进广场</button>
+                <button type="button" data-day="6">周六 · 静谧校园</button>
+                <button type="button" data-day="7">周日 · 下午返校日</button>
+              </div>
             </div>
+            <button id="pauseBtn" class="btn-pill">暂停</button>
+            <div class="pill-group speed-group" role="group" aria-label="播放倍速">
+              <button data-speed="1" class="active" title="正常速度">1×</button>
+              <button data-speed="2" title="2 倍速观察">2×</button>
+              <button data-speed="5" title="5 倍速快览">5×</button>
+            </div>
+            <button id="tourBtn" class="btn-pill active" title="自动巡游全校9处代表建筑，拖动或缩放随时接管">自动导览</button>
+            <div class="pill-group walk-group" role="group" aria-label="第一视角模式">
+              <button id="walkBtn" type="button" class="btn-walk" title="落到地面顺着斜坡与石梯步自由逛蓬中四级台地">🚶 漫步</button>
+              <button id="fpvBtn" type="button" class="btn-fpv" title="跟随一名蓬中学子漫步校园">跟拍</button>
+            </div>
+            <button id="pinsBtn" class="btn-pill active">标签</button>
+            <button id="snap3dBtn" type="button" class="btn-pill btn-snap" title="把当前 3D 校园视角拍成纪念明信片">📷 拍照</button>
           </div>
-          <button id="pauseBtn" class="btn-pill">暂停</button>
-          <div class="pill-group speed-group" role="group" aria-label="播放倍速">
-            <button data-speed="1" class="active" title="正常速度">1×</button>
-            <button data-speed="2" title="2 倍速观察">2×</button>
-            <button data-speed="5" title="5 倍速快览">5×</button>
-          </div>
-          <button id="tourBtn" class="btn-pill active" title="自动巡游全校9处代表建筑，拖动或缩放随时接管">自动导览</button>
-          <button id="fpvBtn" class="btn-pill btn-fpv" title="跟随一名蓬中学子漫步校园">第一视角</button>
-          <button id="pinsBtn" class="btn-pill active">标签</button>
-          <button id="snap3dBtn" type="button" class="btn-pill" title="把当前 3D 校园视角拍成纪念明信片">📷 拍照</button>
+          <button type="button" class="tb-arrow tb-arrow-r" aria-label="向右滑动查看更多按钮">›</button>
         </div>
-        <div id="periodBar" class="tb-row2" role="group" aria-label="一天八段作息"></div>
+        <div class="tb-scroll-wrap" id="tbWrap2">
+          <button type="button" class="tb-arrow tb-arrow-l" aria-label="向左滑动时段">‹</button>
+          <div id="periodBar" class="tb-row2" role="group" aria-label="一天八段作息"></div>
+          <button type="button" class="tb-arrow tb-arrow-r" aria-label="向右滑动查看更多时段">›</button>
+        </div>
       </div>
 
       <div id="stage">
         <canvas id="gl"></canvas>
         <div id="danmuLayer" aria-hidden="true"></div>
         <div id="pinsLayer" aria-hidden="true"></div>
+        <div id="walkHud" class="walk-hud" aria-hidden="true">
+          <div class="walk-hud-top">
+            <span id="walkHintText" class="walk-hint">左下摇杆 / WASD 顺坡漫步 · 拖动环视 · 轻点路面自动走</span>
+            <div class="walk-top-btns">
+              <button id="walkViewBtn" type="button" class="walk-mini-btn active" title="切换稍微拉高的肩后背影视角或纯人眼第一视角（快捷键 V）">👁 第一视角</button>
+              <button id="walkExitBtn" type="button" class="walk-exit-btn">退出</button>
+            </div>
+          </div>
+          <div id="walkToast" class="walk-toast" hidden></div>
+          <div class="walk-hud-bottom">
+            <div class="walk-bottom-pills">
+              <button id="walkNearby" type="button" class="walk-nearby" hidden>📍 <span id="walkNearbyName"></span> · 看实拍 →</button>
+            </div>
+            <div id="walkSpots" class="walk-spots" role="group" aria-label="蓬中台地漫步快捷传送">
+              <button type="button" data-spot="gate">正门广场</button>
+              <button type="button" data-spot="wenchang">文昌大楼</button>
+              <button type="button" data-spot="huaixi">怀昔园</button>
+              <button type="button" data-spot="canteen">沁馨苑</button>
+              <button type="button" data-spot="gym">体育馆</button>
+              <button type="button" data-spot="track">田径场</button>
+            </div>
+          </div>
+        </div>
+        <!-- 左下角全局通用虚拟小摇杆（全景模式水平前后左右平移镜头，漫步模式操控人物上下四级台地） -->
+        <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式水平平移镜头，漫步模式操控人物爬坡漫步">
+          <div class="walk-joy-base">
+            <span class="walk-joy-arr up">▲</span>
+            <span class="walk-joy-arr dn">▼</span>
+            <span class="walk-joy-arr lt">◀</span>
+            <span class="walk-joy-arr rt">▶</span>
+            <div id="walkJoyKnob" class="walk-joy-knob"></div>
+          </div>
+          <span class="walk-joy-lbl" id="walkJoyLbl">移动</span>
+        </div>
         <div id="loading">正在加载蓬溪中学 3D 校园…</div>
       </div>
 
-      <!-- 外部底栏：导览站台提示与弹幕 -->
+      <!-- 外部底栏：导览站台提示与实名昵称届别弹幕 -->
       <div class="campus-footerbar">
         <div class="tour-bar">
           <button id="tourPrev" class="mini-nav" title="上一处建筑" aria-label="上一处建筑">‹</button>
@@ -124,8 +167,9 @@
         </div>
         <form id="danmuForm" class="danmu-bar">
           <button id="danmuToggle" type="button" class="mini-pill active" title="开启或关闭弹幕">弹幕 开</button>
+          <input id="danmuNick" class="danmu-nick" type="text" maxlength="8" placeholder="你的昵称" aria-label="你的昵称（发弹幕必填，用于区分真人留言）">
           <input id="danmuGrade" class="danmu-grade" type="text" maxlength="10" placeholder="届别(选填)" aria-label="你的届别，如高2019级">
-          <input id="danmuInput" type="text" maxlength="36" placeholder="写一句给蓬中的话，回车飘出…" aria-label="输入弹幕内容">
+          <input id="danmuInput" type="text" maxlength="36" placeholder="写一句文明温暖的话，回车飘出…" aria-label="输入弹幕内容">
           <button type="submit" class="mini-pill mini-send">发送</button>
         </form>
       </div>
@@ -149,7 +193,7 @@
     <div class="postcard-banner">
       <div class="postcard-banner-text">
         <strong>🪪 领一张专属「蓬溪中学纪念明信片」</strong>
-        <span>填上你的届别与寄语，可选老校门或实时拍下当前 3D 校园，一键生成 3:4 精装明信片发朋友圈 / 小红书</span>
+        <span>填上你的届别与寄语，可选老校门或实时拍下当前 3D 校园（含春夏秋冬四季与凤凰山雪景），一键生成 3:4 精装明信片发朋友圈 / 小红书</span>
       </div>
       <button id="postcardBannerBtn" type="button" class="postcard-banner-btn">立即领取 →</button>
     </div>
@@ -370,6 +414,6 @@
   <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 ningjingDetyz 第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>
