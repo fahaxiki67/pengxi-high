@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>蓬溪中学 · 时光影集（3D 校园与百年校史版）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23244F45'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='%23F6F2EA'%3E蓬%3C/text%3E%3C/svg%3E">
+<meta name="description" content="四川省蓬溪中学校 3D 校园、百年校史与时光影集：对照官方平面图、18级卫星图与 64 幅实拍精雕还原，配背景轻音乐，由蓬溪中学胡光老师制作">
+<link rel="stylesheet" href="style.css?v=6">
+<script type="importmap">
+{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
+</script>
+</head>
+<body data-theme="light">
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand-row">
+      <div class="brand-text">
+        <div class="brand-sub">四川省蓬溪中学校 · 1014 跪象山学宫文脉 · 1924 创办中学</div>
+        <h1>蓬溪中学 · 时光影集</h1>
+        <p class="brand-tagline">背靠凤凰山，前临学苑路 · 1:1 卫星与官方总图精雕 3D 校园（点击任意建筑看实拍照片）</p>
+      </div>
+      <div class="header-tools">
+        <form id="searchForm" class="search-box" role="search">
+          <input id="searchInput" type="search" placeholder="搜地标：文昌/怀昔园/沁馨苑" aria-label="搜索照片标题">
+          <button type="submit" class="btn-soft">搜索</button>
+        </form>
+        <button id="favNavBtn" class="btn-soft" title="查看我的收藏">♡ 收藏</button>
+        <span class="btn-soft btn-badge" title="已接入 64 幅公开与校方实拍图、老校区历史旧照与官方总平面图，欢迎校友继续补图">百年校史 · 64 幅实拍</span>
+        <button id="themeBtn" class="btn-soft" title="切换暖纸 / 暗房">暗房</button>
+      </div>
+    </div>
+    <nav id="mainNav" class="main-tabs" aria-label="主视图">
+      <button data-view="campus" class="active">3D 校园</button>
+      <button data-view="timeline">时光影集</button>
+      <button data-view="places">逛地方</button>
+      <button data-view="history">百年校史</button>
+    </nav>
+  </div>
+</header>
+
+<main class="page-main">
+  <!-- 3D 校园（默认首屏） -->
+  <section id="view-campus" class="view active">
+    <div class="campus-head">
+      <div class="campus-head-left">
+        <h2>3D 校园</h2>
+        <span class="campus-tip">左键拖动旋转 · 滚轮缩放 · 切换周一至周日与晴雨 · 点击建筑查看实拍与档案</span>
+      </div>
+      <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐控制">
+        <button id="bgmToggle" type="button" class="bgm-btn" title="点击开启或暂停背景轻音乐（《水边的阿狄丽娜》《起风了》交替循环）">♪ 轻音乐 · 水边的阿狄丽娜</button>
+        <button id="bgmNext" type="button" class="bgm-next" title="切换下一首轻音乐" aria-label="切换下一首">⏭</button>
+      </div>
+    </div>
+    <div class="campus-frame">
+      <!-- 外部两行紧凑工具栏：100% 在 3D 画布外，画布内零按钮遮挡 -->
+      <div class="campus-toolbar">
+        <div class="tb-row1">
+          <div class="pill-group" role="group" aria-label="镜头操作">
+            <button id="btnReset" title="回到默认全景">归位</button>
+            <button id="btnRotate" class="active" title="左键拖动旋转">旋转</button>
+            <button id="btnPan" title="左键拖动平移">平移</button>
+          </div>
+          <div class="clock-wrap">
+            <div class="clock-pill" aria-label="实时校园时钟与星期">
+              <button id="dayBtn" type="button" class="day-chip" title="点击切换周一至周日（看月假回家专车、周二雷雨与周末静校）">周一▾</button>
+              <span id="clockTime">07:25</span>
+              <span class="clock-dot">·</span>
+              <span id="clockStatus">晨光入校</span>
+            </div>
+            <div id="dayMenu" class="day-menu" role="menu" aria-hidden="true">
+              <button type="button" data-day="1" class="active">周一 · 上学日升旗</button>
+              <button type="button" data-day="2">周二 · 刮风雷雨</button>
+              <button type="button" data-day="3">周三 · 上学日</button>
+              <button type="button" data-day="4">周四 · 上学日</button>
+              <button type="button" data-day="5">周五 · 月假回家专车进广场</button>
+              <button type="button" data-day="6">周六 · 静谧校园</button>
+              <button type="button" data-day="7">周日 · 下午返校日</button>
+            </div>
+          </div>
+          <button id="pauseBtn" class="btn-pill">暂停</button>
+          <div class="pill-group speed-group" role="group" aria-label="播放倍速">
+            <button data-speed="1" class="active" title="正常速度">1×</button>
+            <button data-speed="2" title="2 倍速观察">2×</button>
+            <button data-speed="5" title="5 倍速快览">5×</button>
+          </div>
+          <button id="tourBtn" class="btn-pill active" title="自动巡游全校9处代表建筑，拖动或缩放随时接管">自动导览</button>
+          <button id="fpvBtn" class="btn-pill btn-fpv" title="跟随一名蓬中学子漫步校园">第一视角</button>
+          <button id="pinsBtn" class="btn-pill active">标签</button>
+        </div>
+        <div id="periodBar" class="tb-row2" role="group" aria-label="一天八段作息"></div>
+      </div>
+
+      <div id="stage">
+        <canvas id="gl"></canvas>
+        <div id="danmuLayer" aria-hidden="true"></div>
+        <div id="pinsLayer" aria-hidden="true"></div>
+        <div id="loading">正在精雕还原蓬溪中学 3D 校园…</div>
+      </div>
+
+      <!-- 外部底栏：导览站台提示与弹幕 -->
+      <div class="campus-footerbar">
+        <div class="tour-bar">
+          <button id="tourPrev" class="mini-nav" title="上一处建筑" aria-label="上一处建筑">‹</button>
+          <button id="tourNext" class="mini-nav" title="下一处建筑" aria-label="下一处建筑">›</button>
+          <span id="tourText" class="tour-text">自动导览中 · 拖动旋转或滚轮缩放可随时接管</span>
+        </div>
+        <form id="danmuForm" class="danmu-bar">
+          <button id="weatherBtn" type="button" class="mini-pill weather-btn" title="切换晴朗与刮风雷雨（周二默认雷雨）">☀ 晴朗</button>
+          <button id="danmuToggle" type="button" class="mini-pill active" title="开启或关闭弹幕">弹幕 开</button>
+          <input id="danmuInput" type="text" maxlength="36" placeholder="写一句给蓬中的话，回车飘出…" aria-label="输入弹幕内容">
+          <button type="submit" class="mini-pill mini-send">发送</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 3D 框外最下方：蓬溪中学真实校史时间轴滚动带（1014–2026） -->
+    <div id="historyTicker" class="history-ticker" title="悬停或轻触暂停细读">
+      <div class="history-head">
+        <div class="history-head-left">
+          <span class="history-badge">蓬中校史</span>
+          <span class="history-sub">1014–2026 千年学宫文脉大事记（悬停或轻触暂停）</span>
+        </div>
+        <button id="openHistoryBtn" type="button" class="history-more-btn">阅读完整百年校史 →</button>
+      </div>
+      <div class="history-viewport">
+        <div id="historyTrack" class="history-track"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 时光影集 -->
+  <section id="view-timeline" class="view">
+    <div class="section-head section-head-row">
+      <div>
+        <h2>时光影集</h2>
+        <p id="timelineMeta">已精选 64 幅实拍、历史旧照与官方总图，按年份与校园专题归档。</p>
+      </div>
+      <button id="orderToggle" class="btn-soft">正序排列</button>
+    </div>
+    <div id="yearChips" class="year-chips"></div>
+    <div id="timelineBody"></div>
+  </section>
+
+  <!-- 逛地方 -->
+  <section id="view-places" class="view">
+    <div class="section-head">
+      <h2>逛地方</h2>
+      <p>按校园九大实景与校史板块慢慢逛，每一处都配齐公开实拍与建筑档案。</p>
+    </div>
+    <div id="placeGrid" class="place-grid"></div>
+  </section>
+
+  <!-- 百年校史 -->
+  <section id="view-history" class="view">
+    <div class="section-head">
+      <h2>千年文脉 · 百年蓬中校史</h2>
+      <p>自 1014 年北宋跪象山学宫一脉相承，经清代环溪书院与文昌宫、1904 年高等小学堂、1924 年创办中学，至 2006 年西街 20 号书案山老校迁入凤凰山下学苑路 289 号新校区，绵延千年、薪火百代。</p>
+    </div>
+
+    <div class="history-hero">
+      <div class="hist-stat"><strong>1014 年</strong><span>北宋跪象山学宫启脉</span></div>
+      <div class="hist-stat"><strong>1924 年</strong><span>创办蓬溪县立初级中学</span></div>
+      <div class="hist-stat"><strong>2006 年</strong><span>由书案山老校整体迁入新校</span></div>
+      <div class="hist-stat"><strong>291–328 亩</strong><span>新校征地 328 亩（现行占地两口径并存）</span></div>
+    </div>
+
+    <div class="hist-subhead">
+      <h3>老校区与校史馆珍藏影像</h3>
+      <span>点击任意老照片可高清放大查看细节</span>
+    </div>
+    <div id="historyGallery" class="photo-grid history-gallery"></div>
+
+    <div class="hist-subhead">
+      <h3>蓬溪中学编年大事记（1014–2026）</h3>
+      <span>严格据学校官网、官方公众号与政府公报整理，不同统计口径如实并列</span>
+    </div>
+    <div id="historyTimelineFull" class="history-timeline"></div>
+
+    <div class="history-trio">
+      <article class="hist-card">
+        <h3>1930 年《蓬溪中学校歌》</h3>
+        <p class="hist-card-meta">1930 年校长李青芝执笔创作（据官网《道路名称由来及含义》全文照录）</p>
+        <blockquote class="anthem-quote">
+          梓州之东，厥为吾蓬，夙称风气开通；<br>
+          书案山下，校舍崇隆，人文蔚起其中；<br>
+          赤城霞起，青石云蓊，读书之乐乐融融；<br>
+          莘莘学子，努力成功，相期邹鲁同风。
+        </blockquote>
+        <p class="hist-card-note">注：学校至今在升旗仪式与开学典礼仍高唱「蓬溪中学校歌」；现行曲谱作者及是否沿用 1930 年曲调在公开资料中未见署名，留待校史馆及校友进一步补录。</p>
+      </article>
+
+      <article class="hist-card">
+        <h3>历代校训与办学理念沿革</h3>
+        <ul class="motto-list">
+          <li><strong>1930 年（李青芝校长）：</strong>诚实、俭仆</li>
+          <li><strong>1992 年（何汝新校长）：</strong>团结、进取、求实、文明</li>
+          <li><strong>2004 年（新校初成时期）：</strong>读活书、立大志、成人才、会运用</li>
+          <li><strong>2012 年（罗开智校长）：</strong>团结求是、追求卓越</li>
+        </ul>
+        <p class="hist-card-note">官网两种官方口径并存：一处以「团结求是、追求卓越」为校训，一处以「读活书、立大志、成人才、会运用」为校训、「团结求是、追求卓越」为蓬中精神；办学理念「仁爱、自主、创新」，校风「奉献为乐、成才为荣」，教风「治学严谨、为人师表」，学风「尊师守纪、勤学善思」。</p>
+      </article>
+
+      <article class="hist-card">
+        <h3>老校区（西街 20 号）与怀昔园记忆</h3>
+        <p class="hist-card-text">老校址在蓬溪县赤城镇西街 20 号，背靠书案山、前临大西街，校园约百余亩。清嘉庆二十二年/二十三年（1817–1818）于环溪书院旧址建文昌宫，坐南向北分头门、仪门、戏台、正殿、宗圣祠。1995 年文昌宫最后一座大殿拆除并原地新建老校「文昌楼」（同年冬王守华留下珍贵俯瞰旧照）。</p>
+        <p class="hist-card-text">2006 年蓬溪中学整体迁入城南学苑路 289 号新校区，2007 年 8 月西街 20 号原址移交蓬溪县下河小学（西街校区）办学至今。新校区教学辅助区特辟「怀昔园」，以纪念性微缩仿建「临门怀昔」红砖二道门、「书案留印」1970 年代旧教学楼、「荷塘晓月」1950 年代丁字楼及老校照片墙，并在勤政楼一层设 250 ㎡ 校史陈列馆主馆，留住百年蓬中乡愁。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 通用相册 -->
+  <section id="view-gallery" class="view">
+    <div class="section-head">
+      <button id="galleryBack" class="btn-soft">← 返回</button>
+      <h2 id="galleryTitle">相册</h2>
+      <p id="galleryMeta"></p>
+    </div>
+    <div id="galleryGrid" class="photo-grid"></div>
+    <button id="galleryMore" class="btn-more">加载更多</button>
+  </section>
+</main>
+
+<!-- 建筑照片抽屉 -->
+<aside id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <h3 id="drawerTitle">建筑</h3>
+      <p id="drawerMeta"></p>
+    </div>
+    <button id="drawerClose" class="btn-icon" aria-label="关闭">✕</button>
+  </div>
+  <div id="drawerNote" class="drawer-note"></div>
+  <div id="drawerGrid" class="drawer-grid"></div>
+  <button id="drawerMore" class="btn-more">加载更多</button>
+  <div class="drawer-foot">
+    <span class="drawer-hint">纯公益校园文化留念原型 · 欢迎蓬中校友继续提供各届老照片补充完善</span>
+  </div>
+</aside>
+
+<!-- 灯箱 -->
+<div id="lightbox" aria-hidden="true">
+  <button id="lbClose" class="lb-btn lb-close" aria-label="关闭">✕</button>
+  <button id="lbPrev" class="lb-btn lb-prev" aria-label="上一张">‹</button>
+  <figure>
+    <img id="lbImg" alt="">
+    <figcaption>
+      <strong id="lbTitle"></strong>
+      <span id="lbMeta"></span>
+      <button id="lbFav" class="btn-soft">♡ 收藏</button>
+    </figcaption>
+  </figure>
+  <button id="lbNext" class="lb-btn lb-next" aria-label="下一张">›</button>
+</div>
+
+<footer class="site-footer">
+  <p class="footer-credit">本页面由蓬溪中学胡光老师制作</p>
+  <p class="footer-motto">蓬溪中学 · 时光影集 · 校训：读活书、立大志、成人才、会运用 · 蓬中精神：团结求是、追求卓越 · 办学理念：仁爱、自主、创新</p>
+  <p class="footer-disclaimer">免责声明：本页面为纯公益性质的 3D 校园模型与校园文化留念原型，非四川省蓬溪中学校官方网站，不作任何商业用途，亦不收取任何费用。3D 校园平面格局依据四川省蓬溪中学校 2014/2024 公开平面示意图及公开卫星影像（高德/Esri）量测制作，建筑外观与校史资料依据校方全景、学校官网（pxzxx.cn）、官方公众号「蓬溪中学（scpxzx）」及主流媒体公开实拍整理；所收录公开图片版权归四川省蓬溪中学校及原作者（含摄影署名「陈亮摄影」「胡光」「王守华摄于1995年冬」等）所有，若涉及版权、肖像权或不便公开展示的内容，告知后将第一时间移除。</p>
+</footer>
+
+<script type="module" src="app.js?v=6"></script>
+</body>
+</html>

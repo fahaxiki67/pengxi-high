@@ -1,0 +1,644 @@
+{
+  "photos": [
+    [
+      "photos/landmarks/px_front_pano_hd.webp",
+      "校方实拍全景",
+      "蓬溪中学正门蓝调全景 · 三道风帆门房、文昌大楼钢拱、勤政楼弧墙、波浪体育馆与凤凰山",
+      2016,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_gate_stone.webp",
+      "公开资料",
+      "学苑路 289 号 · 砖红斜坡校名石碑「四川省蓬溪中学」与红叶树",
+      2020,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_gate_pano.webp",
+      "公开资料",
+      "学苑路全景俯瞰 · 弧形百叶门房、校前广场、文昌大楼、勤政楼与天象馆",
+      2018,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_gate_crowd.webp",
+      "2020-07",
+      "289 号校门近景 · 弧形百叶门房、蓝牌与放学人潮",
+      2020,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_plaza_pots.webp",
+      "2022-08",
+      "校前广场 · 石质莲花钵、圆石球与棋盘格石砖（公众号大美蓬中）",
+      2022,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_home_bus_a.webp",
+      "2025-11",
+      "月假「回家专车」开进德才广场 · 富临运业客车接送乡村学子",
+      2025,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_home_bus_b.webp",
+      "2025-11",
+      "德才广场「回家专车」有序候车发车现场",
+      2025,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_gate_wall_roses.webp",
+      "2024-04",
+      "春花月季掩映下的红砂岩「四川省蓬溪中学」校名斜坡景墙（生态蓬中）",
+      2024,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_adult_ceremony.webp",
+      "2022-08",
+      "十八而志 · 蓬中学子昂首走过「成人门」（陈亮摄影）",
+      2022,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_qinzheng_2022.webp",
+      "2022-08",
+      "勤政楼全景 · 红砖弧形五层立面、金字大门框与圆形绿篱灯塔（公众号）",
+      2022,
+      "勤政楼 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/px_qinzheng_motto.webp",
+      "2016-04",
+      "勤政楼东翼弧面 · 「仁爱·自主·创新」金字与紫红校徽（官网）",
+      2016,
+      "勤政楼 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/px_qinzheng_roof.webp",
+      "2019",
+      "勤政楼正面远景 · 屋顶旧标语「建中华名校 育创新人才」（2019年后更新为「育民族英才」）",
+      2019,
+      "勤政楼 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/px_planetarium.webp",
+      "2016-04",
+      "从运动场北望勤政楼、银白球顶天象馆与凤凰山林荫（官网）",
+      2016,
+      "勤政楼 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/px_wenchang_front.webp",
+      "2019",
+      "文昌大楼正面 · 跨塔拱形网架、B/D栋竖塔、红字「四川省示范高中」与宽大梯步",
+      2019,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/px_wenchang_sail.webp",
+      "2022-08",
+      "文昌大楼 E 栋 · 扬帆玻璃塔楼、「团结求是 追求卓越」与斜向连廊（公众号）",
+      2022,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/px_wenchang_b.webp",
+      "2016-04",
+      "文昌大楼 B 栋山墙 · 金字楼号与「蓬中教风：治学严谨 为人师表」（官网）",
+      2016,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/px_wenchang_loop.webp",
+      "2016-04",
+      "教学楼群西南圆形环岛、红砖白框楼体与远景沁馨苑（官网）",
+      2016,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/px_wenchang_court.webp",
+      "2016-04",
+      "教学区庭院与双波浪跨路连廊 · 五层红砖灰墙立面（官网）",
+      2016,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/px_demo_glass_wall.webp",
+      "2024-04",
+      "点支透明玻璃幕墙金字「国家级示范高中 · 四川省一级示范高中」（生态蓬中）",
+      2024,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/px_mingqian_wenjie.webp",
+      "官网公开图",
+      "明谦楼（左·实验楼）与文杰楼（右·信息楼）· 明黄弧面楼梯塔与粉橙墙裙",
+      2016,
+      "明谦 · 文杰 · 逸夫楼",
+      "lab",
+      "px_lab",
+      0
+    ],
+    [
+      "photos/landmarks/px_yifu.webp",
+      "2019-12",
+      "逸夫楼（艺术教学中心）· 赭红主塔、白侧翼与黑框玻璃门厅",
+      2019,
+      "明谦 · 文杰 · 逸夫楼",
+      "lab",
+      "px_lab",
+      0
+    ],
+    [
+      "photos/landmarks/px_library_in.webp",
+      "2020-07",
+      "校园图书室一角（室内实拍；独立楼栋/楼层待现场核定）",
+      2020,
+      "明谦 · 文杰 · 逸夫楼",
+      "lab",
+      "px_lab",
+      0
+    ],
+    [
+      "photos/landmarks/px_huaixi_gate.webp",
+      "2022-08",
+      "怀昔园「临门怀昔」· 仿老校二道红砖校门「求是·团结」与后方逸夫楼",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_huaixi_pano.webp",
+      "2022-08",
+      "怀昔园全景 · 状元石拱桥、荷塘晓月、青砖微缩老楼与文昌宫门墙",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_huaixi_mini.webp",
+      "2022-08",
+      "怀昔园「书案留印」青砖微缩老楼、红木栏杆与池畔「凤凰磐涅」红色双翼雕塑",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_guixiang_pond.webp",
+      "2022-08",
+      "跪象池与环溪听涛八角亭 · 假山、石桥与锦鲤池",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_confucius_statue.webp",
+      "2024-04",
+      "孔子立像与《论语》铭文基座 · 「知者不惑 仁者不忧 勇者不惧」（生态蓬中）",
+      2024,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_confucius_roses.webp",
+      "2024-04",
+      "孔子像与盛开树状月季花园 · 玻璃幕墙教学楼掩映绿荫间（生态蓬中）",
+      2024,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_future_sculpture.webp",
+      "2022-08",
+      "「未来在自己手中」握舵学子青铜雕塑与满树白花（陈亮摄影）",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_sages_relief_wall.webp",
+      "2022-08",
+      "红砂岩历代先贤名人高浮雕长墙（陈亮摄影）",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_huaixi_water_bridge.webp",
+      "2024-04",
+      "怀昔园荷塘全景 · 亮红双翼「凤凰磐涅」雕塑、单孔石拱状元桥与翘檐亭（生态蓬中）",
+      2024,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_huaixi_gate_sunny.webp",
+      "2024-04",
+      "晴空下的「临门怀昔」红砖波浪门楼 · 蓬溪县立初级中學「求是·团结」（生态蓬中）",
+      2024,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_pavilion_banana.webp",
+      "2022-08",
+      "「环溪听涛」芭蕉丛中的红木重檐八角攒尖亭（陈亮摄影）",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_stone_zhishi.webp",
+      "2022-08",
+      "校园花海弯道与「求知·博学笃行」景石（跪象路景观带 · 陈亮摄影）",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_stone_juancai.webp",
+      "2022-08",
+      "「隽才园」天然景石与林荫教学庭院（陈亮摄影）",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_stone_kechuang.webp",
+      "2022-08",
+      "「科创园」横卧景石与五层教学楼立面（陈亮摄影）",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_stone_zhiyong.webp",
+      "2022-08",
+      "「致用园」刻字景石与双黄线绿荫校道（陈亮摄影）",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_stone_huoshu.webp",
+      "2022-08",
+      "「活书园」景石与静谧林荫小径（陈亮摄影）",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_spring_hike.webp",
+      "2022-08",
+      "春风远足 · 蓬中学子穿越油菜花田的青春队列（陈亮摄影）",
+      2022,
+      "怀昔园 · 文化园区",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_canteen_front.webp",
+      "2016-04",
+      "沁馨苑学生食堂正面 · 青绿玻璃幕墙、白色弧形挑檐、橙红门框与红砖大台阶（非学术报告厅）",
+      2016,
+      "食堂 · 公寓 · 综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_canteen_side.webp",
+      "2022-08",
+      "沁馨苑食堂侧立面 · 依山三层敞廊楼梯、棕榈树与「博学笃志 切问近思」景石",
+      2022,
+      "食堂 · 公寓 · 综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_canteen_in.webp",
+      "官网公开图",
+      "沁馨苑学生食堂内景 · 明亮整洁的就餐大厅",
+      2018,
+      "食堂 · 公寓 · 综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_dorm_girls.webp",
+      "2022-08",
+      "女生公寓 B 栋 1 单元 · 六层粉橙外墙、凸出灰白阳台与棕榈绿道（公众号）",
+      2022,
+      "食堂 · 公寓 · 综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_dorm_girls_b3.webp",
+      "2020-07",
+      "女生公寓 B 栋 3 单元入口实拍 · 粉红马赛克门脸蓝字门牌与红砖台阶",
+      2020,
+      "食堂 · 公寓 · 综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_dorm_boys.webp",
+      "2020-07",
+      "男生公寓 C 栋 3 单元入口实拍",
+      2020,
+      "食堂 · 公寓 · 综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_zonghelou.webp",
+      "2025-11",
+      "2025 建成投用新建综合楼（原怡园地块，五层橙红米白）与相邻「文凤居」学生公寓（公众号）",
+      2025,
+      "食堂 · 公寓 · 综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_dexin_wenfengju.webp",
+      "2022-08",
+      "「德馨园」景石、青砖廊墙与「文凤居」男生公寓楼名实拍（陈亮摄影）",
+      2022,
+      "食堂 · 公寓 · 综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_track_2026.webp",
+      "2026-10",
+      "2026 贡嘎杯赛场实拍 · 400米塑胶跑道、蓝黄分段看台、主席台与银灰波浪体育馆",
+      2026,
+      "400米田径场 · 体育馆",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/px_track_2020.webp",
+      "2020-07",
+      "400米标准田径场晨跑与课间队列",
+      2020,
+      "400米田径场 · 体育馆",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/px_gym_front.webp",
+      "2020-07",
+      "蓬溪县体育馆（本校运营多功能体育馆）· 银灰波浪流线铝板与双侧宽石阶",
+      2020,
+      "400米田径场 · 体育馆",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/px_gym_wave.webp",
+      "官网公开图",
+      "体育馆多层波浪立面与校园艺术节启幕现场",
+      2018,
+      "400米田径场 · 体育馆",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/px_youth_football.webp",
+      "2024-04",
+      "蓬中学子课间足球训练 · 白红黑校服绿茵挥汗（生态蓬中）",
+      2024,
+      "400米田径场 · 体育馆",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/px_youth_pingpong.webp",
+      "2024-04",
+      "室外蓝色乒乓球台 · 蓬中学子课余挥拍时光（生态蓬中）",
+      2024,
+      "400米田径场 · 体育馆",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/px_gym_indoor.webp",
+      "2025-07",
+      "蓬溪中学多功能体育馆室内木地板赛场、二层回廊与大屏实拍",
+      2025,
+      "400米田径场 · 体育馆",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/px_bball_court.webp",
+      "2020-07",
+      "校园室外红绿标准篮球场与绿色篮球架实拍",
+      2020,
+      "400米田径场 · 体育馆",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/px_hist_wenchang_1995.webp",
+      "1995-冬",
+      "西街20号老校区「文昌宫」四合院历史俯瞰旧照（王守华摄于1995年冬，同年最后一座大殿拆除）",
+      1995,
+      "千年文脉 · 百年校史",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/px_hist_old_map.webp",
+      "历史古图",
+      "蓬溪古城山水古地图 · 红框标示书案山与文昌宫老校址文脉",
+      1924,
+      "千年文脉 · 百年校史",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/px_hist_hall_plan.webp",
+      "官网公开图",
+      "勤政楼一层校史陈列馆主馆（250㎡）扇形展厅规划效果图",
+      2016,
+      "千年文脉 · 百年校史",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/px_hist_centennial_2024.webp",
+      "2024-12",
+      "四川省蓬溪中学校 1924–2024 办学一百周年官方纪念标识",
+      2024,
+      "千年文脉 · 百年校史",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/px_map_color_official.webp",
+      "校方平面图",
+      "彩色《四川省蓬溪中学平面布局图》（详标文昌四园、超市、南门、怡园、泳池与教工宿舍1–6栋）",
+      2016,
+      "平面图 · 卫星参照",
+      "aerial",
+      "px_aerial",
+      0
+    ],
+    [
+      "photos/landmarks/px_map_2024.webp",
+      "2024-12",
+      "2024 百年校庆官方《蓬溪中学平面示意图》（全校楼栋与道路命名总图）",
+      2024,
+      "平面图 · 卫星参照",
+      "aerial",
+      "px_aerial",
+      0
+    ],
+    [
+      "photos/landmarks/px_map_2014.webp",
+      "2014",
+      "2014 官网《四川省蓬溪中学平面布局图》（含天象馆与八大园区标注）",
+      2014,
+      "平面图 · 卫星参照",
+      "aerial",
+      "px_aerial",
+      0
+    ],
+    [
+      "photos/landmarks/px_sat_amap.webp",
+      "高德卫星图",
+      "高德 18 级正射卫星俯瞰图（校园 1:1 建模轮廓坐标基准）",
+      2025,
+      "平面图 · 卫星参照",
+      "aerial",
+      "px_aerial",
+      0
+    ],
+    [
+      "photos/landmarks/px_sat_esri.webp",
+      "Esri卫星图",
+      "Esri 历史正射卫星俯瞰图（清晰呈现西麓公寓与怀昔园地形）",
+      2015,
+      "平面图 · 卫星参照",
+      "aerial",
+      "px_aerial",
+      0
+    ]
+  ]
+}
