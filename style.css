@@ -1,5 +1,25 @@
+@font-face {
+  font-family: "PengxiSerif";
+  src: url("./fonts/pengxi-serif-sb.woff") format("woff");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "PengxiWenKai";
+  src: url("./fonts/pengxi-wenkai.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 * { box-sizing: border-box; }
-:root { --radius: 16px; }
+:root {
+  --radius: 16px;
+  --font-serif: "PengxiSerif", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-kai: "PengxiWenKai", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
 
 /* 暖纸默认主题（暖纸底色 + 森林墨绿主色 + 蓬中砖红点缀） */
 body[data-theme="light"] {
@@ -45,7 +65,7 @@ html, body {
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -64,12 +84,12 @@ button:hover { border-color: var(--accent); }
 .site-header { border-bottom: 1px solid var(--border); background: var(--bg); }
 .header-inner { max-width: 1200px; margin: 0 auto; padding: 18px 20px 14px; }
 .brand-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; justify-content: space-between; }
-.brand-sub { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; margin-bottom: 4px; }
+.brand-sub { font-size: 12.5px; color: var(--muted); letter-spacing: 0.05em; margin-bottom: 4px; font-family: var(--font-kai); }
 .brand-text h1 {
-  margin: 0; font-size: 30px; font-weight: 700; letter-spacing: 0.04em;
-  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  margin: 0; font-size: 31px; font-weight: 600; letter-spacing: 0.06em;
+  font-family: var(--font-serif);
 }
-.brand-tagline { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+.brand-tagline { margin: 5px 0 0; font-size: 14.5px; color: var(--muted); font-family: var(--font-kai); letter-spacing: 0.03em; }
 .header-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .search-box { display: flex; gap: 6px; align-items: center; }
 .search-box input {
@@ -97,7 +117,7 @@ button:hover { border-color: var(--accent); }
 
 .campus-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px; }
 .campus-head-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.campus-head h2 { margin: 0; font-size: 22px; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; }
+.campus-head h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0.03em; font-family: var(--font-serif); }
 .campus-tip { font-size: 12.5px; color: var(--muted); }
 .proto-chip {
   font-size: 11.5px; font-weight: 600; color: var(--accent);
@@ -203,18 +223,21 @@ body[data-theme="dark"] .bgm-mute.muted { color: #F2A396; }
 }
 .danmu-item {
   position: absolute; left: 100%; white-space: nowrap;
-  font-size: 13px; line-height: 1.4; font-weight: 500; letter-spacing: 0.01em;
+  font-family: var(--font-kai);
+  font-size: 13.5px; line-height: 1.4; font-weight: 400; letter-spacing: 0.02em;
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   color: rgba(36, 33, 29, 0.88); background: rgba(255, 253, 248, 0.78);
-  padding: 3px 11px; border-radius: 999px; border: 1px solid rgba(36, 33, 29, 0.12);
+  padding: 3px 12px; border-radius: 999px; border: 1px solid rgba(36, 33, 29, 0.12);
   animation: danmuFly var(--dur, 17s) linear forwards;
 }
 .danmu-item.mine {
-  font-size: 13px; line-height: 1.4; font-weight: 500;
+  font-family: var(--font-kai);
+  font-size: 13.5px; line-height: 1.4; font-weight: 400;
   border-color: var(--warm); color: var(--warm); background: rgba(255, 248, 245, 0.92);
 }
 .danmu-item.night {
-  font-size: 13px; line-height: 1.4; font-weight: 500;
+  font-family: var(--font-kai);
+  font-size: 13.5px; line-height: 1.4; font-weight: 400;
   color: rgba(255, 244, 220, 0.92); background: rgba(20, 24, 34, 0.64); border-color: rgba(255, 220, 160, 0.25);
 }
 @keyframes danmuFly { from { transform: translateX(0); } to { transform: translateX(calc(-100vw - 680px)); } }
@@ -284,19 +307,19 @@ body[data-theme="dark"] .bgm-mute.muted { color: #F2A396; }
 .history-viewport { height: 82px; overflow: hidden; position: relative; padding: 0 14px; }
 .history-track { display: flex; flex-direction: column; animation: historyScroll 62s linear infinite; }
 .history-ticker:hover .history-track, .history-ticker.paused .history-track { animation-play-state: paused; }
-.history-row { margin: 5px 0; font-size: 12.5px; line-height: 1.5; color: var(--text); }
-.history-yr { font-weight: 700; color: var(--warm); margin-right: 8px; font-variant-numeric: tabular-nums; }
+.history-row { margin: 5px 0; font-size: 13px; line-height: 1.55; color: var(--text); font-family: var(--font-kai); }
+.history-yr { font-family: var(--font-serif); font-weight: 600; color: var(--warm); margin-right: 8px; font-variant-numeric: tabular-nums; }
 @keyframes historyScroll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
 
 /* 影集 & 逛地方 */
 .section-head { margin: 4px 0 16px; }
 .section-head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
-.section-head h2 { margin: 0 0 4px; font-size: 24px; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; }
-.section-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.section-head h2 { margin: 0 0 4px; font-size: 25px; font-weight: 600; letter-spacing: 0.04em; font-family: var(--font-serif); }
+.section-head p { margin: 0; color: var(--muted); font-size: 14.5px; font-family: var(--font-kai); letter-spacing: 0.02em; }
 .year-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
-.year-chips button { padding: 5px 14px; font-size: 13px; }
+.year-chips button { padding: 5px 14px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .year-block { margin-bottom: 28px; }
-.year-block > h3 { font-size: 20px; margin: 0 0 2px; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; }
+.year-block > h3 { font-size: 21px; font-weight: 600; letter-spacing: 0.03em; margin: 0 0 2px; font-family: var(--font-serif); font-variant-numeric: tabular-nums; }
 .year-block .ymeta { color: var(--muted); margin: 0 0 12px; font-size: 13px; }
 
 .bento { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
@@ -313,9 +336,9 @@ body[data-theme="dark"] .bgm-mute.muted { color: #F2A396; }
 .bento-collage img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bento-collage.cols-3 img:first-child { grid-row: span 2; }
 .bento-info { padding: 12px 14px 14px; }
-.bento-info .bt { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bento-info .bt { font-family: var(--font-serif); font-weight: 600; font-size: 15.5px; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bento-info .bs { color: var(--text); opacity: 0.78; font-size: 12.5px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bento-info .bm { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.bento-info .bm { color: var(--muted); font-size: 12px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 
 .place-card img { width: 100%; height: 182px; object-fit: cover; display: block; background: var(--surface-2); }
 .place-empty-cover {
@@ -323,7 +346,7 @@ body[data-theme="dark"] .bgm-mute.muted { color: #F2A396; }
   color: var(--muted); font-size: 13px; font-weight: 500;
 }
 .place-info { padding: 13px 16px 15px; }
-.place-info .pn2 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.place-info .pn2 { font-family: var(--font-serif); font-size: 17.5px; font-weight: 600; letter-spacing: 0.02em; margin-bottom: 4px; }
 .place-info .pm { color: var(--muted); font-size: 13px; line-height: 1.48; }
 
 .photo-grid, .drawer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
@@ -348,11 +371,12 @@ body[data-theme="dark"] .bgm-mute.muted { color: #F2A396; }
 }
 #drawer.open { transform: none; }
 .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
-.drawer-head h3 { margin: 0; font-size: 20px; }
+.drawer-head h3 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: 0.02em; font-family: var(--font-serif); }
 .drawer-head p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
 .drawer-note {
-  margin-bottom: 12px; padding: 8px 11px; border-radius: 10px;
-  background: var(--surface-2); font-size: 12px; color: var(--muted); line-height: 1.5;
+  margin-bottom: 12px; padding: 9px 12px; border-radius: 10px;
+  background: var(--surface-2); font-size: 13px; color: var(--muted); line-height: 1.6;
+  font-family: var(--font-kai);
 }
 .drawer-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); text-align: center; }
 .drawer-hint { font-size: 12px; color: var(--muted); }
@@ -380,14 +404,15 @@ body[data-theme="dark"] .bgm-mute.muted { color: #F2A396; }
   padding: 14px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 4px;
 }
 .hist-stat strong {
-  font-size: 20px; color: var(--accent); font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+  font-size: 21px; font-weight: 600; letter-spacing: 0.03em; color: var(--accent);
+  font-family: var(--font-serif); font-variant-numeric: tabular-nums;
 }
-.hist-stat span { font-size: 12.5px; color: var(--muted); }
+.hist-stat span { font-size: 13px; color: var(--muted); font-family: var(--font-kai); }
 .hist-subhead {
   display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px;
   margin: 22px 0 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px;
 }
-.hist-subhead h3 { margin: 0; font-size: 18px; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; }
+.hist-subhead h3 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: 0.03em; font-family: var(--font-serif); }
 .hist-subhead span { font-size: 12.5px; color: var(--muted); }
 .history-gallery { margin-bottom: 22px; }
 .history-timeline {
@@ -399,40 +424,42 @@ body[data-theme="dark"] .bgm-mute.muted { color: #F2A396; }
 }
 .hist-item.milestone { border-left-color: var(--warm); }
 .hist-item-yr {
-  font-size: 13px; font-weight: 700; color: var(--warm); margin-bottom: 4px;
+  font-family: var(--font-serif); font-size: 13.5px; font-weight: 600; color: var(--warm); margin-bottom: 4px;
   font-variant-numeric: tabular-nums;
 }
-.hist-item-txt { font-size: 13px; color: var(--text); line-height: 1.6; margin: 0; }
+.hist-item-txt { font-family: var(--font-kai); font-size: 14px; color: var(--text); line-height: 1.65; margin: 0; }
 .history-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .hist-card {
   background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
   padding: 16px 18px; box-shadow: var(--shadow);
 }
-.hist-card h3 { margin: 0 0 8px; font-size: 17px; color: var(--accent); font-family: "Songti SC", "STSong", "Noto Serif SC", serif; }
+.hist-card h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; letter-spacing: 0.02em; color: var(--accent); font-family: var(--font-serif); }
 .hist-card-meta { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
 .anthem-quote {
-  margin: 0 0 10px; padding: 12px 14px; border-radius: 10px;
+  margin: 0 0 10px; padding: 13px 15px; border-radius: 10px;
   background: var(--surface-2); border-left: 3px solid var(--warm);
-  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
-  font-size: 14px; line-height: 1.85; color: var(--text);
+  font-family: var(--font-kai);
+  font-size: 15.5px; line-height: 1.95; letter-spacing: 0.04em; color: var(--text);
 }
-.motto-list { margin: 0 0 10px; padding-left: 18px; font-size: 13px; line-height: 1.75; color: var(--text); }
-.hist-card-text { margin: 0 0 8px; font-size: 13px; line-height: 1.65; color: var(--text); }
+.motto-list { margin: 0 0 10px; padding-left: 18px; font-size: 13.5px; line-height: 1.8; color: var(--text); font-family: var(--font-kai); }
+.hist-card-text { margin: 0 0 8px; font-size: 13.5px; line-height: 1.72; color: var(--text); font-family: var(--font-kai); }
 .hist-card-note { margin: 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
 
 .site-footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; text-align: center; padding: 18px 16px 26px; }
 .footer-credit {
-  margin: 0 0 8px; font-size: 13.5px; font-weight: 600; color: var(--text); letter-spacing: 0.03em;
+  margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: 0.04em;
+  font-family: var(--font-serif);
   display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
 }
 .footer-sep { color: var(--muted); font-weight: 400; }
 .douyin-chip {
+  font-family: var(--font-sans);
   padding: 2px 10px; font-size: 12.5px; font-weight: 600;
   color: var(--accent); background: var(--surface); border: 1px solid rgba(36, 79, 69, 0.28);
   border-radius: 999px; letter-spacing: 0.02em;
 }
 .douyin-chip:hover { background: var(--accent); color: #FFF; border-color: var(--accent); }
-.footer-motto { margin: 0 0 6px; font-size: 12px; }
+.footer-motto { margin: 0 0 6px; font-size: 13.5px; font-family: var(--font-kai); letter-spacing: 0.04em; color: var(--text); opacity: 0.82; }
 .footer-disclaimer { max-width: 760px; margin: 0 auto; font-size: 11.5px; line-height: 1.65; opacity: 0.85; }
 
 @media (max-width: 920px) {
