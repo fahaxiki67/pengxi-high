@@ -5,10 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>蓬溪中学 · 时光影集</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23244F45'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='%23F6F2EA'%3E蓬%3C/text%3E%3C/svg%3E">
-<meta name="description" content="四川省蓬溪中学校 3D 校园、百年校史与时光影集，由蓬溪中学胡光老师（抖音号 ningjingDetyz）制作">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="apple-touch-icon" href="og-cover.jpg">
+<meta name="description" content="四川省蓬溪中学校 3D 立体校园、百年校史与 219 幅时光影集，由蓬溪中学胡光老师（抖音号 ningjingDetyz）制作">
+<meta property="og:type" content="website">
+<meta property="og:title" content="蓬溪中学 · 时光影集">
+<meta property="og:description" content="背靠凤凰山，前临学苑路 · 3D 立体校园、百年校史与 219 幅实拍老照">
+<meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
+<meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=12" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=12" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=12">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -28,6 +35,7 @@
           <button type="submit" class="btn-soft">搜索</button>
         </form>
         <button id="favNavBtn" class="btn-soft" title="查看我的收藏">♡ 收藏</button>
+        <button id="postcardNavBtn" class="btn-soft btn-postcard" title="生成 3:4 专属蓬中校友纪念明信片">🪪 纪念明信片</button>
         <span class="btn-soft btn-badge" title="收录 219 幅校园实拍、历史老照与平面图">219 幅实拍</span>
         <button id="themeBtn" class="btn-soft" title="切换暖纸 / 暗房">暗房</button>
       </div>
@@ -90,6 +98,7 @@
           <button id="tourBtn" class="btn-pill active" title="自动巡游全校9处代表建筑，拖动或缩放随时接管">自动导览</button>
           <button id="fpvBtn" class="btn-pill btn-fpv" title="跟随一名蓬中学子漫步校园">第一视角</button>
           <button id="pinsBtn" class="btn-pill active">标签</button>
+          <button id="snap3dBtn" type="button" class="btn-pill" title="把当前 3D 校园视角拍成纪念明信片">📷 拍照</button>
         </div>
         <div id="periodBar" class="tb-row2" role="group" aria-label="一天八段作息"></div>
       </div>
@@ -109,8 +118,9 @@
           <span id="tourText" class="tour-text">自动导览中 · 拖动旋转或滚轮缩放可随时接管</span>
         </div>
         <form id="danmuForm" class="danmu-bar">
-          <button id="weatherBtn" type="button" class="mini-pill weather-btn" title="切换晴朗与刮风雷雨（周二默认雷雨）">☀ 晴朗</button>
+          <button id="weatherBtn" type="button" class="mini-pill weather-btn" title="点击切换晴朗、春日飘花与雷雨（周二默认雷雨）">☀ 晴朗</button>
           <button id="danmuToggle" type="button" class="mini-pill active" title="开启或关闭弹幕">弹幕 开</button>
+          <input id="danmuGrade" class="danmu-grade" type="text" maxlength="10" placeholder="届别(选填)" aria-label="你的届别，如高2019级">
           <input id="danmuInput" type="text" maxlength="36" placeholder="写一句给蓬中的话，回车飘出…" aria-label="输入弹幕内容">
           <button type="submit" class="mini-pill mini-send">发送</button>
         </form>
@@ -166,6 +176,28 @@
       <div class="hist-stat"><strong>1924 年</strong><span>创办县立初级中学</span></div>
       <div class="hist-stat"><strong>2006 年</strong><span>整体迁入新校区</span></div>
       <div class="hist-stat"><strong>约 300 亩</strong><span>学苑路新校规模</span></div>
+    </div>
+
+    <!-- 穿越三十年：西街老校 ↔ 学苑路新校 左右拖动时光对比 -->
+    <div class="compare-section" id="thenNowSection">
+      <div class="hist-subhead">
+        <h3>穿越三十年 · 今昔对照</h3>
+        <div class="compare-tabs" id="compareTabs" role="tablist">
+          <button type="button" data-pair="0" class="active">1990 西街老校门 ↔ 怀昔园</button>
+          <button type="button" data-pair="1">1995 文昌宫旧照 ↔ 如今全景</button>
+        </div>
+      </div>
+      <div class="compare-stage" id="compareStage" style="--split:50%;">
+        <img id="compareAfter" class="compare-img" src="photos/landmarks/px_huaixi_gate.webp" alt="如今实拍">
+        <div class="compare-before-wrap">
+          <img id="compareBefore" class="compare-img" src="photos/landmarks/wx_history_1990_189.webp" alt="老校区旧照">
+        </div>
+        <div class="compare-divider" aria-hidden="true"><span class="compare-knob">‹ ›</span></div>
+        <span id="compareLabelLeft" class="compare-tag left">1990 · 西街老校区红砖拱门</span>
+        <span id="compareLabelRight" class="compare-tag right">如今 · 怀昔园仿老校门楼</span>
+        <input id="compareRange" class="compare-range" type="range" min="4" max="96" value="50" aria-label="左右拖动对比老校区与新校园">
+      </div>
+      <p class="compare-tip">左右拖动中间滑块，一眼跨越西街老校与凤凰山下新校区。</p>
     </div>
 
     <div class="hist-subhead">
@@ -256,6 +288,65 @@
   <button id="lbNext" class="lb-btn lb-next" aria-label="下一张">›</button>
 </div>
 
+<!-- 校友纪念明信片生成弹窗 -->
+<div id="cardModal" class="card-modal" aria-hidden="true" role="dialog" aria-label="蓬溪中学校友纪念明信片">
+  <div class="card-dialog">
+    <div class="card-dialog-head">
+      <div>
+        <h3>领取你的蓬中纪念明信片</h3>
+        <p>3:4 暖纸竖版 · 适配小红书与朋友圈晒图</p>
+      </div>
+      <button id="cardCloseBtn" type="button" class="btn-icon" aria-label="关闭">✕</button>
+    </div>
+    <div class="card-dialog-body">
+      <div class="card-preview-col">
+        <img id="cardPreviewImg" class="card-preview-img" alt="蓬溪中学纪念明信片预览">
+        <p class="card-save-hint">电脑可点右侧按钮保存；手机 / 微信直接长按上方图片存相册</p>
+      </div>
+      <div class="card-form-col">
+        <label class="card-field">
+          <span>你的届别或身份</span>
+          <input id="cardGrade" type="text" maxlength="14" value="蓬中校友" placeholder="如：高2019级、初94级">
+        </label>
+        <div class="card-quick-row" id="cardGradePresets">
+          <button type="button" data-val="高2024级">高2024级</button>
+          <button type="button" data-val="高2019级">高2019级</button>
+          <button type="button" data-val="初94级">初94级</button>
+          <button type="button" data-val="蓬中校友">蓬中校友</button>
+        </div>
+
+        <div class="card-field">
+          <span>选择明信片画面</span>
+          <div class="card-scene-chips" id="cardSceneChips">
+            <button type="button" data-scene="3d">当前 3D 校园</button>
+            <button type="button" data-scene="photos/landmarks/px_front_pano_hd.webp" class="active">学苑路全景</button>
+            <button type="button" data-scene="photos/landmarks/wx_sports_2018_220.webp">金色晚霞操场</button>
+            <button type="button" data-scene="photos/landmarks/wx_history_1990_189.webp">1990 老校门</button>
+            <button type="button" data-scene="photos/landmarks/px_huaixi_pano.webp">怀昔园状元桥</button>
+            <button type="button" data-scene="photos/landmarks/wx_gate_2026_126.webp">2026 成人礼</button>
+            <button type="button" data-scene="photos/landmarks/wx_sports_2021_247.webp">体育馆夜景</button>
+          </div>
+        </div>
+
+        <label class="card-field">
+          <span>写一句给母校的话</span>
+          <textarea id="cardQuote" rows="2" maxlength="48" placeholder="写一句想对蓬中或老同学说的话…">离校多年，归来仍是凤凰山下的少年。</textarea>
+        </label>
+        <div class="card-quick-row" id="cardQuotePresets">
+          <button type="button" data-val="离校多年，归来仍是凤凰山下的少年。">归来仍是少年</button>
+          <button type="button" data-val="梓州之东，厥为吾蓬；书案山下，校舍崇隆。">1930 校歌</button>
+          <button type="button" data-val="下课铃一响，顺着长梯步冲向沁馨苑！">沁馨苑干饭</button>
+          <button type="button" data-val="读活书、立大志、成人才、会运用。">蓬中校训</button>
+        </div>
+
+        <div class="card-actions">
+          <button id="cardDownloadBtn" type="button" class="btn-primary-card">保存高清明信片（PNG）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <footer class="site-footer">
   <p class="footer-credit">
     本页面由蓬溪中学胡光老师制作
@@ -266,6 +357,6 @@
   <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 ningjingDetyz 第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>

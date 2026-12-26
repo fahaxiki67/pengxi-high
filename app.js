@@ -186,7 +186,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=11').then((r) => r.json()).then((data) => {
+fetch('data.json?v=12').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -200,7 +200,7 @@ fetch('data.json?v=11').then((r) => r.json()).then((data) => {
    ============================================================================ */
 const canvas = $('#gl');
 const pinsLayer = $('#pinsLayer');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1999,6 +1999,41 @@ const lightningBolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints([n
 lightningBolt.visible = false; scene.add(lightningBolt);
 let lightningFlash = 0, nextLightningAt = 0;
 
+/* 春日花瓣飘落粒子系统（呼应生态蓬中满园月季与春花） */
+const PETAL_COUNT = 220;
+const petalGeo = new THREE.PlaneGeometry(0.95, 0.62);
+const petalMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, transparent: true, opacity: 0.88 });
+const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, PETAL_COUNT);
+const petalData = [];
+const petalDummy = new THREE.Object3D();
+const petalPalette = [new THREE.Color(0xF9D5DE), new THREE.Color(0xF4B6C6), new THREE.Color(0xFFF3F6), new THREE.Color(0xE88FA5)];
+for (let i = 0; i < PETAL_COUNT; i++) {
+  const p = {
+    x: (rnd() - 0.5) * 460,
+    y: 12 + rnd() * 115,
+    z: (rnd() - 0.5) * 420,
+    vx: 3.2 + rnd() * 3.8,
+    vy: 5.5 + rnd() * 4.5,
+    vz: (rnd() - 0.5) * 2.4,
+    rx: rnd() * Math.PI * 2,
+    ry: rnd() * Math.PI * 2,
+    rz: rnd() * Math.PI * 2,
+    spin: 1.2 + rnd() * 2.0,
+    phase: rnd() * Math.PI * 2,
+    scale: 0.72 + rnd() * 0.68,
+  };
+  petalData.push(p);
+  petalMesh.setColorAt(i, petalPalette[i % petalPalette.length]);
+  petalDummy.position.set(p.x, p.y, p.z);
+  petalDummy.scale.setScalar(p.scale);
+  petalDummy.updateMatrix();
+  petalMesh.setMatrixAt(i, petalDummy.matrix);
+}
+petalMesh.instanceMatrix.needsUpdate = true;
+if (petalMesh.instanceColor) petalMesh.instanceColor.needsUpdate = true;
+petalMesh.visible = false;
+scene.add(petalMesh);
+
 const DAY_NAMES = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 let simDay = 1, simMin = 445, speedMult = 1, paused = false, fpvOn = false, pinsVisible = true;
 let weatherMode = 'sunny', weatherManual = false;
@@ -2090,15 +2125,24 @@ document.querySelectorAll('.speed-group button').forEach((b) => {
 });
 
 function setWeather(mode, manual = false) {
-  weatherMode = mode === 'rain' ? 'rain' : 'sunny'; weatherManual = manual;
-  const wb = $('#weatherBtn'); const r = weatherMode === 'rain';
-  wb.classList.toggle('rain', r); wb.textContent = r ? '⛈ 刮风雷雨' : '☀ 晴朗';
+  weatherMode = (mode === 'rain' || mode === 'blossom') ? mode : 'sunny';
+  weatherManual = manual;
+  const wb = $('#weatherBtn');
+  const r = weatherMode === 'rain';
+  const bl = weatherMode === 'blossom';
+  wb.classList.toggle('rain', r);
+  wb.classList.toggle('blossom', bl);
+  wb.textContent = r ? '⛈ 刮风雷雨' : (bl ? '🌸 春日飘花' : '☀ 晴朗');
   rainLines.visible = r;
+  petalMesh.visible = bl;
   if (!r) { lightningBolt.visible = false; lightningFlash = 0; }
   else nextLightningAt = performance.now() + 2600 + Math.random() * 3200;
   umbrellas.forEach((u) => { u.visible = r; });
 }
-$('#weatherBtn').addEventListener('click', () => setWeather(weatherMode === 'rain' ? 'sunny' : 'rain', true));
+$('#weatherBtn').addEventListener('click', () => {
+  const next = weatherMode === 'sunny' ? 'blossom' : (weatherMode === 'blossom' ? 'rain' : 'sunny');
+  setWeather(next, true);
+});
 
 function setDay(d, autoJump = false) {
   simDay = ((d - 1 + 7) % 7) + 1;
@@ -2162,7 +2206,24 @@ function spawnDanmu(text, isMine = false, isNight = false, forceTop = false) {
   danmuLayer.appendChild(el);
 }
 $('#danmuToggle').addEventListener('click', (e) => { danmuEnabled = !danmuEnabled; e.target.classList.toggle('active', danmuEnabled); e.target.textContent = danmuEnabled ? '弹幕 开' : '弹幕 关'; if (!danmuEnabled) danmuLayer.innerHTML = ''; });
-$('#danmuForm').addEventListener('submit', (e) => { e.preventDefault(); const inp = $('#danmuInput'); const t = inp.value.trim().slice(0, 36); if (!t) return; spawnDanmu(t, true, simMin >= 1140, true); inp.value = ''; });
+{
+  const gInp = $('#danmuGrade');
+  if (gInp) {
+    const savedG = localStorage.getItem('pengxi-grade') || '';
+    if (savedG) gInp.value = savedG;
+    gInp.addEventListener('change', () => localStorage.setItem('pengxi-grade', gInp.value.trim().slice(0, 10)));
+  }
+}
+$('#danmuForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const inp = $('#danmuInput'); const t = inp.value.trim().slice(0, 36); if (!t) return;
+  const gInp = $('#danmuGrade');
+  const g = gInp ? gInp.value.trim().slice(0, 10) : '';
+  if (g) localStorage.setItem('pengxi-grade', g);
+  const fullTxt = g ? `【${g}】${t}` : t;
+  spawnDanmu(fullTxt, true, simMin >= 1140, true);
+  inp.value = '';
+});
 setInterval(() => { if (!document.hidden && $('#view-campus').classList.contains('active')) spawnDanmu(SEED_DANMU[danmuIdx++ % SEED_DANMU.length], false, simMin >= 1140, false); }, 2400);
 setTimeout(() => spawnDanmu(SEED_DANMU[danmuIdx++ % SEED_DANMU.length], false, false, false), 600);
 
@@ -2347,6 +2408,26 @@ function animate(now) {
       lightningBolt.geometry.setFromPoints(pts); lightningBolt.visible = true;
       nextLightningAt = now + 4500 + Math.random() * 5500;
     } else if (lightningFlash < 0.35) lightningBolt.visible = false;
+  } else if (weatherMode === 'blossom') {
+    const secT = now * 0.001;
+    for (let i = 0; i < PETAL_COUNT; i++) {
+      const p = petalData[i];
+      p.x += (p.vx + Math.sin(secT * 1.1 + p.phase) * 2.2) * dt;
+      p.y -= p.vy * dt;
+      p.z += (p.vz + Math.cos(secT * 0.9 + p.phase) * 1.8) * dt;
+      p.rx += p.spin * dt; p.ry += p.spin * 0.8 * dt; p.rz += p.spin * 0.6 * dt;
+      if (p.y < 1 || p.x > 240) {
+        p.x = -220 + Math.random() * 420;
+        p.y = 95 + Math.random() * 40;
+        p.z = -200 + Math.random() * 400;
+      }
+      petalDummy.position.set(p.x, p.y, p.z);
+      petalDummy.rotation.set(p.rx, p.ry, p.rz);
+      petalDummy.scale.setScalar(p.scale);
+      petalDummy.updateMatrix();
+      petalMesh.setMatrixAt(i, petalDummy.matrix);
+    }
+    petalMesh.instanceMatrix.needsUpdate = true;
   }
 
   if (tourOn && !fpvOn) {
@@ -2529,4 +2610,317 @@ requestAnimationFrame(animate);
       }
     });
   }
+}
+
+/* ---------- 穿越三十年 · 今昔对照滑块 ---------- */
+{
+  const PAIRS = [
+    {
+      before: 'photos/landmarks/wx_history_1990_189.webp',
+      after:  'photos/landmarks/px_huaixi_gate.webp',
+      left:   '1990 · 西街老校区红砖拱门',
+      right:  '如今 · 怀昔园仿老校门楼',
+    },
+    {
+      before: 'photos/landmarks/px_hist_wenchang_1995.webp',
+      after:  'photos/landmarks/px_front_pano_hd.webp',
+      left:   '1995 · 西街 20 号文昌宫旧照',
+      right:  '如今 · 学苑路新校全景',
+    },
+  ];
+  const stage = $('#compareStage'), range = $('#compareRange');
+  const imgB = $('#compareBefore'), imgA = $('#compareAfter');
+  const lblL = $('#compareLabelLeft'), lblR = $('#compareLabelRight');
+  if (stage && range) {
+    const applySplit = (val) => { stage.style.setProperty('--split', `${val}%`); };
+    range.addEventListener('input', () => applySplit(range.value));
+    document.querySelectorAll('#compareTabs button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pair = PAIRS[Number(btn.dataset.pair) || 0];
+        document.querySelectorAll('#compareTabs button').forEach((b) => b.classList.toggle('active', b === btn));
+        if (imgB) imgB.src = pair.before;
+        if (imgA) imgA.src = pair.after;
+        if (lblL) lblL.textContent = pair.left;
+        if (lblR) lblR.textContent = pair.right;
+        range.value = 50; applySplit(50);
+      });
+    });
+  }
+}
+
+/* ---------- 蓬溪中学校友纪念明信片生成器（900×1200 3:4 暖纸竖版，支持实时 3D 拍照） ---------- */
+{
+  const modal = $('#cardModal');
+  const previewImg = $('#cardPreviewImg');
+  const gradeInp = $('#cardGrade');
+  const quoteInp = $('#cardQuote');
+  const dlBtn = $('#cardDownloadBtn');
+  const closeBtn = $('#cardCloseBtn');
+  const openBtn = $('#postcardNavBtn');
+  const snapBtn = $('#snap3dBtn');
+
+  let activeScene = 'photos/landmarks/px_front_pano_hd.webp';
+  let cached3dDataUrl = null;
+  let lastCardDataUrl = '';
+  let renderSeq = 0;
+
+  function capture3dFrame() {
+    renderer.render(scene, camera);
+    try { return canvas.toDataURL('image/png'); } catch (_) { return null; }
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => resolve(im);
+      im.onerror = reject;
+      im.src = src;
+    });
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawCoverImg(ctx, im, x, y, w, h, r = 16) {
+    ctx.save();
+    roundRectPath(ctx, x, y, w, h, r);
+    ctx.clip();
+    const ir = im.width / Math.max(im.height, 1);
+    const tr = w / h;
+    let sx = 0, sy = 0, sw = im.width, sh = im.height;
+    if (ir > tr) { sw = im.height * tr; sx = (im.width - sw) / 2; }
+    else { sh = im.width / tr; sy = (im.height - sh) / 2; }
+    ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+    ctx.restore();
+  }
+
+  function wrapCjkLines(ctx, text, maxW, maxLines = 3) {
+    const lines = [];
+    let cur = '';
+    for (const ch of String(text || '').replace(/\r?\n/g, ' ')) {
+      const test = cur + ch;
+      if (ctx.measureText(test).width > maxW && cur) {
+        lines.push(cur);
+        cur = ch;
+        if (lines.length >= maxLines) break;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    return lines;
+  }
+
+  async function renderPostcard() {
+    const seq = ++renderSeq;
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
+    }
+    const W = 900, H = 1200;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+
+    // 暖纸底色与精致双层画框
+    ctx.fillStyle = '#F6F2EA';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#DDD3C1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(24, 24, W - 48, H - 48);
+    ctx.strokeStyle = 'rgba(36, 79, 69, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(34, 34, W - 68, H - 68);
+
+    // 顶部眉标与朱砂印章 + 淡墨邮戳
+    ctx.fillStyle = '#6F685E';
+    ctx.font = '600 18px "PengxiSerif", "Songti SC", serif';
+    ctx.fillText('SICHUAN PENGXI HIGH SCHOOL · 1924–2026', 60, 86);
+    ctx.fillStyle = '#244F45';
+    ctx.font = '400 20px "PengxiWenKai", "Kaiti SC", serif';
+    ctx.fillText('书案山文脉 · 凤凰山下时光明信片', 60, 118);
+
+    // 邮戳圆圈
+    ctx.save();
+    ctx.translate(722, 92);
+    ctx.rotate(-0.14);
+    ctx.strokeStyle = 'rgba(36, 79, 69, 0.34)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(36, 79, 69, 0.65)';
+    ctx.font = '600 13px "PengxiSerif", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('凤凰山下', 0, -4);
+    ctx.font = '400 12px "PengxiWenKai", serif';
+    ctx.fillText('蓬中留念', 0, 15);
+    ctx.restore();
+
+    // 砖红方形小印章「蓬中」
+    ctx.save();
+    roundRectPath(ctx, 792, 62, 48, 48, 8);
+    ctx.fillStyle = '#C44D36';
+    ctx.fill();
+    ctx.fillStyle = '#FFFDF8';
+    ctx.font = '600 21px "PengxiSerif", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('蓬中', 816, 87);
+    ctx.restore();
+
+    // 主图区
+    const srcUrl = activeScene === '3d' ? (cached3dDataUrl || 'photos/landmarks/px_front_pano_hd.webp') : activeScene;
+    try {
+      const im = await loadImage(srcUrl);
+      if (seq !== renderSeq) return;
+      drawCoverImg(ctx, im, 56, 150, 788, 536, 18);
+      ctx.strokeStyle = 'rgba(36, 33, 29, 0.12)';
+      ctx.lineWidth = 1.5;
+      roundRectPath(ctx, 56, 150, 788, 536, 18);
+      ctx.stroke();
+    } catch (_) {}
+
+    // 3D 场景时右上角轻印时刻标签
+    if (activeScene === '3d') {
+      const clk = `${DAY_NAMES[simDay]} ${$('#clockTime')?.textContent || '07:25'} · ${$('#clockStatus')?.textContent || '校园风光'}`;
+      ctx.save();
+      ctx.font = '400 18px "PengxiWenKai", serif';
+      const tw = ctx.measureText(clk).width + 28;
+      roundRectPath(ctx, 828 - tw, 168, tw, 34, 17);
+      ctx.fillStyle = 'rgba(24, 22, 20, 0.56)';
+      ctx.fill();
+      ctx.fillStyle = '#FFFDF8';
+      ctx.fillText(clk, 828 - tw + 14, 191);
+      ctx.restore();
+    }
+
+    // 主标题 + 届别徽章
+    ctx.fillStyle = '#24211D';
+    ctx.font = '600 38px "PengxiSerif", "Songti SC", serif';
+    ctx.fillText('四川省蓬溪中学校', 60, 756);
+
+    const gradeTxt = (gradeInp?.value || '').trim() || '蓬中校友';
+    ctx.save();
+    ctx.font = '600 22px "PengxiSerif", serif';
+    const gw = Math.min(260, ctx.measureText(gradeTxt).width + 38);
+    roundRectPath(ctx, 840 - gw, 722, gw, 44, 22);
+    ctx.fillStyle = '#244F45';
+    ctx.fill();
+    ctx.fillStyle = '#FFFDF8';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(gradeTxt, 840 - gw / 2, 745);
+    ctx.restore();
+
+    // 霞鹜文楷温暖寄语卡片区
+    roundRectPath(ctx, 58, 796, 784, 196, 16);
+    ctx.fillStyle = '#FFFDF8';
+    ctx.fill();
+    ctx.strokeStyle = '#E2DACB';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // 左侧砖红竖装饰线
+    roundRectPath(ctx, 78, 826, 6, 136, 3);
+    ctx.fillStyle = '#C44D36';
+    ctx.fill();
+
+    const quoteTxt = (quoteInp?.value || '').trim() || '离校多年，归来仍是凤凰山下的少年。';
+    ctx.fillStyle = '#24211D';
+    ctx.font = '400 31px "PengxiWenKai", "Kaiti SC", serif';
+    const lines = wrapCjkLines(ctx, quoteTxt, 706, 3);
+    const startY = lines.length === 1 ? 896 : (lines.length === 2 ? 876 : 856);
+    lines.forEach((ln, idx) => ctx.fillText(ln, 108, startY + idx * 46));
+
+    // 底部分割线与校训署名
+    ctx.strokeStyle = '#DDD3C1';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(60, 1044); ctx.lineTo(840, 1044); ctx.stroke();
+
+    ctx.fillStyle = '#244F45';
+    ctx.font = '400 22px "PengxiWenKai", "Kaiti SC", serif';
+    ctx.fillText('读活书 · 立大志 · 成人才 · 会运用', 60, 1090);
+
+    ctx.fillStyle = '#6F685E';
+    ctx.font = '400 18px "PengxiWenKai", serif';
+    ctx.fillText('蓬溪中学 · 时光影集（1014 学宫启脉 · 1924 创办中学）', 60, 1132);
+
+    ctx.save();
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#24211D';
+    ctx.font = '600 19px "PengxiSerif", serif';
+    ctx.fillText('蓬溪中学胡光老师制作', 840, 1090);
+    ctx.fillStyle = '#6F685E';
+    ctx.font = '400 17px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillText('抖音号：ningjingDetyz', 840, 1132);
+    ctx.restore();
+
+    lastCardDataUrl = cv.toDataURL('image/png');
+    if (previewImg) previewImg.src = lastCardDataUrl;
+  }
+
+  function setSceneChip(val) {
+    activeScene = val;
+    document.querySelectorAll('#cardSceneChips button').forEach((b) => b.classList.toggle('active', b.dataset.scene === val));
+    if (val === '3d') cached3dDataUrl = capture3dFrame();
+    renderPostcard();
+  }
+
+  function openCardModal(defaultTo3d = false) {
+    if (!modal) return;
+    const savedG = localStorage.getItem('pengxi-grade');
+    if (savedG && gradeInp && (!gradeInp.value || gradeInp.value === '蓬中校友')) gradeInp.value = savedG;
+    if (defaultTo3d) {
+      cached3dDataUrl = capture3dFrame();
+      setSceneChip('3d');
+    } else {
+      cached3dDataUrl = capture3dFrame();
+      renderPostcard();
+    }
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeCardModal() {
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  if (openBtn) openBtn.addEventListener('click', () => openCardModal(false));
+  if (snapBtn) snapBtn.addEventListener('click', () => openCardModal(true));
+  if (closeBtn) closeBtn.addEventListener('click', closeCardModal);
+  if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeCardModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal?.classList.contains('open')) closeCardModal(); });
+
+  document.querySelectorAll('#cardSceneChips button').forEach((b) => b.addEventListener('click', () => setSceneChip(b.dataset.scene)));
+  document.querySelectorAll('#cardGradePresets button').forEach((b) => b.addEventListener('click', () => {
+    if (gradeInp) gradeInp.value = b.dataset.val;
+    localStorage.setItem('pengxi-grade', b.dataset.val);
+    renderPostcard();
+  }));
+  document.querySelectorAll('#cardQuotePresets button').forEach((b) => b.addEventListener('click', () => {
+    if (quoteInp) quoteInp.value = b.dataset.val;
+    renderPostcard();
+  }));
+  if (gradeInp) gradeInp.addEventListener('input', () => { localStorage.setItem('pengxi-grade', gradeInp.value.trim().slice(0, 14)); renderPostcard(); });
+  if (quoteInp) quoteInp.addEventListener('input', renderPostcard);
+
+  if (dlBtn) {
+    dlBtn.addEventListener('click', () => {
+      if (!lastCardDataUrl) return;
+      const a = document.createElement('a');
+      const g = (gradeInp?.value || '校友').replace(/[^\u4e00-\u9fa5A-Za-z0-9_-]/g, '');
+      a.download = `蓬溪中学纪念明信片_${g || '校友'}.png`;
+      a.href = lastCardDataUrl;
+      a.click();
+    });
+  }
+  window.__pengxiOpenPostcard = openCardModal;
 }
