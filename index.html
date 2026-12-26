@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>蓬溪中学 · 时光影集（3D 校园与百年校史版）</title>
+<title>蓬溪中学 · 时光影集</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23244F45'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='%23F6F2EA'%3E蓬%3C/text%3E%3C/svg%3E">
-<meta name="description" content="四川省蓬溪中学校 3D 立体台地校园、百年校史与时光影集：依凤凰山浅丘地势逐级还原，收录 59 幅实拍与校史档案，配背景轻音乐，由蓬溪中学胡光老师制作">
-<link rel="stylesheet" href="style.css?v=7">
+<meta name="description" content="四川省蓬溪中学校 3D 校园、百年校史与时光影集，由蓬溪中学胡光老师（抖音号 ningjingDetyz）制作">
+<link rel="stylesheet" href="style.css?v=8">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -16,9 +16,9 @@
   <div class="header-inner">
     <div class="brand-row">
       <div class="brand-text">
-        <div class="brand-sub">四川省蓬溪中学校 · 1014 跪象山学宫文脉 · 1924 创办中学</div>
+        <div class="brand-sub">四川省蓬溪中学校 · 1014 学宫启脉 · 1924 创办中学</div>
         <h1>蓬溪中学 · 时光影集</h1>
-        <p class="brand-tagline">背靠凤凰山，前临学苑路 · 依山四级台地精雕 3D 校园（点击任意建筑看实拍照片）</p>
+        <p class="brand-tagline">背靠凤凰山，前临学苑路 · 点击任意建筑看校园实拍</p>
       </div>
       <div class="header-tools">
         <form id="searchForm" class="search-box" role="search">
@@ -26,7 +26,7 @@
           <button type="submit" class="btn-soft">搜索</button>
         </form>
         <button id="favNavBtn" class="btn-soft" title="查看我的收藏">♡ 收藏</button>
-        <span class="btn-soft btn-badge" title="已精选 59 幅去重后的公开与校方实拍、老校区历史旧照与官方平面总图，欢迎校友继续补图">百年校史 · 59 幅实拍</span>
+        <span class="btn-soft btn-badge" title="收录 59 幅校园实拍、老照与平面图">59 幅实拍</span>
         <button id="themeBtn" class="btn-soft" title="切换暖纸 / 暗房">暗房</button>
       </div>
     </div>
@@ -45,7 +45,7 @@
     <div class="campus-head">
       <div class="campus-head-left">
         <h2>3D 校园</h2>
-        <span class="campus-tip">左键拖动旋转 · 滚轮缩放 · 切换周一至周日与晴雨 · 点击建筑查看实拍与档案</span>
+        <span class="campus-tip">拖动旋转 · 滚轮缩放 · 点击建筑看实拍</span>
       </div>
       <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐控制">
         <button id="bgmToggle" type="button" class="bgm-btn" title="点击开启或暂停背景轻音乐（《水边的阿狄丽娜》《起风了》交替循环）">♪ 轻音乐 · 水边的阿狄丽娜</button>
@@ -95,7 +95,7 @@
         <canvas id="gl"></canvas>
         <div id="danmuLayer" aria-hidden="true"></div>
         <div id="pinsLayer" aria-hidden="true"></div>
-        <div id="loading">正在精雕还原蓬溪中学 3D 校园…</div>
+        <div id="loading">正在加载蓬溪中学 3D 校园…</div>
       </div>
 
       <!-- 外部底栏：导览站台提示与弹幕 -->
@@ -119,7 +119,7 @@
       <div class="history-head">
         <div class="history-head-left">
           <span class="history-badge">蓬中校史</span>
-          <span class="history-sub">1014–2026 千年学宫文脉大事记（悬停或轻触暂停）</span>
+          <span class="history-sub">1014–2026 校史大事记（轻触暂停）</span>
         </div>
         <button id="openHistoryBtn" type="button" class="history-more-btn">阅读完整百年校史 →</button>
       </div>
@@ -134,7 +134,7 @@
     <div class="section-head section-head-row">
       <div>
         <h2>时光影集</h2>
-        <p id="timelineMeta">已精选 59 幅实拍、历史旧照与官方总图，按年份与校园专题归档。</p>
+        <p id="timelineMeta">59 幅校园实拍与历史老照，按年份归档。</p>
       </div>
       <button id="orderToggle" class="btn-soft">正序排列</button>
     </div>
@@ -146,7 +146,7 @@
   <section id="view-places" class="view">
     <div class="section-head">
       <h2>逛地方</h2>
-      <p>按校园九大实景与校史板块慢慢逛，每一处都配齐公开实拍与建筑档案。</p>
+      <p>按校园九大板块逛一逛，点开看实拍。</p>
     </div>
     <div id="placeGrid" class="place-grid"></div>
   </section>
@@ -154,57 +154,57 @@
   <!-- 百年校史 -->
   <section id="view-history" class="view">
     <div class="section-head">
-      <h2>千年文脉 · 百年蓬中校史</h2>
-      <p>自 1014 年北宋跪象山学宫一脉相承，经清代环溪书院与文昌宫、1904 年高等小学堂、1924 年创办中学，至 2006 年西街 20 号书案山老校迁入凤凰山下学苑路 289 号新校区，绵延千年、薪火百代。</p>
+      <h2>千年文脉 · 百年蓬中</h2>
+      <p>自 1014 年北宋跪象山学宫启脉，经环溪书院、文昌宫、1924 年创办中学，至 2006 年迁入凤凰山下学苑路 289 号新校区，薪火相传。</p>
     </div>
 
     <div class="history-hero">
-      <div class="hist-stat"><strong>1014 年</strong><span>北宋跪象山学宫启脉</span></div>
-      <div class="hist-stat"><strong>1924 年</strong><span>创办蓬溪县立初级中学</span></div>
-      <div class="hist-stat"><strong>2006 年</strong><span>由书案山老校整体迁入新校</span></div>
-      <div class="hist-stat"><strong>291–328 亩</strong><span>新校征地 328 亩（现行占地两口径并存）</span></div>
+      <div class="hist-stat"><strong>1014 年</strong><span>跪象山学宫启脉</span></div>
+      <div class="hist-stat"><strong>1924 年</strong><span>创办县立初级中学</span></div>
+      <div class="hist-stat"><strong>2006 年</strong><span>整体迁入新校区</span></div>
+      <div class="hist-stat"><strong>约 300 亩</strong><span>学苑路新校规模</span></div>
     </div>
 
     <div class="hist-subhead">
-      <h3>老校区与校史馆珍藏影像</h3>
-      <span>点击任意老照片可高清放大查看细节</span>
+      <h3>老校与校史影像</h3>
+      <span>点击照片可放大</span>
     </div>
     <div id="historyGallery" class="photo-grid history-gallery"></div>
 
     <div class="hist-subhead">
-      <h3>蓬溪中学编年大事记（1014–2026）</h3>
-      <span>严格据学校官网、官方公众号与政府公报整理，不同统计口径如实并列</span>
+      <h3>编年大事记（1014–2026）</h3>
+      <span>关键历史节点一览</span>
     </div>
     <div id="historyTimelineFull" class="history-timeline"></div>
 
     <div class="history-trio">
       <article class="hist-card">
         <h3>1930 年《蓬溪中学校歌》</h3>
-        <p class="hist-card-meta">1930 年校长李青芝执笔创作（据官网《道路名称由来及含义》全文照录）</p>
+        <p class="hist-card-meta">1930 年校长李青芝作词</p>
         <blockquote class="anthem-quote">
           梓州之东，厥为吾蓬，夙称风气开通；<br>
           书案山下，校舍崇隆，人文蔚起其中；<br>
           赤城霞起，青石云蓊，读书之乐乐融融；<br>
           莘莘学子，努力成功，相期邹鲁同风。
         </blockquote>
-        <p class="hist-card-note">注：学校至今在升旗仪式与开学典礼仍高唱「蓬溪中学校歌」；现行曲谱作者及是否沿用 1930 年曲调在公开资料中未见署名，留待校史馆及校友进一步补录。</p>
+        <p class="hist-card-note">升旗仪式与开学典礼至今传唱《蓬溪中学校歌》，曲谱细节欢迎校友继续补录。</p>
       </article>
 
       <article class="hist-card">
-        <h3>历代校训与办学理念沿革</h3>
+        <h3>历代校训沿革</h3>
         <ul class="motto-list">
-          <li><strong>1930 年（李青芝校长）：</strong>诚实、俭仆</li>
-          <li><strong>1992 年（何汝新校长）：</strong>团结、进取、求实、文明</li>
-          <li><strong>2004 年（新校初成时期）：</strong>读活书、立大志、成人才、会运用</li>
-          <li><strong>2012 年（罗开智校长）：</strong>团结求是、追求卓越</li>
+          <li><strong>1930 年：</strong>诚实、俭仆</li>
+          <li><strong>1992 年：</strong>团结、进取、求实、文明</li>
+          <li><strong>2004 年：</strong>读活书、立大志、成人才、会运用</li>
+          <li><strong>2012 年：</strong>团结求是、追求卓越</li>
         </ul>
-        <p class="hist-card-note">官网两种官方口径并存：一处以「团结求是、追求卓越」为校训，一处以「读活书、立大志、成人才、会运用」为校训、「团结求是、追求卓越」为蓬中精神；办学理念「仁爱、自主、创新」，校风「奉献为乐、成才为荣」，教风「治学严谨、为人师表」，学风「尊师守纪、勤学善思」。</p>
+        <p class="hist-card-note">办学理念：仁爱、自主、创新；校风：奉献为乐、成才为荣；教风：治学严谨、为人师表；学风：尊师守纪、勤学善思。</p>
       </article>
 
       <article class="hist-card">
-        <h3>老校区（西街 20 号）与怀昔园记忆</h3>
-        <p class="hist-card-text">老校址在蓬溪县赤城镇西街 20 号，背靠书案山、前临大西街，校园约百余亩。清嘉庆二十二年/二十三年（1817–1818）于环溪书院旧址建文昌宫，坐南向北分头门、仪门、戏台、正殿、宗圣祠。1995 年文昌宫最后一座大殿拆除并原地新建老校「文昌楼」（同年冬王守华留下珍贵俯瞰旧照）。</p>
-        <p class="hist-card-text">2006 年蓬溪中学整体迁入城南学苑路 289 号新校区，2007 年 8 月西街 20 号原址移交蓬溪县下河小学（西街校区）办学至今。新校区教学辅助区特辟「怀昔园」，以纪念性微缩仿建「临门怀昔」红砖二道门、「书案留印」1970 年代旧教学楼、「荷塘晓月」1950 年代丁字楼及老校照片墙，并在勤政楼一层设 250 ㎡ 校史陈列馆主馆，留住百年蓬中乡愁。</p>
+        <h3>西街 20 号老校区与怀昔园</h3>
+        <p class="hist-card-text">老校址在西街 20 号书案山下、清代文昌宫旧址上，1995 年最后一座大殿拆除并建老校文昌楼；2006 年蓬中迁入新校，2007 年原址移交下河小学办学至今。</p>
+        <p class="hist-card-text">新校区专辟「怀昔园」，微缩复建红砖二道门与旧教学楼，并在勤政楼一层设校史陈列馆，留住几代蓬中人的乡愁。</p>
       </article>
     </div>
   </section>
@@ -234,7 +234,7 @@
   <div id="drawerGrid" class="drawer-grid"></div>
   <button id="drawerMore" class="btn-more">加载更多</button>
   <div class="drawer-foot">
-    <span class="drawer-hint">纯公益校园文化留念原型 · 欢迎蓬中校友继续提供各届老照片补充完善</span>
+    <span class="drawer-hint">欢迎校友补充各届老照片 · 抖音联系胡光老师：ningjingDetyz</span>
   </div>
 </aside>
 
@@ -254,11 +254,15 @@
 </div>
 
 <footer class="site-footer">
-  <p class="footer-credit">本页面由蓬溪中学胡光老师制作</p>
-  <p class="footer-motto">蓬溪中学 · 时光影集 · 校训：读活书、立大志、成人才、会运用 · 蓬中精神：团结求是、追求卓越 · 办学理念：仁爱、自主、创新</p>
-  <p class="footer-disclaimer">免责声明：本页面为纯公益性质的校园文化留念与展示页面，非四川省蓬溪中学校官方网站，不作任何商业用途，亦不收取任何费用。3D 校园模型及四级浅丘台地地形系依据学校公开平面图、公开高程资料与校园实拍所做的艺术化微缩还原，并非专业测绘成果，局部比例、高差与建筑细部可能与实地存在差异；页面收录的 59 幅校园照片、老校区历史旧照与官方平面总图均源自学校官网（pxzxx.cn）、官方公众号「蓬溪中学（scpxzx）」、主流公开报道及校友公开摄影分享，图片与背景轻音乐版权归四川省蓬溪中学校及原作者（含摄影署名「陈亮摄影」「胡光」「王守华摄于1995年冬」等）所有，仅供公益浏览与校友怀念。如涉及版权、肖像权、信息勘误或不便公开展示的内容，告知制作人后将第一时间核实并移除。</p>
+  <p class="footer-credit">
+    本页面由蓬溪中学胡光老师制作
+    <span class="footer-sep">·</span>
+    <button id="copyDouyinBtn" type="button" class="douyin-chip" data-id="ningjingDetyz" title="点击复制胡光老师抖音号">抖音号：ningjingDetyz</button>
+  </p>
+  <p class="footer-motto">读活书、立大志、成人才、会运用 · 团结求是、追求卓越 · 仁爱、自主、创新</p>
+  <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 ningjingDetyz 第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>
