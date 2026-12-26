@@ -195,7 +195,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=17').then((r) => r.json()).then((data) => {
+fetch('data.json?v=18').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -1525,23 +1525,9 @@ for (let s = 0; s < 16; s++) {
   if (sy > Y_PLAZA) box(phoenixHill, sx, sy + 0.12, sz, 2.4, 0.24, 1.6, 0xD2CBC0, { cast: false });
 }
 
-// 凤凰山后方半透明淡化高楼剪影（依山势坐落高处，还原实拍山顶住宅天际线）
-const ghostWall = MAT(0xE2DCD0, { transparent: true, opacity: 0.46, roughness: 0.94 });
-const ghostWarm = MAT(0xDDD2BE, { transparent: true, opacity: 0.48, roughness: 0.92 });
-const ghostRoof = MAT(0xB89382, { transparent: true, opacity: 0.44, roughness: 0.92 });
-const ghostFrame = MAT(0x887C6E, { transparent: true, opacity: 0.42, roughness: 0.88 });
-for (const [hx, hz, hh] of [[52, -192, 46], [82, -186, 48], [116, -174, 44]]) {
-  box(campus, hx, Y_MID + hh / 2, hz, 24, hh, 13, 0, { ry: 0.24, mat: ghostWarm, cast: false });
-  box(campus, hx, Y_MID + hh + 1.8, hz, 16, 0.45, 9, 0, { ry: 0.24, mat: ghostFrame, cast: false });
-  for (const fx of [-7.5, 0, 7.5]) box(campus, hx + fx * Math.cos(0.24), Y_MID + hh + 0.9, hz - fx * Math.sin(0.24), 0.45, 1.8, 0.45, 0, { mat: ghostFrame, cast: false });
-}
-[[-48, -198], [-12, -212], [20, -208]].forEach(([tx, tz]) => {
-  box(campus, tx, Y_AUX + 9, tz, 30, 18, 11.5, 0, { ry: 0.34, mat: ghostWall, cast: false });
-  box(campus, tx, Y_AUX + 18.4, tz, 30.4, 0.8, 11.9, 0, { ry: 0.34, mat: ghostRoof, cast: false });
-});
-for (const [cx, cz, ch] of [[-128, -238, 46], [-152, -244, 50], [-180, -232, 42]]) {
-  box(campus, cx, Y_AUX + ch / 2, cz, 18, ch, 14, 0, { mat: ghostWarm, cast: false });
-}
+// 学苑路东侧路外平地低矮街区剪影（移除旧版穿模进连绵凤凰山坡的半透明方块，保持凤凰山葱翠纯净）
+const ghostWall = MAT(0xE2DCD0, { transparent: true, opacity: 0.44, roughness: 0.94 });
+const ghostRoof = MAT(0xB89382, { transparent: true, opacity: 0.42, roughness: 0.92 });
 for (let vz = -120; vz <= 140; vz += 36) {
   box(campus, 218, GROUND_Y + 8, vz, 24, 16, 13, 0, { mat: ghostWall, cast: false });
   box(campus, 218, GROUND_Y + 16.4, vz, 24.4, 0.8, 13.4, 0, { mat: ghostRoof, cast: false });
@@ -1608,12 +1594,14 @@ function buildGoldFence(x0, z0, x1, z1, segs = 12, baseY = GROUND_Y) {
 buildGoldFence(156, -20.5, 156, 174, 16, GROUND_Y);
 buildGoldFence(156, -108, 156, -74.5, 3, Y_PLAZA);
 buildGoldFence(156, 174, 44, 174, 10, GROUND_Y);
-buildGoldFence(44, -20.5, 154, -20.5, 10, Y_PLAZA);
+buildGoldFence(44, -20.5, 79, -20.5, 4, Y_PLAZA);
+buildGoldFence(113, -20.5, 154, -20.5, 4, Y_PLAZA);
 
-// 校前广场（2.35）与下方田径场（0.55）之间的阶梯绿篱、宣传栏与宽石阶（1:1 对照校门俯拍实景！）
-registerGrass(box(gateGroup, 98, Y_PLAZA + 0.48, -18.4, 108, 0.82, 2.2, 0x5E8258));
+// 校前广场（2.35）与下方田径场（0.55）之间的左右阶梯绿篱、校训牌与畅通 32m 宽石阶
+registerGrass(box(gateGroup, 61.5, Y_PLAZA + 0.48, -18.4, 35, 0.82, 2.2, 0x5E8258));
+registerGrass(box(gateGroup, 133.5, Y_PLAZA + 0.48, -18.4, 41, 0.82, 2.2, 0x5E8258));
 addSolidStairs(gateGroup, { x: 96, z: -17.5, baseY: GROUND_Y, width: 32, steps: 6, totalH: Y_PLAZA - GROUND_Y, depth: 4.5, dirX: 0, dirZ: 1, color: 0xDDD6C8 });
-for (const bx of [62, 96, 126]) {
+for (const bx of [62, 128]) {
   box(gateGroup, bx - 2.4, Y_PLAZA + 1.9, -18.0, 0.14, 2.9, 0.14, 0xA8ACA8);
   box(gateGroup, bx + 2.4, Y_PLAZA + 1.9, -18.0, 0.14, 2.9, 0.14, 0xA8ACA8);
   const bd = new THREE.Mesh(
@@ -1622,8 +1610,8 @@ for (const bx of [62, 96, 126]) {
   );
   bd.position.set(bx, Y_PLAZA + 2.8, -18.0); bd.castShadow = true; gateGroup.add(bd);
 }
-for (const px of [52, 74, 84, 110, 140]) tree(gateGroup, px, -15.2, { baseY: GROUND_Y, palm: true, h: 3.2 });
-for (const bx of [48, 72, 102, 132]) bench(gateGroup, bx, -22.8, 0, Y_PLAZA + 0.05);
+for (const px of [52, 74, 118, 142]) tree(gateGroup, px, -15.2, { baseY: GROUND_Y, palm: true, h: 3.2 });
+for (const bx of [48, 72, 120, 138]) bench(gateGroup, bx, -22.8, 0, Y_PLAZA + 0.05);
 
 // 温润古砖红斜坡校名石碑「四川省蓬溪中学」（紧接正门北侧石柱至北段围墙，零重叠严丝合缝闭环！）
 const monument = new THREE.Group(); monument.position.set(155.8, Y_PLAZA, -66.5); gateGroup.add(monument);
@@ -2589,7 +2577,7 @@ registerClickable(lifeGroup, {
   title: '高台生活区：沁馨苑食堂 · 学生公寓 · 2025 新综合楼',
   filter: F.life,
   note: '依山高台上的沁馨苑食堂与文凰居、栖梧居、文凤居学生公寓，沿环溪路上坡可达。',
-  pinName: '沁馨苑 · 学生公寓', pinPos: [-168, Y_LIFE + 22, -130], pinColor: '#568A7C', priority: 9, tier: 1,
+  pinName: '沁馨苑 · 学生公寓', pinPos: [-156, Y_LIFE + 22, -130], pinColor: '#568A7C', priority: 9, tier: 1,
 });
 registerClickable(zhl, {
   title: '2025 新建综合楼（原怡园地块）· 文凤居',
@@ -3055,8 +3043,8 @@ registerClickable(sportsGroup, {
    11. 全校 300+ 棵生态园林乔木 + 多层绿篱灌木丛（对照校方航拍/全景实拍 2.5 倍加密！）、长凳与夜间路灯
    ============================================================================ */
 const treeSpots = [
-  // 校前广场与田径场之间的浓密林荫花带（1:1 呼应 px_gate_pano / px_qinzheng_roof！）
-  [44, -15.5], [58, -15.5], [68, -15.5], [90, -15.5], [104, -15.5], [118, -15.5], [132, -15.5], [148, -15.5],
+  // 校前广场与田径场之间的浓密林荫花带（避开 32m 宽石阶口与两块校训牌，既浓荫又通透！）
+  [44, -15.5], [50, -15.5], [73, -15.5], [118, -15.5], [138, -15.5], [148, -15.5],
   [42, -21.5], [136, -21.5], [146, -21.5],
   // 勤政楼东翼旁、凤凰苑景墙前后与天象馆坡脚茂密香樟棕榈（呼应 px_front_pano_hd / px_qinzheng_2022！）
   [136, -68], [144, -76], [146, -86], [142, -98], [134, -104], [122, -104], [104, -70.5], [58, -70.5],
@@ -3820,7 +3808,7 @@ const WALK_SPOTS = {
   gate:     { x: 112,  z: -41,  yaw: -Math.PI / 2,    pitch: 0.04, name: '正门德才广场' },
   wenchang: { x: 40,   z: -38,  yaw: -Math.PI / 2,    pitch: 0.14, name: '文昌大楼石梯' },
   huaixi:   { x: -96,  z: -56,  yaw: -Math.PI * 0.52, pitch: 0.05, name: '怀昔园与书案路' },
-  canteen:  { x: -136, z: -116, yaw: -Math.PI * 0.72, pitch: 0.06, name: '高台沁馨苑食堂' },
+  canteen:  { x: -146, z: -116, yaw: -Math.PI * 0.72, pitch: 0.06, name: '高台沁馨苑食堂' },
   gym:      { x: -44,  z: 122,  yaw: Math.PI * 0.5,   pitch: 0.10, name: '波浪体育馆高台' },
   track:    { x: 64,   z: 88,   yaw: Math.PI * 0.45,  pitch: 0.05, name: '400米标准田径场' },
 };
@@ -4006,7 +3994,7 @@ const MAP_POIS = [
   { id: 'gym',      name: '体育馆',   x: -4,   z: 122,  w: 62, d: 86, col: '#8E99A2', tx: -44,  tz: 122,  yaw: Math.PI * 0.5 },
   { id: 'track',    name: '田径场',   x: 100,  z: 88,   w: 96, d: 148,col: '#699B62', tx: 64,   tz: 88,   yaw: Math.PI * 0.45 },
 ];
-let mapOpen = false, mapSelectedPoi = null, mapDrawTick = 0, activeNavGoal = null;
+let mapOpen = false, mapAutoOpenedByWalk = false, mapSelectedPoi = null, mapDrawTick = 0, activeNavGoal = null;
 
 // 3 条蓬溪专属故事路线
 const WALK_ROUTES = [
@@ -4276,8 +4264,8 @@ function setMapOpen(on) {
   if (btn) btn.classList.toggle('active', mapOpen);
   if (mapOpen) drawMinimap();
 }
-if ($('#globalMapBtn')) $('#globalMapBtn').addEventListener('click', (e) => { e.stopPropagation(); setMapOpen(!mapOpen); });
-if ($('#walkMapClose')) $('#walkMapClose').addEventListener('click', (e) => { e.stopPropagation(); setMapOpen(false); });
+if ($('#globalMapBtn')) $('#globalMapBtn').addEventListener('click', (e) => { e.stopPropagation(); mapAutoOpenedByWalk = false; setMapOpen(!mapOpen); });
+if ($('#walkMapClose')) $('#walkMapClose').addEventListener('click', (e) => { e.stopPropagation(); mapAutoOpenedByWalk = false; setMapOpen(false); });
 if ($('#walkMinimap')) $('#walkMinimap').addEventListener('click', (e) => {
   e.stopPropagation();
   const rect = e.currentTarget.getBoundingClientRect();
@@ -4383,17 +4371,18 @@ function setWalk(on, spotKey = null) {
     pinRegistry.forEach((p) => { p.el.style.display = 'none'; });
     teleportWalkSpot(spotKey || 'gate');
     setWalkViewMode(walkThirdPerson);
-    if (window.innerWidth > 760) setMapOpen(true);
+    if (window.innerWidth > 760 && !mapOpen) { mapAutoOpenedByWalk = true; setMapOpen(true); }
     showWalkToast('🚶 已落地蓬中四级台地！可顺着石梯步与斜坡道一路爬上沁馨苑', 3600);
   } else {
     walkTarget = null; walkMarker.visible = false; walkAvatar.visible = false;
     if (window.__resetWalkJoy) window.__resetWalkJoy();
+    if (mapAutoOpenedByWalk) { mapAutoOpenedByWalk = false; setMapOpen(false); }
     setActiveNav(null); setNearbyNpc(null);
     if ($('#walkRoutePanel')) $('#walkRoutePanel').hidden = true;
     if ($('#walkStampPanel')) $('#walkStampPanel').hidden = true;
     if ($('#walkNpcModal')) $('#walkNpcModal').hidden = true;
     for (const k in walkKeys) delete walkKeys[k];
-    camera.fov = 34; camera.updateProjectionMatrix();
+    camera.fov = camera.aspect < 0.85 ? 46 : 34; camera.updateProjectionMatrix();
     camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update();
   }
   updateTourBar();
@@ -5197,7 +5186,7 @@ function animate(now) {
 
   const activeWalk = simDay === 6 ? 6 : (isSnow ? 10 : walkers.length);
   walkers.forEach((w, i) => {
-    w.mesh.visible = i < activeWalk && !isNight; if (!w.mesh.visible) return;
+    w.mesh.visible = (i === 0 && fpvOn) || (i < activeWalk && !isNight); if (!w.mesh.visible) return;
     w.u += w.dir * w.speed * dtSim; if (w.u >= 1) { w.u = 1; w.dir = -1; } if (w.u <= 0) { w.u = 0; w.dir = 1; }
     const [wx, wz, ang, wy] = sampleRoute(w.route, w.u);
     w.mesh.position.set(wx + w.offX, wy + 0.08 + Math.abs(Math.sin(animMs * 0.008 + i)) * 0.06, wz + w.offZ);
@@ -5400,11 +5389,16 @@ function animate(now) {
 
     if (now - walkNearbyTick > 180) {
       walkNearbyTick = now;
-      let best = null, bestD = 52;
+      let best = null, bestD = 54;
       for (let i = 0; i < pinRegistry.length; i++) {
         const p = pinRegistry[i]; if (!p.pinPos) continue;
         const d = Math.hypot(p.pinPos[0] - walkPos.x, p.pinPos[2] - walkPos.z);
         if (d < bestD) { bestD = d; best = p; }
+      }
+      const gymDist = Math.hypot(-4 - walkPos.x, 122 - walkPos.z);
+      if (gymDist < bestD && gymDist < 58) {
+        const sp = pinRegistry.find((p) => p.title.includes('体育运动区'));
+        if (sp) { bestD = gymDist; best = { ...sp, title: '波浪体育馆 · 体育运动区' }; }
       }
       walkNearbyRef = best;
       const nb = $('#walkNearby'), nm = $('#walkNearbyName');
@@ -5459,9 +5453,9 @@ function animate(now) {
       _joyRight.set(-_joyFwd.z, 0, _joyFwd.x);
       const dist = camera.position.distanceTo(controls.target);
       const moveSpd = Math.max(22, Math.min(180, dist * 0.65));
-      // 左右按用户习惯取反：推右(inX>0)校园画面向右滑，推左(inX<0)校园画面向左滑；上推前进、下拉后退保持不变！
-      const dx = (_joyFwd.x * inY - _joyRight.x * inX) * moveSpd * dt;
-      const dz = (_joyFwd.z * inY - _joyRight.z * inX) * moveSpd * dt;
+      // 四向完全符合直觉：推上前进、下拉后退、往左搬镜头向左移（去看左侧建筑）、往右搬镜头向右移（去看右侧建筑）！
+      const dx = (_joyFwd.x * inY + _joyRight.x * inX) * moveSpd * dt;
+      const dz = (_joyFwd.z * inY + _joyRight.z * inX) * moveSpd * dt;
       const nextTx = Math.max(-250, Math.min(210, controls.target.x + dx));
       const nextTz = Math.max(-210, Math.min(230, controls.target.z + dz));
       const adx = nextTx - controls.target.x, adz = nextTz - controls.target.z;
