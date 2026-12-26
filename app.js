@@ -195,7 +195,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=19').then((r) => r.json()).then((data) => {
+fetch('data.json?v=20').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -3893,7 +3893,7 @@ const skyBirds = [];
 }
 
 const DAY_NAMES = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-let simDay = 1, simMin = 445, speedMult = 1, paused = false, fpvOn = false, pinsVisible = true;
+let simDay = 1, simMin = 445, speedMult = 1, paused = false, pinsVisible = true;
 let weatherMode = 'sunny', weatherManual = false;
 let tourOn = true, tourIdx = 0, tourElapsed = 0, tourWasUserPaused = false;
 // 开屏 13 秒电影感四季流转过场（边导览边依次演完 春樱 → 盛夏 → 秋叶 → 冬雪 → 雷雨）
@@ -3971,7 +3971,7 @@ const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
       e.stopPropagation(); e.preventDefault();
       walkJoy.active = true; walkJoy.pointerId = e.pointerId; joyEl.classList.add('active');
       if (walkOn) { walkTarget = null; walkMarker.visible = false; }
-      else { if (tourOn) setTour(false, true); if (fpvOn) setFpv(false); }
+      else { if (tourOn) setTour(false, true); }
       try { joyEl.setPointerCapture(e.pointerId); } catch (_) {}
       setJoyVec(e.clientX, e.clientY);
     });
@@ -4460,7 +4460,6 @@ function setShadowRange(closeMode) {
 }
 function setWalk(on, spotKey = null) {
   if (on && tourOn) setTour(false, true);
-  if (on && fpvOn) setFpv(false);
   walkOn = Boolean(on);
   const wb = $('#walkBtn');
   if (wb) { wb.classList.toggle('active', walkOn); wb.textContent = walkOn ? '退出漫步' : '🚶 漫步'; }
@@ -4519,7 +4518,7 @@ window.addEventListener('keydown', (e) => {
     walkKeys[e.code] = true;
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
       if (walkOn) { walkTarget = null; walkMarker.visible = false; }
-      else { if (tourOn) setTour(false, true); if (fpvOn) setFpv(false); }
+      else { if (tourOn) setTour(false, true); }
       e.preventDefault();
     }
   }
@@ -4582,8 +4581,6 @@ function updateTourBar() {
     el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length} · ${esc(s.name)}${esc(showBadge)}</strong> — ${esc(s.desc)}`;
   } else if (walkOn) {
     el.innerHTML = `<strong>四级台地自由漫步中</strong> · 左下摇杆或方向键/WASD 顺坡漫步，拖动环视，靠近建筑随时看实拍`;
-  } else if (fpvOn) {
-    el.innerHTML = `<strong>第一视角跟拍中</strong> · 拖动画面可随时退出并自由环视`;
   } else {
     el.innerHTML = `<strong>自由操控中</strong> · 左下摇杆或方向键平移 / 拖动旋转 / 滚轮缩放 / 点「🚶 漫步」爬坡逛台地`;
   }
@@ -4594,35 +4591,26 @@ function goTourStop(idx, start = true) {
   const s = TOUR_STOPS[tourIdx];
   const d0 = _tStartPos.distanceTo(toWorld(...s.from));
   tourFlyDur = d0 < 3.0 ? 0 : Math.min(2.8, Math.max(1.8, d0 / 110));
-  if (start) { if (walkOn) setWalk(false); if (fpvOn) setFpv(false); tourOn = true; tourWasUserPaused = false; }
+  if (start) { if (walkOn) setWalk(false); tourOn = true; tourWasUserPaused = false; }
   updateTourBar();
 }
 function setTour(on, byUser = false) {
   tourOn = on;
   if (!on) { tourWasUserPaused = byUser; if (byUser && seasonShowcaseOn) stopSeasonShowcase(); }
   if (on) {
-    if (walkOn) setWalk(false); if (fpvOn) setFpv(false);
+    if (walkOn) setWalk(false);
     tourElapsed = 0; _tStartPos.copy(camera.position); _tStartTgt.copy(controls.target);
     const d0 = _tStartPos.distanceTo(toWorld(...TOUR_STOPS[tourIdx].from));
     tourFlyDur = d0 < 3.0 ? 0 : Math.min(2.8, Math.max(1.8, d0 / 110));
   }
   updateTourBar();
 }
-function setFpv(on) {
-  if (on && walkOn) setWalk(false);
-  if (on && tourOn) setTour(false, true);
-  fpvOn = on;
-  const b = $('#fpvBtn'); if (b) { b.classList.toggle('active', on); b.textContent = on ? '退出跟拍' : '跟拍'; }
-  if (!on) { camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update(); }
-  updateTourBar();
-}
 $('#tourBtn').addEventListener('click', () => { if (tourOn) setTour(false, true); else goTourStop(tourIdx === 0 && tourWasUserPaused ? 1 : tourIdx, true); });
 $('#tourPrev').addEventListener('click', () => goTourStop(tourIdx - 1, true));
 $('#tourNext').addEventListener('click', () => goTourStop(tourIdx + 1, true));
-$('#fpvBtn').addEventListener('click', () => setFpv(!fpvOn));
 $('#pauseBtn').addEventListener('click', (e) => { paused = !paused; e.target.textContent = paused ? '继续' : '暂停'; });
 $('#pinsBtn').addEventListener('click', (e) => { pinsVisible = !pinsVisible; e.target.classList.toggle('active', pinsVisible); if (!pinsVisible) pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); });
-$('#btnReset').addEventListener('click', () => { if (walkOn) setWalk(false); if (tourOn) setTour(false, true); if (fpvOn) setFpv(false); camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update(); });
+$('#btnReset').addEventListener('click', () => { if (walkOn) setWalk(false); if (tourOn) setTour(false, true); camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update(); });
 document.querySelectorAll('.speed-group button').forEach((b) => {
   b.addEventListener('click', () => {
     speedMult = Number(b.dataset.speed) || 1;
@@ -4817,13 +4805,12 @@ canvas.addEventListener('pointermove', (e) => {
     const dx = e.clientX - walkLastX, dy = e.clientY - walkLastY;
     walkLastX = e.clientX; walkLastY = e.clientY;
     const sens = IS_MOBILE ? 0.0052 : 0.0040;
-    // 统一四向手感：左拉左看、右拉右看、上拉抬头、下拉低头（100% 符合手机与鼠标直觉！）
-    walkYawTarget += dx * sens;
+    // 统一四向「划哪看哪」手感：左划左看、右划右看、上划抬头、下划低头（与上下方向及左下摇杆转向一致）
+    walkYawTarget -= dx * sens;
     walkPitchTarget = Math.max(-0.52, Math.min(0.62, walkPitchTarget - dy * sens * 0.85));
     return;
   }
   if (tourOn && moved > 6) setTour(false, true);
-  if (fpvOn && moved > 14) setFpv(false);
 });
 canvas.addEventListener('wheel', () => { if (tourOn) setTour(false, true); }, { passive: true });
 const raycaster = new THREE.Raycaster();
@@ -4859,7 +4846,7 @@ canvas.addEventListener('pointerup', (e) => {
 
 const _proj = new THREE.Vector3();
 function updatePins(isNight) {
-  if (!pinsVisible || fpvOn || walkOn) { pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); return; }
+  if (!pinsVisible || walkOn) { pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); return; }
   const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
   const camDist = camera.position.distanceTo(controls.target), showTier2 = camDist <= 340;
   const list = [];
@@ -4927,9 +4914,9 @@ window.__pengxiDebug = {
   setWalk: (on, spot) => setWalk(on, spot),
   setWalkPose: (x, z, yaw, pitch = 0.04) => { walkCurY = getWalkGroundY(x, z); walkPos.set(x, walkCurY, z); walkYaw = walkYawTarget = yaw; walkPitch = walkPitchTarget = pitch; walkTarget = null; walkMarker.visible = false; },
   setWalkView: (tp) => setWalkViewMode(tp),
-  setJoy: (x, y) => { walkJoy.active = Math.hypot(x, y) > 0.05; walkJoy.x = x; walkJoy.y = y; if (!walkOn && walkJoy.active) { if (tourOn) setTour(false, true); if (fpvOn) setFpv(false); } },
+  setJoy: (x, y) => { walkJoy.active = Math.hypot(x, y) > 0.05; walkJoy.x = x; walkJoy.y = y; if (!walkOn && walkJoy.active) { if (tourOn) setTour(false, true); } },
   getCam: () => ({ cam: [Number(camera.position.x.toFixed(2)), Number(camera.position.y.toFixed(2)), Number(camera.position.z.toFixed(2))], tgt: [Number(controls.target.x.toFixed(2)), Number(controls.target.y.toFixed(2)), Number(controls.target.z.toFixed(2))] }),
-  getWalkState: () => ({ walkOn, walkThirdPerson, x: Number(walkPos.x.toFixed(2)), y: Number(walkCurY.toFixed(2)), z: Number(walkPos.z.toFixed(2)), nearby: walkNearbyRef?.title || null }),
+  getWalkState: () => ({ walkOn, walkThirdPerson, x: Number(walkPos.x.toFixed(2)), y: Number(walkCurY.toFixed(2)), z: Number(walkPos.z.toFixed(2)), yaw: Number(walkYaw.toFixed(4)), pitch: Number(walkPitch.toFixed(4)), yawTarget: Number(walkYawTarget.toFixed(4)), pitchTarget: Number(walkPitchTarget.toFixed(4)), nearby: walkNearbyRef?.title || null }),
   setMapOpen: (on) => setMapOpen(on),
   setNavGoal: (name, x, z) => setActiveNav(name ? { name, x, z } : null),
   goTour: (idx) => { goTourStop(idx, true); tourElapsed = tourFlyDur + 0.5; },
@@ -4958,7 +4945,7 @@ function animate(now) {
   updateClockUI(simMin);
 
   // 电影感开屏：前 13 秒边高空导览边自动流转五态四季过场，随后柔滑回落盛夏（周二留雷雨）
-  if (seasonShowcaseOn && tourOn && !fpvOn && !walkOn && $('#view-campus').classList.contains('active')) {
+  if (seasonShowcaseOn && tourOn && !walkOn && $('#view-campus').classList.contains('active')) {
     seasonShowcaseElapsed += dt;
     const step = Math.floor(seasonShowcaseElapsed / SHOWCASE_STEP_SEC);
     if (step >= SHOWCASE_SEQ.length) {
@@ -5290,7 +5277,7 @@ function animate(now) {
 
   const activeWalk = simDay === 6 ? 6 : (isSnow ? 10 : walkers.length);
   walkers.forEach((w, i) => {
-    w.mesh.visible = (i === 0 && fpvOn) || (i < activeWalk && !isNight); if (!w.mesh.visible) return;
+    w.mesh.visible = i < activeWalk && !isNight; if (!w.mesh.visible) return;
     w.u += w.dir * w.speed * dtSim; if (w.u >= 1) { w.u = 1; w.dir = -1; } if (w.u <= 0) { w.u = 0; w.dir = 1; }
     const [wx, wz, ang, wy] = sampleRoute(w.route, w.u);
     w.mesh.position.set(wx + w.offX, wy + 0.08 + Math.abs(Math.sin(animMs * 0.008 + i)) * 0.06, wz + w.offZ);
@@ -5514,7 +5501,7 @@ function animate(now) {
       }
       setNearbyNpc(bestNpc);
     }
-  } else if (tourOn && !fpvOn) {
+  } else if (tourOn) {
     // 电影感连续两段无跳帧巡游：先经二次贝塞尔抬高弧线顺滑转场（绝不穿楼撞山），再按独立 0→1 进度平稳赏景！
     tourElapsed += dt;
     const s = TOUR_STOPS[tourIdx];
@@ -5538,11 +5525,6 @@ function animate(now) {
     }
     camera.lookAt(controls.target);
     if (tourElapsed >= s.dur) goTourStop(tourIdx + 1, true);
-  } else if (fpvOn) {
-    const hero = walkers[0], wp = new THREE.Vector3(); hero.mesh.getWorldPosition(wp);
-    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(hero.mesh.getWorldQuaternion(new THREE.Quaternion()));
-    camera.position.lerp(wp.clone().add(new THREE.Vector3(0, 3.2, 0)).sub(fwd.clone().multiplyScalar(8.5)), 0.08);
-    controls.target.lerp(wp.clone().add(new THREE.Vector3(0, 1.5, 0)).add(fwd.clone().multiplyScalar(8)), 0.1);
   } else {
     // 全局全景模式虚拟小摇杆 + 电脑方向键/WASD：上推前进、下拉后退，推左校园左移、推右校园右移（按用户直觉校准！）
     const fKey = (walkKeys.KeyW || walkKeys.ArrowUp ? 1 : 0) - (walkKeys.KeyS || walkKeys.ArrowDown ? 1 : 0);
