@@ -28,13 +28,14 @@ const saveFavs = () => localStorage.setItem('pengxi-favs-v2', JSON.stringify([..
 let lastView = 'campus';
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
-  document.querySelectorAll('#mainNav button').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+  document.querySelectorAll('#mainNav button[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   $('#favNavBtn').classList.toggle('active', name === 'gallery' && $('#galleryTitle').textContent === '我的收藏');
   if (name !== 'gallery') lastView = name;
   if (name === 'campus') requestAnimationFrame(resize);
+  if (name === 'history' && window.__pengxiSyncCompare) requestAnimationFrame(window.__pengxiSyncCompare);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-document.querySelectorAll('#mainNav button').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+document.querySelectorAll('#mainNav button[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
 $('#favNavBtn').addEventListener('click', () => openGallery('我的收藏', PHOTOS.filter((p) => favs.has(p.p)), '收藏保存在当前设备浏览器中'));
 $('#galleryBack').addEventListener('click', () => showView(lastView));
 
@@ -186,7 +187,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=12').then((r) => r.json()).then((data) => {
+fetch('data.json?v=13').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -2612,7 +2613,7 @@ requestAnimationFrame(animate);
   }
 }
 
-/* ---------- 穿越三十年 · 今昔对照滑块 ---------- */
+/* ---------- 穿越三十年 · 今昔对照滑块（纯宽度裁切 + 固定全宽内图，100% 兼容 iOS Safari / 微信） ---------- */
 {
   const PAIRS = [
     {
@@ -2629,22 +2630,53 @@ requestAnimationFrame(animate);
     },
   ];
   const stage = $('#compareStage'), range = $('#compareRange');
+  const wrapB = $('#compareBeforeWrap'), divider = $('#compareDivider');
   const imgB = $('#compareBefore'), imgA = $('#compareAfter');
   const lblL = $('#compareLabelLeft'), lblR = $('#compareLabelRight');
-  if (stage && range) {
-    const applySplit = (val) => { stage.style.setProperty('--split', `${val}%`); };
+  if (stage && range && wrapB && divider && imgB) {
+    let splitPct = 50;
+    const syncWidth = () => {
+      const w = stage.clientWidth;
+      if (w > 20) imgB.style.width = `${w}px`;
+    };
+    const applySplit = (val) => {
+      splitPct = Math.max(4, Math.min(96, Number(val) || 50));
+      syncWidth();
+      wrapB.style.width = `${splitPct}%`;
+      divider.style.left = `${splitPct}%`;
+      range.value = String(Math.round(splitPct));
+    };
+    window.__pengxiSyncCompare = () => applySplit(splitPct);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => syncWidth()).observe(stage);
+    }
+    window.addEventListener('resize', syncWidth);
     range.addEventListener('input', () => applySplit(range.value));
+    range.addEventListener('change', () => applySplit(range.value));
+    // 同步支持手机手指和鼠标直接在画面任意位置按住拖动
+    const updateFromClientX = (clientX) => {
+      const rect = stage.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((clientX - rect.left) / rect.width) * 100;
+      applySplit(pct);
+    };
+    let dragging = false;
+    stage.addEventListener('pointerdown', (e) => { dragging = true; updateFromClientX(e.clientX); });
+    window.addEventListener('pointermove', (e) => { if (dragging) updateFromClientX(e.clientX); });
+    window.addEventListener('pointerup', () => { dragging = false; });
+
     document.querySelectorAll('#compareTabs button').forEach((btn) => {
       btn.addEventListener('click', () => {
         const pair = PAIRS[Number(btn.dataset.pair) || 0];
         document.querySelectorAll('#compareTabs button').forEach((b) => b.classList.toggle('active', b === btn));
-        if (imgB) imgB.src = pair.before;
+        imgB.src = pair.before;
         if (imgA) imgA.src = pair.after;
         if (lblL) lblL.textContent = pair.left;
         if (lblR) lblR.textContent = pair.right;
-        range.value = 50; applySplit(50);
+        applySplit(50);
       });
     });
+    applySplit(50);
   }
 }
 
@@ -2657,6 +2689,7 @@ requestAnimationFrame(animate);
   const dlBtn = $('#cardDownloadBtn');
   const closeBtn = $('#cardCloseBtn');
   const openBtn = $('#postcardNavBtn');
+  const bannerBtn = $('#postcardBannerBtn');
   const snapBtn = $('#snap3dBtn');
 
   let activeScene = 'photos/landmarks/px_front_pano_hd.webp';
@@ -2894,6 +2927,7 @@ requestAnimationFrame(animate);
   }
 
   if (openBtn) openBtn.addEventListener('click', () => openCardModal(false));
+  if (bannerBtn) bannerBtn.addEventListener('click', () => openCardModal(false));
   if (snapBtn) snapBtn.addEventListener('click', () => openCardModal(true));
   if (closeBtn) closeBtn.addEventListener('click', closeCardModal);
   if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeCardModal(); });

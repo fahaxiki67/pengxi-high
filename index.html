@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=12" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff?v=12" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=13" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=13" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=13">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -35,7 +35,6 @@
           <button type="submit" class="btn-soft">搜索</button>
         </form>
         <button id="favNavBtn" class="btn-soft" title="查看我的收藏">♡ 收藏</button>
-        <button id="postcardNavBtn" class="btn-soft btn-postcard" title="生成 3:4 专属蓬中校友纪念明信片">🪪 纪念明信片</button>
         <span class="btn-soft btn-badge" title="收录 219 幅校园实拍、历史老照与平面图">219 幅实拍</span>
         <button id="themeBtn" class="btn-soft" title="切换暖纸 / 暗房">暗房</button>
       </div>
@@ -45,6 +44,7 @@
       <button data-view="timeline">时光影集</button>
       <button data-view="places">逛地方</button>
       <button data-view="history">百年校史</button>
+      <button id="postcardNavBtn" type="button" class="tab-postcard" title="填届别写寄语，一键生成 3:4 蓬中纪念明信片">🪪 领明信片</button>
     </nav>
   </div>
 </header>
@@ -140,6 +140,15 @@
         <div id="historyTrack" class="history-track"></div>
       </div>
     </div>
+
+    <!-- 显眼暖纸明信片邀请卡：一眼看懂用途，一键生成 3:4 校友纪念明信片 -->
+    <div class="postcard-banner">
+      <div class="postcard-banner-text">
+        <strong>🪪 领一张专属「蓬溪中学纪念明信片」</strong>
+        <span>填上你的届别与寄语，可选老校门或实时拍下当前 3D 校园，一键生成 3:4 精装明信片发朋友圈 / 小红书</span>
+      </div>
+      <button id="postcardBannerBtn" type="button" class="postcard-banner-btn">立即领取 →</button>
+    </div>
   </section>
 
   <!-- 时光影集 -->
@@ -187,12 +196,12 @@
           <button type="button" data-pair="1">1995 文昌宫旧照 ↔ 如今全景</button>
         </div>
       </div>
-      <div class="compare-stage" id="compareStage" style="--split:50%;">
+      <div class="compare-stage" id="compareStage">
         <img id="compareAfter" class="compare-img" src="photos/landmarks/px_huaixi_gate.webp" alt="如今实拍">
-        <div class="compare-before-wrap">
-          <img id="compareBefore" class="compare-img" src="photos/landmarks/wx_history_1990_189.webp" alt="老校区旧照">
+        <div id="compareBeforeWrap" class="compare-before-wrap" style="width:50%;">
+          <img id="compareBefore" class="compare-img compare-img-before" src="photos/landmarks/wx_history_1990_189.webp" alt="老校区旧照">
         </div>
-        <div class="compare-divider" aria-hidden="true"><span class="compare-knob">‹ ›</span></div>
+        <div id="compareDivider" class="compare-divider" style="left:50%;" aria-hidden="true"><span class="compare-knob">‹ ›</span></div>
         <span id="compareLabelLeft" class="compare-tag left">1990 · 西街老校区红砖拱门</span>
         <span id="compareLabelRight" class="compare-tag right">如今 · 怀昔园仿老校门楼</span>
         <input id="compareRange" class="compare-range" type="range" min="4" max="96" value="50" aria-label="左右拖动对比老校区与新校园">
@@ -357,6 +366,6 @@
   <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 ningjingDetyz 第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>

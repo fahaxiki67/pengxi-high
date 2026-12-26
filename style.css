@@ -1,13 +1,13 @@
 @font-face {
   font-family: "PengxiSerif";
-  src: url("./fonts/pengxi-serif-sb.woff?v=12") format("woff");
+  src: url("./fonts/pengxi-serif-sb.woff?v=13") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "PengxiWenKai";
-  src: url("./fonts/pengxi-wenkai.woff?v=12") format("woff");
+  src: url("./fonts/pengxi-wenkai.woff?v=13") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -110,8 +110,31 @@ button:hover { border-color: var(--accent); }
   display: inline-flex; margin-top: 14px; background: var(--surface);
   border: 1px solid var(--border); border-radius: 999px; padding: 4px; gap: 4px;
 }
-.main-tabs button { border: none; background: transparent; padding: 8px 34px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.main-tabs button { border: none; background: transparent; padding: 8px 28px; font-size: 14px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .main-tabs button.active { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.main-tabs button.tab-postcard {
+  background: var(--warm); color: #FFFDF8; font-weight: 600; padding: 8px 20px;
+  box-shadow: 0 3px 10px rgba(196, 77, 54, 0.25);
+}
+.main-tabs button.tab-postcard:hover { filter: brightness(1.07); }
+
+.postcard-banner {
+  margin-top: 12px; padding: 13px 16px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(196, 77, 54, 0.08), rgba(36, 79, 69, 0.07));
+  border: 1px solid rgba(196, 77, 54, 0.26);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px;
+}
+.postcard-banner-text { display: flex; flex-direction: column; gap: 3px; }
+.postcard-banner-text strong {
+  font-family: var(--font-serif); font-size: 15.5px; font-weight: 600; color: var(--text); letter-spacing: 0.02em;
+}
+.postcard-banner-text span { font-family: var(--font-kai); font-size: 13px; color: var(--muted); }
+.postcard-banner-btn {
+  padding: 8px 18px; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+  background: var(--warm); color: #FFFDF8; border-color: var(--warm);
+  box-shadow: 0 4px 12px rgba(196, 77, 54, 0.24);
+}
+.postcard-banner-btn:hover { filter: brightness(1.06); border-color: var(--warm); }
 
 .page-main { max-width: 1200px; margin: 0 auto; padding: 16px 20px 34px; }
 .view { display: none; }
@@ -484,31 +507,31 @@ body[data-theme="dark"] .weather-btn.blossom { background: rgba(215, 142, 161, 0
   border-radius: 16px; overflow: hidden; border: 1px solid var(--border);
   box-shadow: var(--shadow); background: var(--surface-2); user-select: none; touch-action: pan-y;
 }
-.compare-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.compare-img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .compare-before-wrap {
-  position: absolute; inset: 0;
-  clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0);
-  pointer-events: none;
+  position: absolute; top: 0; left: 0; bottom: 0; width: 50%;
+  overflow: hidden; pointer-events: none; z-index: 2;
 }
+.compare-img-before { width: 100%; max-width: none; height: 100%; object-fit: cover; }
 .compare-divider {
-  position: absolute; top: 0; bottom: 0; left: var(--split, 50%); width: 2px;
-  background: rgba(255, 253, 248, 0.94); box-shadow: 0 0 10px rgba(0,0,0,0.38);
+  position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; z-index: 3;
+  background: rgba(255, 253, 248, 0.96); box-shadow: 0 0 10px rgba(0,0,0,0.42);
   transform: translateX(-50%); pointer-events: none;
 }
 .compare-knob {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: 38px; height: 38px; border-radius: 50%;
-  background: rgba(255, 253, 248, 0.95); color: #244F45;
-  border: 2px solid rgba(36, 79, 69, 0.25); box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+  width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(255, 253, 248, 0.96); color: #244F45;
+  border: 2px solid rgba(36, 79, 69, 0.28); box-shadow: 0 4px 14px rgba(0,0,0,0.3);
   display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px;
 }
 .compare-tag {
-  position: absolute; bottom: 12px; padding: 4px 11px; border-radius: 999px;
-  background: rgba(24, 22, 20, 0.68); color: #FFFDF8; backdrop-filter: blur(4px);
+  position: absolute; bottom: 12px; z-index: 3; padding: 4px 11px; border-radius: 999px;
+  color: #FFFDF8; backdrop-filter: blur(4px);
   font-size: 12px; font-family: var(--font-kai); letter-spacing: 0.02em; pointer-events: none;
 }
-.compare-tag.left { left: 12px; }
-.compare-tag.right { right: 12px; }
+.compare-tag.left { left: 12px; background: rgba(124, 58, 36, 0.84); }
+.compare-tag.right { right: 12px; background: rgba(36, 79, 69, 0.86); }
 .compare-range {
   position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
   opacity: 0; cursor: ew-resize; z-index: 4;
@@ -575,8 +598,9 @@ body[data-theme="dark"] .weather-btn.blossom { background: rgba(215, 142, 161, 0
   .brand-tagline { font-size: 12.5px; margin-top: 2px; }
   .search-box input { width: 145px; padding: 5px 10px; font-size: 12px; }
   .btn-soft { padding: 5px 10px; font-size: 12px; }
-  .main-tabs { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 10px; }
-  .main-tabs button { padding: 7px 4px; font-size: 12.5px; }
+  .main-tabs { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 10px; gap: 3px; }
+  .main-tabs button { padding: 7px 2px; font-size: 11.5px; }
+  .main-tabs button.tab-postcard { padding: 7px 2px; font-size: 11.5px; }
   .page-main { padding: 10px 10px 22px; }
   .campus-head { margin-bottom: 6px; }
   .campus-head h2 { font-size: 19px; }
