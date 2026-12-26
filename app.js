@@ -11,15 +11,15 @@ let PHOTOS = [];
 let timelineAsc = false;
 
 const LANDMARKS = [
-  { key: 'gate',     name: '校门 · 校前广场',     desc: '学苑路 289 号正门、德才广场与月假回家专车' },
-  { key: 'admin',    name: '勤政楼 · 天象馆',     desc: '行政办公楼、校史陈列馆主馆与天象馆' },
-  { key: 'teaching', name: '文昌大楼 A–E 栋',     desc: '五栋连廊教学楼与门前宽阔石梯步' },
-  { key: 'lab',      name: '明谦 · 文杰 · 逸夫楼', desc: '实验楼、信息楼、波浪天桥与艺术教学中心' },
-  { key: 'garden',   name: '怀昔园 · 文化园区',   desc: '仿老校红砖门、状元桥、孔子像与八大园区' },
-  { key: 'life',     name: '食堂 · 公寓 · 综合楼', desc: '沁馨苑食堂、文凤/文凰/栖梧居与新综合楼' },
-  { key: 'sports',   name: '田径场 · 体育馆',     desc: '400 米跑道、蓝黄看台、体育馆与球场' },
-  { key: 'history',  name: '千年文脉 · 百年校史', desc: '1995 文昌宫老照、古城古图与百年校庆' },
-  { key: 'aerial',   name: '官方平面总图',       desc: '校园平面布局图与百年校庆导览总图' },
+  { key: 'gate',     name: '校门 · 校前广场',       desc: '学苑路 289 号正门、德才广场、晚霞俯瞰与月假专车' },
+  { key: 'admin',    name: '勤政楼 · 报告厅 · 天象馆', desc: '五层红砖弧楼、学术报告厅、校史馆与球顶天象馆' },
+  { key: 'teaching', name: '文昌大楼 A–E 栋',       desc: '五栋连廊教学楼、石梯花海、黑板课堂与教学走廊' },
+  { key: 'lab',      name: '明谦 · 文杰 · 逸夫楼',   desc: '实验楼、信息楼、逸夫楼艺术中心与书香实验室' },
+  { key: 'garden',   name: '怀昔园 · 四季校园',     desc: '仿老校红砖门、状元桥、孔子像与满园月季四季景致' },
+  { key: 'life',     name: '食堂 · 公寓 · 新综合楼', desc: '沁馨苑食堂、文凤/文凰/栖梧居与 2025 新综合楼' },
+  { key: 'sports',   name: '田径场 · 体育馆 · 运动军训', desc: '400 米跑道、波浪体育馆内外景、夜景与历届运动军训' },
+  { key: 'youth',    name: '青春盛会 · 誓师晚会',   desc: '成人礼、百日誓师、高考出征、元旦五四晚会与科技节' },
+  { key: 'history',  name: '百年校史 · 老校与总图', desc: '西街老校门与文昌宫旧照、校史馆、百年校庆与平面总图' },
 ];
 
 const favs = new Set(JSON.parse(localStorage.getItem('pengxi-favs-v2') || '[]'));
@@ -134,7 +134,7 @@ function buildTimeline() {
       const thumbs = arr.slice(0, 3);
       const card = document.createElement('button'); card.className = 'bento-card';
       card.innerHTML = `<div class="bento-collage cols-${thumbs.length}">${thumbs.map((p) => `<img loading="lazy" src="${esc(p.p)}" alt="">`).join('')}</div>
-        <div class="bento-info"><div class="bt">${esc(cat)} · ${esc(arr[0].t)}</div><div class="bm">${y} 年 · 共 ${arr.length} 幅</div></div>`;
+        <div class="bento-info"><div class="bt">${esc(cat)}</div><div class="bs">${esc(arr[0].t)}</div><div class="bm">${y} 年 · 共 ${arr.length} 幅</div></div>`;
       card.addEventListener('click', () => openGallery(`${y} 年 · ${cat}`, arr, `${y} 年实拍，共 ${arr.length} 幅`));
       grid.appendChild(card);
     }
@@ -156,9 +156,13 @@ function buildPlaces() {
 }
 $('#searchForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  const q = $('#searchInput').value.trim(); if (!q) return;
-  const list = PHOTOS.filter((p) => p.t.includes(q) || (p.c && p.c.includes(q)));
-  openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 幅相关照片`);
+  const raw = $('#searchInput').value.trim(); if (!raw) return;
+  const terms = raw.toLowerCase().split(/\s+/).filter(Boolean);
+  const list = PHOTOS.filter((p) => {
+    const hay = `${p.t} ${p.c || ''} ${p.d || ''} ${p.y || ''}`.toLowerCase();
+    return terms.every((w) => hay.includes(w));
+  });
+  openGallery(`搜索「${raw}」`, list, `共找到 ${list.length} 幅相关照片`);
 });
 
 function buildHistoryGallery() {
@@ -182,7 +186,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=9').then((r) => r.json()).then((data) => {
+fetch('data.json?v=10').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -683,7 +687,8 @@ const F = {
   garden: () => PHOTOS.filter((p) => p.l === 'garden'),
   life: () => PHOTOS.filter((p) => p.l === 'life'),
   sports: () => PHOTOS.filter((p) => p.l === 'sports'),
-  aerial: () => PHOTOS.filter((p) => p.l === 'aerial'),
+  youth: () => PHOTOS.filter((p) => p.l === 'youth'),
+  history: () => PHOTOS.filter((p) => p.l === 'history'),
 };
 
 /* ============================================================================
@@ -2176,7 +2181,7 @@ const SCHOOL_HISTORY = [
   ['2012–2014年', '2012 年确立「团结求是、追求卓越」；2013 年体育馆建成；2014 年逸夫楼竣工', false],
   ['2019–2020年', '勤政楼屋顶标语更新为「建中华名校 育民族英才」；2020 年获评四川省一级示范高中', false],
   ['2023–2024年', '2023 年新综合楼开工；2024 年完成运动场大修，12 月举行 1924–2024 百年校庆', true],
-  ['2025–2026年', '2025 年月假「回家专车」进校、新综合楼投用、南校门修建与侧门拓宽；2026 年承办省「贡嘎杯」田径赛', true],
+  ['2025–2026年', '2025 年新综合楼投用、月假「回家专车」开进校园；2026 年承办四川省「贡嘎杯」田径赛', true],
 ];
 {
   const chunk = `<div class="history-chunk">${SCHOOL_HISTORY.map(([y, t]) => `<p class="history-row"><span class="history-yr">${esc(y)}</span>${esc(t)}</p>`).join('')}</div>`;

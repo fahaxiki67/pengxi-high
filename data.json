@@ -2,19 +2,9 @@
   "photos": [
     [
       "photos/landmarks/px_front_pano_hd.webp",
-      "校方实拍全景",
-      "蓬溪中学正门蓝调全景 · 三道风帆门房、文昌大楼钢拱、勤政楼弧墙、波浪体育馆与凤凰山",
+      "校方全景",
+      "学苑路正门蓝调全景 · 门房、文昌大楼与体育馆",
       2016,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/px_gate_stone.webp",
-      "公开资料",
-      "学苑路 289 号 · 砖红斜坡校名石碑「四川省蓬溪中学」与红叶树",
-      2020,
       "校门 · 校前广场",
       "gate",
       "px_gate",
@@ -23,818 +13,8 @@
     [
       "photos/landmarks/px_gate_pano.webp",
       "公开资料",
-      "学苑路全景俯瞰 · 弧形百叶门房、校前广场、文昌大楼、勤政楼与天象馆",
+      "学苑路俯瞰 · 正门、德才广场、勤政楼与天象馆",
       2018,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/px_gate_crowd.webp",
-      "2020-07",
-      "289 号校门近景 · 弧形百叶门房、蓝牌与放学人潮",
-      2020,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/px_plaza_pots.webp",
-      "2022-08",
-      "校前广场 · 石质莲花钵、圆石球与棋盘格石砖（公众号大美蓬中）",
-      2022,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/px_home_bus_a.webp",
-      "2025-11",
-      "月假「回家专车」开进德才广场 · 富临运业客车接送乡村学子",
-      2025,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/px_gate_wall_roses.webp",
-      "2024-04",
-      "春花月季掩映下的红砂岩「四川省蓬溪中学」校名斜坡景墙（生态蓬中）",
-      2024,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/px_adult_ceremony.webp",
-      "2022-08",
-      "十八而志 · 蓬中学子昂首走过「成人门」（陈亮摄影）",
-      2022,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/px_qinzheng_2022.webp",
-      "2022-08",
-      "勤政楼全景 · 红砖弧形五层立面、金字大门框与圆形绿篱灯塔（公众号）",
-      2022,
-      "勤政楼 · 天象馆",
-      "admin",
-      "px_admin",
-      0
-    ],
-    [
-      "photos/landmarks/px_qinzheng_motto.webp",
-      "2016-04",
-      "勤政楼东翼弧面 · 「仁爱·自主·创新」金字与紫红校徽（官网）",
-      2016,
-      "勤政楼 · 天象馆",
-      "admin",
-      "px_admin",
-      0
-    ],
-    [
-      "photos/landmarks/px_qinzheng_roof.webp",
-      "2019",
-      "勤政楼正面远景 · 屋顶旧标语「建中华名校 育创新人才」（2019年后更新为「育民族英才」）",
-      2019,
-      "勤政楼 · 天象馆",
-      "admin",
-      "px_admin",
-      0
-    ],
-    [
-      "photos/landmarks/px_planetarium.webp",
-      "2016-04",
-      "从运动场北望勤政楼、银白球顶天象馆与凤凰山林荫（官网）",
-      2016,
-      "勤政楼 · 天象馆",
-      "admin",
-      "px_admin",
-      0
-    ],
-    [
-      "photos/landmarks/px_wenchang_front.webp",
-      "2019",
-      "文昌大楼正面 · 跨塔拱形网架、B/D栋竖塔、红字「四川省示范高中」与宽大梯步",
-      2019,
-      "文昌大楼 A–E 栋",
-      "teaching",
-      "px_wenchang",
-      0
-    ],
-    [
-      "photos/landmarks/px_wenchang_sail.webp",
-      "2022-08",
-      "文昌大楼 E 栋 · 扬帆玻璃塔楼、「团结求是 追求卓越」与斜向连廊（公众号）",
-      2022,
-      "文昌大楼 A–E 栋",
-      "teaching",
-      "px_wenchang",
-      0
-    ],
-    [
-      "photos/landmarks/px_wenchang_b.webp",
-      "2016-04",
-      "文昌大楼 B 栋山墙 · 金字楼号与「蓬中教风：治学严谨 为人师表」（官网）",
-      2016,
-      "文昌大楼 A–E 栋",
-      "teaching",
-      "px_wenchang",
-      0
-    ],
-    [
-      "photos/landmarks/px_wenchang_loop.webp",
-      "2016-04",
-      "教学楼群西南圆形环岛、红砖白框楼体与远景沁馨苑（官网）",
-      2016,
-      "文昌大楼 A–E 栋",
-      "teaching",
-      "px_wenchang",
-      0
-    ],
-    [
-      "photos/landmarks/px_wenchang_court.webp",
-      "2016-04",
-      "教学区庭院与双波浪跨路连廊 · 五层红砖灰墙立面（官网）",
-      2016,
-      "文昌大楼 A–E 栋",
-      "teaching",
-      "px_wenchang",
-      0
-    ],
-    [
-      "photos/landmarks/px_demo_glass_wall.webp",
-      "2024-04",
-      "点支透明玻璃幕墙金字「国家级示范高中 · 四川省一级示范高中」（生态蓬中）",
-      2024,
-      "文昌大楼 A–E 栋",
-      "teaching",
-      "px_wenchang",
-      0
-    ],
-    [
-      "photos/landmarks/px_mingqian_wenjie.webp",
-      "官网公开图",
-      "明谦楼（左·实验楼）与文杰楼（右·信息楼）· 明黄弧面楼梯塔与粉橙墙裙",
-      2016,
-      "明谦 · 文杰 · 逸夫楼",
-      "lab",
-      "px_lab",
-      0
-    ],
-    [
-      "photos/landmarks/px_yifu.webp",
-      "2019-12",
-      "逸夫楼（艺术教学中心）· 赭红主塔、白侧翼与黑框玻璃门厅",
-      2019,
-      "明谦 · 文杰 · 逸夫楼",
-      "lab",
-      "px_lab",
-      0
-    ],
-    [
-      "photos/landmarks/px_library_in.webp",
-      "2020-07",
-      "校园图书室一角（室内实拍；独立楼栋/楼层待现场核定）",
-      2020,
-      "明谦 · 文杰 · 逸夫楼",
-      "lab",
-      "px_lab",
-      0
-    ],
-    [
-      "photos/landmarks/px_huaixi_gate.webp",
-      "2022-08",
-      "怀昔园「临门怀昔」· 仿老校二道红砖校门「求是·团结」与后方逸夫楼",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_huaixi_pano.webp",
-      "2022-08",
-      "怀昔园全景 · 状元石拱桥、荷塘晓月、青砖微缩老楼与文昌宫门墙",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_huaixi_mini.webp",
-      "2022-08",
-      "怀昔园「书案留印」青砖微缩老楼、红木栏杆与池畔「凤凰磐涅」红色双翼雕塑",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_guixiang_pond.webp",
-      "2022-08",
-      "跪象池与环溪听涛八角亭 · 假山、石桥与锦鲤池",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_confucius_statue.webp",
-      "2024-04",
-      "孔子立像与《论语》铭文基座 · 「知者不惑 仁者不忧 勇者不惧」（生态蓬中）",
-      2024,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_confucius_roses.webp",
-      "2024-04",
-      "孔子像与盛开树状月季花园 · 玻璃幕墙教学楼掩映绿荫间（生态蓬中）",
-      2024,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_future_sculpture.webp",
-      "2022-08",
-      "「未来在自己手中」握舵学子青铜雕塑与满树白花（陈亮摄影）",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_sages_relief_wall.webp",
-      "2022-08",
-      "红砂岩历代先贤名人高浮雕长墙（陈亮摄影）",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_huaixi_water_bridge.webp",
-      "2024-04",
-      "怀昔园荷塘全景 · 亮红双翼「凤凰磐涅」雕塑、单孔石拱状元桥与翘檐亭（生态蓬中）",
-      2024,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_pavilion_banana.webp",
-      "2022-08",
-      "「环溪听涛」芭蕉丛中的红木重檐八角攒尖亭（陈亮摄影）",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_stone_zhishi.webp",
-      "2022-08",
-      "校园花海弯道与「求知·博学笃行」景石（跪象路景观带 · 陈亮摄影）",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_stone_juancai.webp",
-      "2022-08",
-      "「隽才园」天然景石与林荫教学庭院（陈亮摄影）",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_stone_kechuang.webp",
-      "2022-08",
-      "「科创园」横卧景石与五层教学楼立面（陈亮摄影）",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_stone_zhiyong.webp",
-      "2022-08",
-      "「致用园」刻字景石与双黄线绿荫校道（陈亮摄影）",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_stone_huoshu.webp",
-      "2022-08",
-      "「活书园」景石与静谧林荫小径（陈亮摄影）",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_spring_hike.webp",
-      "2022-08",
-      "春风远足 · 蓬中学子穿越油菜花田的青春队列（陈亮摄影）",
-      2022,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/px_canteen_front.webp",
-      "2016-04",
-      "沁馨苑学生食堂正面 · 青绿玻璃幕墙、白色弧形挑檐、橙红门框与红砖大台阶（非学术报告厅）",
-      2016,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
-      0
-    ],
-    [
-      "photos/landmarks/px_canteen_side.webp",
-      "2022-08",
-      "沁馨苑食堂侧立面 · 依山三层敞廊楼梯、棕榈树与「博学笃志 切问近思」景石",
-      2022,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
-      0
-    ],
-    [
-      "photos/landmarks/px_canteen_in.webp",
-      "官网公开图",
-      "沁馨苑学生食堂内景 · 明亮整洁的就餐大厅",
-      2018,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
-      0
-    ],
-    [
-      "photos/landmarks/px_dorm_girls.webp",
-      "2022-08",
-      "女生公寓 B 栋 1 单元 · 六层粉橙外墙、凸出灰白阳台与棕榈绿道（公众号）",
-      2022,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
-      0
-    ],
-    [
-      "photos/landmarks/px_dorm_girls_b3.webp",
-      "2020-07",
-      "女生公寓 B 栋 3 单元入口实拍 · 粉红马赛克门脸蓝字门牌与红砖台阶",
-      2020,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
-      0
-    ],
-    [
-      "photos/landmarks/px_dorm_boys.webp",
-      "2020-07",
-      "男生公寓 C 栋 3 单元入口实拍",
-      2020,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
-      0
-    ],
-    [
-      "photos/landmarks/px_zonghelou.webp",
-      "2025-11",
-      "2025 建成投用新建综合楼（原怡园地块，五层橙红米白）与相邻「文凤居」学生公寓（公众号）",
-      2025,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
-      0
-    ],
-    [
-      "photos/landmarks/px_dexin_wenfengju.webp",
-      "2022-08",
-      "「德馨园」景石、青砖廊墙与「文凤居」男生公寓楼名实拍（陈亮摄影）",
-      2022,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
-      0
-    ],
-    [
-      "photos/landmarks/px_track_2026.webp",
-      "2026-10",
-      "2026 贡嘎杯赛场实拍 · 400米塑胶跑道、蓝黄分段看台、主席台与银灰波浪体育馆",
-      2026,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/px_track_2020.webp",
-      "2020-07",
-      "400米标准田径场晨跑与课间队列",
-      2020,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/px_gym_front.webp",
-      "2020-07",
-      "蓬溪县体育馆（本校运营多功能体育馆）· 银灰波浪流线铝板与双侧宽石阶",
-      2020,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/px_gym_wave.webp",
-      "官网公开图",
-      "体育馆多层波浪立面与校园艺术节启幕现场",
-      2018,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/px_youth_football.webp",
-      "2024-04",
-      "蓬中学子课间足球训练 · 白红黑校服绿茵挥汗（生态蓬中）",
-      2024,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/px_youth_pingpong.webp",
-      "2024-04",
-      "室外蓝色乒乓球台 · 蓬中学子课余挥拍时光（生态蓬中）",
-      2024,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/px_gym_indoor.webp",
-      "2025-07",
-      "蓬溪中学多功能体育馆室内木地板赛场、二层回廊与大屏实拍",
-      2025,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/px_bball_court.webp",
-      "2020-07",
-      "校园室外红绿标准篮球场与绿色篮球架实拍",
-      2020,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/px_hist_wenchang_1995.webp",
-      "1995-冬",
-      "西街20号老校区「文昌宫」四合院历史俯瞰旧照（王守华摄于1995年冬，同年最后一座大殿拆除）",
-      1995,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/px_hist_old_map.webp",
-      "历史古图",
-      "蓬溪古城山水古地图 · 红框标示书案山与文昌宫老校址文脉",
-      1924,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/px_hist_hall_plan.webp",
-      "官网公开图",
-      "勤政楼一层校史陈列馆主馆（250㎡）扇形展厅规划效果图",
-      2016,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/px_hist_centennial_2024.webp",
-      "2024-12",
-      "四川省蓬溪中学校 1924–2024 办学一百周年官方纪念标识",
-      2024,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/px_map_color_official.webp",
-      "2014",
-      "《四川省蓬溪中学平面布局图》（官网/校方平面总图，详标文昌四园、凤凰山等高线、超市、南门、怡园与教工宿舍）",
-      2014,
-      "官方校园平面总图",
-      "aerial",
-      "px_aerial",
-      0
-    ],
-    [
-      "photos/landmarks/px_map_2024.webp",
-      "2024-12",
-      "2024 百年校庆官方《蓬溪中学平面示意图》（全校楼栋与道路命名总图）",
-      2024,
-      "官方校园平面总图",
-      "aerial",
-      "px_aerial",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_1990_189.webp",
-      "蓬溪中学官微",
-      "西街老校区历史旧照 · 蓬溪县立初级中学红砖拱门原貌（校庆特辑收录）",
-      1990,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_1995_190.webp",
-      "蓬溪中学官微",
-      "西街老校区历史旧照 · 墙绘「团结求是」老教学楼与校园操场",
-      1995,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_1995_191.webp",
-      "蓬溪中学官微",
-      "西街老校区历史旧照 · 四层老教学楼全貌",
-      1995,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_1995_192.webp",
-      "蓬溪中学官微",
-      "西街老校区历史旧照 · 古树掩映下的青瓦老校舍",
-      1995,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_1995_193.webp",
-      "蓬溪中学官微",
-      "西街老校区历史旧照 · 绿树庭院与砖木平房",
-      1995,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_1995_194.webp",
-      "蓬溪中学官微",
-      "西街老校区历史旧照 · 文昌宫老建筑群飞檐瓦顶",
-      1995,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_1995_195.webp",
-      "蓬溪中学官微",
-      "西街老校区历史旧照 · 古木苍翠间的清代旧院落",
-      1995,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_1995_197.webp",
-      "蓬溪中学官微",
-      "西街老校区历史旧照 · 传统青瓦木廊旧校舍",
-      1995,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2024_141.webp",
-      "蓬溪中学官微",
-      "2024 百年校庆 · 校庆迎宾志愿者手持留念牌迎接校友",
-      2024,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2024_145.webp",
-      "蓬溪中学官微",
-      "2024 百年校庆 · 归来校友在百年华诞红色签名墙留名",
-      2024,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2024_149.webp",
-      "蓬溪中学官微",
-      "2024 百年校庆 · 办学成果展示主会场盛大开场鼓舞",
-      2024,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2024_150.webp",
-      "蓬溪中学官微",
-      "2024 百年校庆 · 办学成果展示主会场文艺汇演盛况",
-      2024,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2024_151.webp",
-      "蓬溪中学官微",
-      "2024 百年校庆 · 全校师生齐聚广场共庆百年华诞",
-      2024,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2024_152.webp",
-      "蓬溪中学官微",
-      "2024 百年校庆 · 1924–2024 百年盛典放飞满天红气球",
-      2024,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2024_155.webp",
-      "蓬溪中学官微",
-      "2024 校友返校 · 初94级毕业三十周年重返文昌大楼合影",
-      2024,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2024_159.webp",
-      "蓬溪中学官微",
-      "2024 校友返校 · 初94级校友结伴漫步怀昔园红砖门楼",
-      2024,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2024_165.webp",
-      "蓬溪中学官微",
-      "2024 校友返校 · 高74级校友回访母校共叙半生同窗情",
-      2024,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2024_177.webp",
-      "蓬溪中学官微",
-      "2024 校友返校 · 初67级校友入学六十周年重返母校合影",
-      2024,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2026_201.webp",
-      "蓬溪中学官微",
-      "2026 校友返校 · 高66级离校六十载重踏蓬中田径场",
-      2026,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2026_204.webp",
-      "蓬溪中学官微",
-      "2026 校友返校 · 高66级校友在怀昔园红砖门楼前合影",
-      2026,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2026_205.webp",
-      "蓬溪中学官微",
-      "2026 校友返校 · 高66级校友穿行「文昌宫」怀昔门洞",
-      2026,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2026_207.webp",
-      "蓬溪中学官微",
-      "蓬溪中学校史陈列馆内景实拍 · 老校友细看百年史料展墙",
-      2026,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_history_2026_208.webp",
-      "蓬溪中学官微",
-      "蓬溪中学校史陈列馆实景 · 历代校史与校友风采墙",
-      2026,
-      "千年文脉 · 百年校史",
-      "history",
-      "px_history",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2020_234.webp",
-      "蓬溪中学官微",
-      "春日学苑路校门外 · 砖红校名碑与满路繁花",
-      2020,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2021_245.webp",
-      "蓬溪中学官微",
-      "晴空下的蓬溪中学大正门与学苑路宽阔前坪",
-      2021,
       "校门 · 校前广场",
       "gate",
       "px_gate",
@@ -843,7 +23,7 @@
     [
       "photos/landmarks/wx_gate_2022_264.webp",
       "蓬溪中学官微",
-      "金色晚霞映照下的校前广场与文昌大楼剪影全景",
+      "晚霞映照下的校前广场与文昌大楼",
       2022,
       "校门 · 校前广场",
       "gate",
@@ -853,7 +33,7 @@
     [
       "photos/landmarks/wx_gate_2019_413.webp",
       "蓬溪中学官微",
-      "高位俯瞰校前德才广场、勤政楼与文昌大楼全景",
+      "高处俯瞰德才广场、勤政楼与文昌大楼",
       2019,
       "校门 · 校前广场",
       "gate",
@@ -863,7 +43,7 @@
     [
       "photos/landmarks/wx_gate_2018_285.webp",
       "蓬溪中学官微",
-      "高空俯瞰德才广场中心花坛与多功能体育馆盛景",
+      "俯瞰校前广场中心花坛与多功能体育馆",
       2018,
       "校门 · 校前广场",
       "gate",
@@ -871,231 +51,81 @@
       0
     ],
     [
-      "photos/landmarks/wx_gate_2019_066.webp",
+      "photos/landmarks/wx_gate_2021_245.webp",
       "蓬溪中学官微",
-      "2019 高考百日誓师 · 广场与体育馆前千人方阵全景",
-      2019,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2019_068.webp",
-      "蓬溪中学官微",
-      "2019 高考百日誓师 · 红旗猎猎的青春冲刺方阵",
-      2019,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2019_075.webp",
-      "蓬溪中学官微",
-      "2019 高考百日誓师 · 高三学子举拳呐喊庄严宣誓",
-      2019,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2019_079.webp",
-      "蓬溪中学官微",
-      "2019 高考百日誓师 · 同学们在红色誓师墙郑重签名",
-      2019,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2020_080.webp",
-      "蓬溪中学官微",
-      "2020 高2017级成人礼 · 体育馆前红旗方阵整装集结",
-      2020,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2020_081.webp",
-      "蓬溪中学官微",
-      "2020 高2017级成人礼 · 全场齐聚见证十八岁青春",
-      2020,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2020_082.webp",
-      "蓬溪中学官微",
-      "2020 高2017级成人礼 · 鲜红校旗引领学子阔步入场",
-      2020,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2020_088.webp",
-      "蓬溪中学官微",
-      "2020 高2017级成人礼 · 少年威风锣鼓激昂助阵",
-      2020,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2022_094.webp",
-      "蓬溪中学官微",
-      "2022 高2019级高考出征 · 蓝天白云下的壮行仪式全景",
-      2022,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2022_095.webp",
-      "蓬溪中学官微",
-      "2022 高2019级高考出征 · 满场青春自信迎战高考",
-      2022,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2022_097.webp",
-      "蓬溪中学官微",
-      "2022 高2019级高考出征 · 一袭红衣高擎出征战旗",
-      2022,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2022_103.webp",
-      "蓬溪中学官微",
-      "2022 高2019级高考出征 · 面向考场挥拳誓师",
-      2022,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2024_111.webp",
-      "蓬溪中学官微",
-      "2024 高2021级高考出征 · 挥舞战旗昂首奔赴考场",
-      2024,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2024_112.webp",
-      "蓬溪中学官微",
-      "2024 高2021级高考出征 · 高空视角壮行仪式全景",
-      2024,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2024_115.webp",
-      "蓬溪中学官微",
-      "2024 高2021级高考百日誓师 · 校前广场千人齐聚",
-      2024,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2024_117.webp",
-      "蓬溪中学官微",
-      "2024 高2021级高考百日誓师 · 操场蓝色校服方阵全景",
-      2024,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2024_120.webp",
-      "蓬溪中学官微",
-      "2024 高2021级高考百日誓师 · 誓师墙上写下理想志向",
-      2024,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2026_126.webp",
-      "蓬溪中学官微",
-      "2026 高2023级成人礼 · 学子携手迈过红色「成才门」",
-      2026,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2026_127.webp",
-      "蓬溪中学官微",
-      "2026 高2023级成人礼 · 盛装手捧鲜花步入十八岁",
-      2026,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2026_128.webp",
-      "蓬溪中学官微",
-      "2026 高2023级成人礼 · 在红色签名墙写下成年寄语",
-      2026,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_gate_2026_130.webp",
-      "蓬溪中学官微",
-      "2026 高2023级成人礼 · 跑道上鲜花与笑颜定格青春",
-      2026,
-      "校门 · 校前广场",
-      "gate",
-      "px_gate",
-      0
-    ],
-    [
-      "photos/landmarks/wx_admin_2020_237.webp",
-      "蓬溪中学官微",
-      "勤政楼正门门廊与校训标语实拍",
-      2020,
-      "勤政楼 · 天象馆",
-      "admin",
-      "px_admin",
-      0
-    ],
-    [
-      "photos/landmarks/wx_admin_2021_250.webp",
-      "蓬溪中学官微",
-      "蓝天白云映衬下的五层勤政楼全貌",
+      "晴天下的学苑路正门与门前广场",
       2021,
-      "勤政楼 · 天象馆",
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_gate_crowd.webp",
+      "蓬溪中学官微",
+      "学苑路 289 号正门 · 弧形门房与放学人潮",
+      2020,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_gate_stone.webp",
+      "公开资料",
+      "校门外红砂岩校名碑「四川省蓬溪中学」",
+      2020,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_gate_wall_roses.webp",
+      "蓬溪中学官微",
+      "月季掩映下的校名斜坡石墙",
+      2024,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2020_234.webp",
+      "蓬溪中学官微",
+      "春日校门外校名碑与沿路花木",
+      2020,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_plaza_pots.webp",
+      "蓬溪中学官微",
+      "校前广场莲花石钵与棋盘格石砖",
+      2022,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_home_bus_a.webp",
+      "蓬溪中学官微",
+      "月假回家专车开进德才广场接送学生",
+      2025,
+      "校门 · 校前广场",
+      "gate",
+      "px_gate",
+      0
+    ],
+    [
+      "photos/landmarks/px_qinzheng_2022.webp",
+      "蓬溪中学官微",
+      "勤政楼全景 · 五层红砖弧楼与门前灯塔",
+      2022,
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
@@ -1103,29 +133,59 @@
     [
       "photos/landmarks/wx_admin_2021_251.webp",
       "蓬溪中学官微",
-      "勤政楼东端圆弧白塔、校徽与红砖点阵全景",
+      "晴空下的勤政楼东端圆弧塔与校徽",
       2021,
-      "勤政楼 · 天象馆",
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
     ],
     [
-      "photos/landmarks/wx_admin_2021_253.webp",
-      "蓬溪中学官微",
-      "树影繁花簇拥下的勤政楼红白立面",
-      2021,
-      "勤政楼 · 天象馆",
+      "photos/landmarks/px_qinzheng_motto.webp",
+      "蓬溪中学官网",
+      "勤政楼东墙校徽与「仁爱·自主·创新」",
+      2016,
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
     ],
     [
-      "photos/landmarks/wx_admin_2021_254.webp",
+      "photos/landmarks/px_planetarium.webp",
+      "蓬溪中学官网",
+      "远望勤政楼、银白球顶天象馆与凤凰山",
+      2016,
+      "勤政楼 · 报告厅 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/wx_admin_2021_250.webp",
       "蓬溪中学官微",
-      "校前花坛红叶与勤政楼春日景致",
+      "蓝天白云下的五层勤政楼",
       2021,
-      "勤政楼 · 天象馆",
+      "勤政楼 · 报告厅 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/px_qinzheng_roof.webp",
+      "蓬溪中学官网",
+      "勤政楼正面远景与屋顶标语",
+      2019,
+      "勤政楼 · 报告厅 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/wx_admin_2020_237.webp",
+      "蓬溪中学官微",
+      "勤政楼正门柱廊与校训横幅",
+      2020,
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
@@ -1133,9 +193,29 @@
     [
       "photos/landmarks/wx_admin_2024_274.webp",
       "蓬溪中学官微",
-      "勤政楼一层门厅与绿植广场近景",
+      "勤政楼一层门厅与绿植前坪",
       2024,
-      "勤政楼 · 天象馆",
+      "勤政楼 · 报告厅 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/wx_admin_2021_253.webp",
+      "蓬溪中学官微",
+      "树影与花坛映衬下的勤政楼",
+      2021,
+      "勤政楼 · 报告厅 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/wx_admin_2021_254.webp",
+      "蓬溪中学官微",
+      "校前花坛红叶与勤政楼春景",
+      2021,
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
@@ -1143,9 +223,9 @@
     [
       "photos/landmarks/wx_admin_2024_002.webp",
       "蓬溪中学官微",
-      "学术报告厅实景 · 首届名师大讲堂座无虚席",
+      "学术报告厅 · 首届名师大讲堂",
       2024,
-      "勤政楼 · 天象馆",
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
@@ -1153,19 +233,9 @@
     [
       "photos/landmarks/wx_admin_2024_008.webp",
       "蓬溪中学官微",
-      "学术报告厅实景 · 蓬中学子专注聆听专题讲座",
+      "学术报告厅 · 学生聆听专题讲座",
       2024,
-      "勤政楼 · 天象馆",
-      "admin",
-      "px_admin",
-      0
-    ],
-    [
-      "photos/landmarks/wx_admin_2026_061.webp",
-      "蓬溪中学官微",
-      "学术报告厅 · 高2024级美术生联考出征动员大会",
-      2026,
-      "勤政楼 · 天象馆",
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
@@ -1173,9 +243,19 @@
     [
       "photos/landmarks/wx_admin_2026_062.webp",
       "蓬溪中学官微",
-      "学术报告厅 · 明亮宽敞的阶梯会场实拍",
+      "学术报告厅宽敞阶梯会场",
       2026,
-      "勤政楼 · 天象馆",
+      "勤政楼 · 报告厅 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/wx_admin_2026_061.webp",
+      "蓬溪中学官微",
+      "学术报告厅 · 高2024级美术联考动员会",
+      2026,
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
@@ -1183,9 +263,9 @@
     [
       "photos/landmarks/wx_admin_2026_457.webp",
       "蓬溪中学官微",
-      "学术报告厅 · 高2026级红歌合唱比赛飒爽登台",
+      "学术报告厅 · 高2026级红歌合唱比赛",
       2026,
-      "勤政楼 · 天象馆",
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
@@ -1193,9 +273,9 @@
     [
       "photos/landmarks/wx_admin_2026_460.webp",
       "蓬溪中学官微",
-      "学术报告厅 · 蓝白校服队列齐声唱响红歌",
+      "学术报告厅 · 蓝白校服队列齐唱红歌",
       2026,
-      "勤政楼 · 天象馆",
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
@@ -1203,9 +283,9 @@
     [
       "photos/landmarks/wx_admin_2026_473.webp",
       "蓬溪中学官微",
-      "学术报告厅 · 第十三届校园歌手大赛决赛全景",
+      "学术报告厅 · 第十三届校园歌手大赛决赛",
       2026,
-      "勤政楼 · 天象馆",
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
@@ -1213,17 +293,37 @@
     [
       "photos/landmarks/wx_admin_2026_477.webp",
       "蓬溪中学官微",
-      "学术报告厅 · 校园歌手大赛观众席青春群像",
+      "学术报告厅 · 歌手大赛现场观众席",
       2026,
-      "勤政楼 · 天象馆",
+      "勤政楼 · 报告厅 · 天象馆",
       "admin",
       "px_admin",
       0
     ],
     [
-      "photos/landmarks/wx_teaching_2019_230.webp",
+      "photos/landmarks/wx_life_2022_209.webp",
       "蓬溪中学官微",
-      "文昌大楼高台入口 · 宽阔石梯步与红花绿篱",
+      "学术报告厅 · 2022 优秀住校生表彰会",
+      2022,
+      "勤政楼 · 报告厅 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/wx_life_2022_212.webp",
+      "蓬溪中学官微",
+      "学术报告厅 · 文明寝室代表登台领奖",
+      2022,
+      "勤政楼 · 报告厅 · 天象馆",
+      "admin",
+      "px_admin",
+      0
+    ],
+    [
+      "photos/landmarks/px_wenchang_front.webp",
+      "蓬溪中学官网",
+      "文昌大楼正面 · 钢拱网架与宽阔石梯步",
       2019,
       "文昌大楼 A–E 栋",
       "teaching",
@@ -1231,10 +331,60 @@
       0
     ],
     [
-      "photos/landmarks/wx_teaching_2022_258.webp",
+      "photos/landmarks/px_wenchang_sail.webp",
       "蓬溪中学官微",
-      "仰望文昌大楼白砖塔楼与绽放的红月季",
+      "文昌大楼 E 栋 · 玻璃塔楼与「团结求是」",
       2022,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/px_wenchang_b.webp",
+      "蓬溪中学官网",
+      "文昌大楼 B 栋山墙与「治学严谨 为人师表」",
+      2016,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/px_wenchang_loop.webp",
+      "蓬溪中学官网",
+      "教学区西南环岛、红砖楼体与远景沁馨苑",
+      2016,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/px_wenchang_court.webp",
+      "蓬溪中学官网",
+      "文昌教学区庭院与双波浪跨路连廊",
+      2016,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/px_demo_glass_wall.webp",
+      "蓬溪中学官微",
+      "玻璃幕墙金字「四川省一级示范高中」",
+      2024,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/wx_teaching_2019_230.webp",
+      "蓬溪中学官微",
+      "文昌大楼高台入口石梯步与花坛",
+      2019,
       "文昌大楼 A–E 栋",
       "teaching",
       "px_wenchang",
@@ -1243,7 +393,17 @@
     [
       "photos/landmarks/wx_teaching_2022_260.webp",
       "蓬溪中学官微",
-      "绿树繁花掩映下的文昌大楼中轴钢拱大门",
+      "绿树花木掩映下的文昌大楼钢拱门",
+      2022,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/wx_teaching_2022_258.webp",
+      "蓬溪中学官微",
+      "仰望文昌大楼白砖塔楼与红月季",
       2022,
       "文昌大楼 A–E 栋",
       "teaching",
@@ -1253,7 +413,7 @@
     [
       "photos/landmarks/wx_teaching_2022_262.webp",
       "蓬溪中学官微",
-      "文昌大楼前红月季满枝与弧形白墙塔楼",
+      "文昌大楼前红月季与弧形塔楼",
       2022,
       "文昌大楼 A–E 栋",
       "teaching",
@@ -1263,7 +423,7 @@
     [
       "photos/landmarks/wx_teaching_2024_277.webp",
       "蓬溪中学官微",
-      "文昌大楼阶梯花境与「教书育人」石刻",
+      "文昌大楼石阶花坛与「教书育人」石刻",
       2024,
       "文昌大楼 A–E 栋",
       "teaching",
@@ -1273,7 +433,7 @@
     [
       "photos/landmarks/wx_teaching_2024_281.webp",
       "蓬溪中学官微",
-      "校园林荫长廊与教学楼春日步道",
+      "教学区林荫长廊与春日步道",
       2024,
       "文昌大楼 A–E 栋",
       "teaching",
@@ -1283,7 +443,7 @@
     [
       "photos/landmarks/wx_teaching_2024_282.webp",
       "蓬溪中学官微",
-      "藤蔓绿廊映衬下的教学楼走廊外景",
+      "爬藤绿廊与教学楼外廊",
       2024,
       "文昌大楼 A–E 栋",
       "teaching",
@@ -1293,7 +453,7 @@
     [
       "photos/landmarks/wx_teaching_2018_223.webp",
       "蓬溪中学官微",
-      "文昌课堂日常 · 物理老师黑板推演力学公式瞬间",
+      "课堂日常 · 物理老师黑板推演公式",
       2018,
       "文昌大楼 A–E 栋",
       "teaching",
@@ -1303,8 +463,28 @@
     [
       "photos/landmarks/wx_teaching_2018_224.webp",
       "蓬溪中学官微",
-      "文昌课堂日常 · 化学课堂黑板板书授课实景",
+      "课堂日常 · 化学课板书讲解",
       2018,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/wx_teaching_2020_490.webp",
+      "蓬溪中学官微",
+      "2020 春季复课 · 教室里专注听课的同学",
+      2020,
+      "文昌大楼 A–E 栋",
+      "teaching",
+      "px_wenchang",
+      0
+    ],
+    [
+      "photos/landmarks/wx_teaching_2024_045.webp",
+      "蓬溪中学官微",
+      "2024 读书活动 · 教室里的安静阅读",
+      2024,
       "文昌大楼 A–E 栋",
       "teaching",
       "px_wenchang",
@@ -1313,7 +493,7 @@
     [
       "photos/landmarks/wx_teaching_2021_414.webp",
       "蓬溪中学官微",
-      "文昌大楼门前大台阶 · 高一年级班歌红歌大合唱",
+      "2021 高一班歌红歌赛 · 文昌台阶大合唱",
       2021,
       "文昌大楼 A–E 栋",
       "teaching",
@@ -1323,7 +503,7 @@
     [
       "photos/landmarks/wx_teaching_2021_417.webp",
       "蓬溪中学官微",
-      "文昌大楼「求真向善」阶梯前青春合唱风采",
+      "文昌大楼「求真向善」石阶前合唱",
       2021,
       "文昌大楼 A–E 栋",
       "teaching",
@@ -1331,30 +511,40 @@
       0
     ],
     [
-      "photos/landmarks/wx_teaching_2024_045.webp",
-      "蓬溪中学官微",
-      "文昌教室日常 · 2024「最美四阅天」静心阅读",
-      2024,
-      "文昌大楼 A–E 栋",
-      "teaching",
-      "px_wenchang",
-      0
-    ],
-    [
-      "photos/landmarks/wx_teaching_2020_490.webp",
-      "蓬溪中学官微",
-      "2020 春季复课 · 文昌大楼教室里专注听讲的身影",
-      2020,
-      "文昌大楼 A–E 栋",
-      "teaching",
-      "px_wenchang",
+      "photos/landmarks/px_mingqian_wenjie.webp",
+      "蓬溪中学官网",
+      "明谦楼（实验楼）与文杰楼（信息楼）",
+      2016,
+      "明谦 · 文杰 · 逸夫楼",
+      "lab",
+      "px_lab",
       0
     ],
     [
       "photos/landmarks/wx_lab_2018_218.webp",
       "蓬溪中学官微",
-      "蓝天白云下的明谦楼与文杰楼红白立面近景",
+      "晴天下的明谦楼与文杰楼近景",
       2018,
+      "明谦 · 文杰 · 逸夫楼",
+      "lab",
+      "px_lab",
+      0
+    ],
+    [
+      "photos/landmarks/px_yifu.webp",
+      "蓬溪中学官网",
+      "逸夫楼（艺术教学中心）与玻璃门厅",
+      2019,
+      "明谦 · 文杰 · 逸夫楼",
+      "lab",
+      "px_lab",
+      0
+    ],
+    [
+      "photos/landmarks/px_library_in.webp",
+      "蓬溪中学官微",
+      "校园图书室阅览一角",
+      2020,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
       "px_lab",
@@ -1363,7 +553,7 @@
     [
       "photos/landmarks/wx_lab_2020_010.webp",
       "蓬溪中学官微",
-      "书香校园 · 「民进读吧」揭牌启用现场",
+      "「民进读吧」书屋揭牌启用",
       2020,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1373,7 +563,7 @@
     [
       "photos/landmarks/wx_lab_2020_013.webp",
       "蓬溪中学官微",
-      "书香校园 · 「民进读吧」明亮温馨的阅览空间",
+      "「民进读吧」明亮温馨的阅览室",
       2020,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1383,7 +573,7 @@
     [
       "photos/landmarks/wx_lab_2022_014.webp",
       "蓬溪中学官微",
-      "遂宁市化学实验教学技能竞赛在蓬溪中学举行",
+      "2022 遂宁市化学实验教学技能竞赛现场",
       2022,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1393,7 +583,7 @@
     [
       "photos/landmarks/wx_lab_2022_020.webp",
       "蓬溪中学官微",
-      "化学实验教学 · 教师规范演示试剂滴定操作",
+      "化学实验课 · 老师演示试剂滴定",
       2022,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1403,7 +593,7 @@
     [
       "photos/landmarks/wx_lab_2022_022.webp",
       "蓬溪中学官微",
-      "化学实验赛场 · 精密玻璃仪器装配与演示",
+      "化学实验赛场 · 玻璃仪器装配操作",
       2022,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1413,7 +603,7 @@
     [
       "photos/landmarks/wx_lab_2022_029.webp",
       "蓬溪中学官微",
-      "生物实验课堂 · 果酒制作原理板书与器材准备",
+      "生物实验课 · 果酒制作板书与器材",
       2022,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1423,7 +613,7 @@
     [
       "photos/landmarks/wx_lab_2022_034.webp",
       "蓬溪中学官微",
-      "生物实验课堂 · 师生围坐动手酿制果酒",
+      "生物实验课 · 师生一起动手酿果酒",
       2022,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1433,7 +623,7 @@
     [
       "photos/landmarks/wx_lab_2022_035.webp",
       "蓬溪中学官微",
-      "生物实验课堂 · 同学们细心分装发酵实验瓶",
+      "生物实验课 · 同学们分装发酵瓶",
       2022,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1443,7 +633,7 @@
     [
       "photos/landmarks/wx_lab_2022_037.webp",
       "蓬溪中学官微",
-      "实验课堂日常 · 老师现场手把手辅导实验步骤",
+      "实验课日常 · 老师现场指导操作",
       2022,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1453,7 +643,7 @@
     [
       "photos/landmarks/wx_lab_2024_039.webp",
       "蓬溪中学官微",
-      "最美四“阅”天 · 校园绿荫下结伴晨读的学子",
+      "2024 读书月 · 校园绿荫下结伴晨读",
       2024,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1463,7 +653,7 @@
     [
       "photos/landmarks/wx_lab_2024_041.webp",
       "蓬溪中学官微",
-      "最美四“阅”天 · 古雅门廊前手捧书卷的青春",
+      "2024 读书月 · 门廊前手捧书本诵读",
       2024,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1473,7 +663,7 @@
     [
       "photos/landmarks/wx_lab_2024_044.webp",
       "蓬溪中学官微",
-      "最美四“阅”天 · 文化碑前并肩品读好书",
+      "2024 读书月 · 文化碑前并肩阅读",
       2024,
       "明谦 · 文杰 · 逸夫楼",
       "lab",
@@ -1481,71 +671,81 @@
       0
     ],
     [
-      "photos/landmarks/wx_lab_2025_048.webp",
+      "photos/landmarks/px_huaixi_pano.webp",
       "蓬溪中学官微",
-      "第十二届科技文化艺术节 · 智能机器人展示合影",
-      2025,
-      "明谦 · 文杰 · 逸夫楼",
-      "lab",
-      "px_lab",
-      0
-    ],
-    [
-      "photos/landmarks/wx_lab_2025_050.webp",
-      "蓬溪中学官微",
-      "科技节操场展演 · 仿生机器狗在跑道列队巡游",
-      2025,
-      "明谦 · 文杰 · 逸夫楼",
-      "lab",
-      "px_lab",
-      0
-    ],
-    [
-      "photos/landmarks/wx_lab_2025_052.webp",
-      "蓬溪中学官微",
-      "科技节互动现场 · 机器狗在体育馆前腾跃表演",
-      2025,
-      "明谦 · 文杰 · 逸夫楼",
-      "lab",
-      "px_lab",
-      0
-    ],
-    [
-      "photos/landmarks/wx_lab_2025_056.webp",
-      "蓬溪中学官微",
-      "科技节盛况 · 同学们热情围观智能机器人演示",
-      2025,
-      "明谦 · 文杰 · 逸夫楼",
-      "lab",
-      "px_lab",
-      0
-    ],
-    [
-      "photos/landmarks/wx_garden_2018_217.webp",
-      "蓬溪中学官微",
-      "蓬中春日墙头 · 簇簇盛放的白色木香与蔷薇",
-      2018,
-      "怀昔园 · 文化园区",
+      "怀昔园全景 · 状元桥、荷塘与微缩老楼",
+      2022,
+      "怀昔园 · 四季校园",
       "garden",
       "px_garden",
       0
     ],
     [
-      "photos/landmarks/wx_garden_2019_232.webp",
+      "photos/landmarks/px_huaixi_gate.webp",
       "蓬溪中学官微",
-      "校园叠石水景 · 「一山青黛 两水浮金」石壁瀑布",
-      2019,
-      "怀昔园 · 文化园区",
+      "怀昔园仿老校红砖门「求是·团结」",
+      2022,
+      "怀昔园 · 四季校园",
       "garden",
       "px_garden",
       0
     ],
     [
-      "photos/landmarks/wx_garden_2020_242.webp",
+      "photos/landmarks/px_huaixi_water_bridge.webp",
       "蓬溪中学官微",
-      "校园文化景石 · 繁花簇拥下的「明德苑」景墙",
-      2020,
-      "怀昔园 · 文化园区",
+      "怀昔园荷塘 · 凤凰雕塑、状元桥与八角亭",
+      2024,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_huaixi_mini.webp",
+      "蓬溪中学官微",
+      "怀昔园青砖微缩老楼与池畔红色雕塑",
+      2022,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_guixiang_pond.webp",
+      "蓬溪中学官微",
+      "跪象池假山石桥与环溪听涛八角亭",
+      2022,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_pavilion_banana.webp",
+      "陈亮摄影",
+      "芭蕉丛中的「环溪听涛」重檐八角亭",
+      2022,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_confucius_statue.webp",
+      "蓬溪中学官微",
+      "校园孔子立像与《论语》铭文基座",
+      2024,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_confucius_roses.webp",
+      "蓬溪中学官微",
+      "月季花园里的孔子像与教学楼绿荫",
+      2024,
+      "怀昔园 · 四季校园",
       "garden",
       "px_garden",
       0
@@ -1553,69 +753,29 @@
     [
       "photos/landmarks/wx_garden_2022_259.webp",
       "蓬溪中学官微",
-      "月季花海掩映下的校园孔子立像",
+      "红月季掩映下的校园孔子像",
       2022,
-      "怀昔园 · 文化园区",
+      "怀昔园 · 四季校园",
       "garden",
       "px_garden",
       0
     ],
     [
-      "photos/landmarks/wx_garden_2022_261.webp",
-      "蓬溪中学官微",
-      "校园景石、盛放红月季与远处的教学高楼",
+      "photos/landmarks/px_future_sculpture.webp",
+      "陈亮摄影",
+      "白花树下的「未来在自己手中」铜雕",
       2022,
-      "怀昔园 · 文化园区",
+      "怀昔园 · 四季校园",
       "garden",
       "px_garden",
       0
     ],
     [
-      "photos/landmarks/wx_garden_2024_268.webp",
-      "蓬溪中学官微",
-      "生态蓬中 · 校园步道旁热烈盛放的树状月季",
-      2024,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/wx_garden_2024_269.webp",
-      "蓬溪中学官微",
-      "生态蓬中 · 娇艳欲滴的四月蓬中月季特写",
-      2024,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/wx_garden_2024_270.webp",
-      "蓬溪中学官微",
-      "生态蓬中 · 绿叶红花点缀下的校园春色",
-      2024,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/wx_garden_2024_273.webp",
-      "蓬溪中学官微",
-      "生态蓬中 · 灿烂如霞的校园花境一隅",
-      2024,
-      "怀昔园 · 文化园区",
-      "garden",
-      "px_garden",
-      0
-    ],
-    [
-      "photos/landmarks/wx_garden_2024_275.webp",
-      "蓬溪中学官微",
-      "凤凰苑文化景墙 · 红叶绿篱与盛开的杜鹃花",
-      2024,
-      "怀昔园 · 文化园区",
+      "photos/landmarks/px_sages_relief_wall.webp",
+      "陈亮摄影",
+      "红砂岩历代先贤高浮雕长墙",
+      2022,
+      "怀昔园 · 四季校园",
       "garden",
       "px_garden",
       0
@@ -1623,19 +783,89 @@
     [
       "photos/landmarks/wx_garden_2024_283.webp",
       "蓬溪中学官微",
-      "紫荆繁花下庄重典雅的红砂岩先贤浮雕长墙",
+      "紫荆花影下的红砂岩先贤浮雕墙",
       2024,
-      "怀昔园 · 文化园区",
+      "怀昔园 · 四季校园",
       "garden",
       "px_garden",
       0
     ],
     [
-      "photos/landmarks/wx_garden_2024_284.webp",
+      "photos/landmarks/px_stone_zhishi.webp",
+      "陈亮摄影",
+      "跪象路花海弯道与「求知·博学笃行」景石",
+      2022,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_stone_juancai.webp",
+      "陈亮摄影",
+      "「隽才园」景石与林荫教学庭院",
+      2022,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_stone_kechuang.webp",
+      "陈亮摄影",
+      "「科创园」景石与教学楼立面",
+      2022,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_stone_zhiyong.webp",
+      "陈亮摄影",
+      "「致用园」景石与林荫校道",
+      2022,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_stone_huoshu.webp",
+      "陈亮摄影",
+      "「活书园」景石与静谧树影小径",
+      2022,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/wx_garden_2019_232.webp",
       "蓬溪中学官微",
-      "绿荫掩映下的校园文化墙与石刻一角",
+      "「一山青黛 两水浮金」叠石水景",
+      2019,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/wx_garden_2020_242.webp",
+      "蓬溪中学官微",
+      "繁花簇拥下的「明德苑」景墙",
+      2020,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/wx_garden_2024_275.webp",
+      "蓬溪中学官微",
+      "凤凰苑文化景墙与春日杜鹃花",
       2024,
-      "怀昔园 · 文化园区",
+      "怀昔园 · 四季校园",
       "garden",
       "px_garden",
       0
@@ -1643,99 +873,209 @@
     [
       "photos/landmarks/wx_garden_2020_481.webp",
       "蓬溪中学官微",
-      "早春红梅枝头掩映「四川省蓬溪中学」校名与体育馆",
+      "早春红梅枝头掩映校名墙与体育馆",
       2020,
-      "怀昔园 · 文化园区",
+      "怀昔园 · 四季校园",
       "garden",
       "px_garden",
       0
     ],
     [
-      "photos/landmarks/wx_sports_2018_219.webp",
+      "photos/landmarks/wx_garden_2018_217.webp",
       "蓬溪中学官微",
-      "蓝天白云下舒展流畅的马鞍形多功能体育馆全景",
+      "蓬中春日墙头盛开的白色木香花",
       2018,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/wx_garden_2022_261.webp",
+      "蓬溪中学官微",
+      "景石、红月季与远处的教学楼",
+      2022,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/wx_garden_2024_268.webp",
+      "蓬溪中学官微",
+      "校园步道旁盛开的红色树状月季",
+      2024,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/wx_garden_2024_269.webp",
+      "蓬溪中学官微",
+      "四月蓬中带露红月季特写",
+      2024,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/wx_garden_2024_270.webp",
+      "蓬溪中学官微",
+      "绿叶红花缀满四月校园",
+      2024,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/wx_garden_2024_273.webp",
+      "蓬溪中学官微",
+      "春日校园里的鲜红花境",
+      2024,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/wx_garden_2024_284.webp",
+      "蓬溪中学官微",
+      "树荫下的校园石刻标语墙",
+      2024,
+      "怀昔园 · 四季校园",
+      "garden",
+      "px_garden",
+      0
+    ],
+    [
+      "photos/landmarks/px_canteen_front.webp",
+      "蓬溪中学官网",
+      "沁馨苑食堂正面 · 玻璃幕墙与红砖大台阶",
+      2016,
+      "食堂 · 公寓 · 新综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_canteen_side.webp",
+      "蓬溪中学官微",
+      "沁馨苑食堂侧面 · 依山三层外廊与景石",
+      2022,
+      "食堂 · 公寓 · 新综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_canteen_in.webp",
+      "蓬溪中学官微",
+      "沁馨苑食堂内景 · 明亮整洁的就餐大厅",
+      2018,
+      "食堂 · 公寓 · 新综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_zonghelou.webp",
+      "蓬溪中学官微",
+      "2025 投用的新建综合楼与相邻文凤居",
+      2025,
+      "食堂 · 公寓 · 新综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_dexin_wenfengju.webp",
+      "陈亮摄影",
+      "「德馨园」景石与「文凤居」男生公寓",
+      2022,
+      "食堂 · 公寓 · 新综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_dorm_girls.webp",
+      "蓬溪中学官微",
+      "女生公寓 B 栋 1 单元与棕榈林荫道",
+      2022,
+      "食堂 · 公寓 · 新综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_dorm_girls_b3.webp",
+      "蓬溪中学官微",
+      "女生公寓 B 栋 3 单元入口与蓝字门牌",
+      2020,
+      "食堂 · 公寓 · 新综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/px_dorm_boys.webp",
+      "蓬溪中学官微",
+      "男生公寓 C 栋 3 单元入口",
+      2020,
+      "食堂 · 公寓 · 新综合楼",
+      "life",
+      "px_life",
+      0
+    ],
+    [
+      "photos/landmarks/wx_life_2021_332.webp",
+      "蓬溪中学官微",
+      "宿舍内务 · 军训新生学叠“豆腐块”",
+      2021,
+      "食堂 · 公寓 · 新综合楼",
+      "life",
+      "px_life",
       0
     ],
     [
       "photos/landmarks/wx_sports_2018_220.webp",
       "蓬溪中学官微",
-      "金色晚霞高空全景 · 俯瞰 400 米田径场与体育馆",
+      "金色晚霞高空俯瞰 400 米田径场与体育馆",
       2018,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
     ],
     [
-      "photos/landmarks/wx_sports_2018_228.webp",
+      "photos/landmarks/wx_sports_2018_219.webp",
       "蓬溪中学官微",
-      "落日余晖剪影 · 马鞍体育馆前迎光奔跑的少年",
+      "晴空下的马鞍形多功能体育馆全景",
       2018,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
     ],
     [
-      "photos/landmarks/wx_sports_2021_246.webp",
+      "photos/landmarks/px_track_2026.webp",
       "蓬溪中学官微",
-      "夕阳西下剪影 · 落日余晖中的多功能体育馆",
-      2021,
-      "400米田径场 · 体育馆",
+      "2026 贡嘎杯 · 跑道、蓝黄看台与体育馆",
+      2026,
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
     ],
     [
-      "photos/landmarks/wx_sports_2021_247.webp",
-      "蓬溪中学官微",
-      "校园夜景实拍 · 夜晚灯光璀璨的体育馆与操场方阵",
-      2021,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2022_263.webp",
-      "蓬溪中学官微",
-      "晴空万里下的绿茵足球场、红色跑道与文昌大楼",
-      2022,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2022_265.webp",
-      "蓬溪中学官微",
-      "蓝天球网 · 运动场上腾空扣杀排球的青春定格",
-      2022,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2022_267.webp",
-      "蓬溪中学官微",
-      "绿茵夕阳 · 体育馆前驰骋球场的足球少年",
-      2022,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2024_278.webp",
-      "蓬溪中学官微",
-      "体育馆外绿荫步道与迎客松景致",
-      2024,
-      "400米田径场 · 体育馆",
+      "photos/landmarks/px_gym_front.webp",
+      "蓬溪中学官网",
+      "多功能体育馆波浪立面与双侧石阶",
+      2020,
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -1743,9 +1083,9 @@
     [
       "photos/landmarks/wx_sports_2024_279.webp",
       "蓬溪中学官微",
-      "晴空下的多功能体育馆波浪正立面实拍",
+      "蓝天白云下的多功能体育馆正面",
       2024,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -1753,219 +1093,129 @@
     [
       "photos/landmarks/wx_sports_2024_280.webp",
       "蓬溪中学官微",
-      "蓝黄露天看台、红色跑道与绿茵草坪全景",
+      "蓝黄露天看台、红色跑道与绿茵场",
       2024,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
     ],
     [
-      "photos/landmarks/wx_sports_2018_287.webp",
+      "photos/landmarks/wx_sports_2022_263.webp",
       "蓬溪中学官微",
-      "2018 冬季运动会 · 会徽方阵昂首迈过红色跑道",
+      "晴空下的足球场、跑道与文昌大楼",
+      2022,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2021_247.webp",
+      "蓬溪中学官微",
+      "校园夜景 · 亮灯后的体育馆与操场夜训",
+      2021,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2018_228.webp",
+      "蓬溪中学官微",
+      "夕阳剪影 · 体育馆前奔跑的蓬中少年",
       2018,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
     ],
     [
-      "photos/landmarks/wx_sports_2018_288.webp",
+      "photos/landmarks/wx_sports_2021_246.webp",
       "蓬溪中学官微",
-      "2018 冬季运动会 · 英姿飒爽的校园鼓号队入场",
-      2018,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2018_290.webp",
-      "蓬溪中学官微",
-      "2018 冬季运动会 · 挥舞班旗步入会场的青春方阵",
-      2018,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2020_299.webp",
-      "蓬溪中学官微",
-      "2020 冬季运动会 · 体育馆前彩旗林立的开幕全景",
-      2020,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2020_304.webp",
-      "蓬溪中学官微",
-      "2020 冬季运动会 · 跑道上奋力冲刺的田径健儿",
-      2020,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2020_306.webp",
-      "蓬溪中学官微",
-      "2020 冬季运动会 · 短跑赛道并驾齐驱瞬间",
-      2020,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2020_307.webp",
-      "蓬溪中学官微",
-      "2020 冬季运动会 · 俯拍红色弯道激烈角逐",
-      2020,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2021_310.webp",
-      "蓬溪中学官微",
-      "2021 校园足球联赛 · 蓬中田径场开幕入场仪式",
+      "落日余晖中的多功能体育馆剪影",
       2021,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
     ],
     [
-      "photos/landmarks/wx_sports_2021_313.webp",
+      "photos/landmarks/wx_sports_2024_278.webp",
       "蓬溪中学官微",
-      "2021 校园足球联赛 · 绿茵场千人开幕盛况",
-      2021,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2021_323.webp",
-      "蓬溪中学官微",
-      "2021 新生军训 · 操场上整齐划一的队列演练",
-      2021,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2021_325.webp",
-      "蓬溪中学官微",
-      "2021 新生军训 · 虎虎生风的军体拳方阵训练",
-      2021,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2022_334.webp",
-      "蓬溪中学官微",
-      "2022 新生军训汇演 · 体育馆背景下的结营检阅",
-      2022,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2022_336.webp",
-      "蓬溪中学官微",
-      "2022 新生军训汇演 · 红旗迎风招展的整齐列队",
-      2022,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2022_338.webp",
-      "蓬溪中学官微",
-      "2022 新生军训汇演 · 迈着铿锵步伐走过主席台",
-      2022,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2022_344.webp",
-      "蓬溪中学官微",
-      "2022 新生军训汇演 · 田径场全景壮观队列",
-      2022,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2023_347.webp",
-      "蓬溪中学官微",
-      "2023 冬季运动会 · 国旗护卫与会徽方阵入场",
-      2023,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2023_349.webp",
-      "蓬溪中学官微",
-      "2023 冬季运动会 · 五彩刀旗方阵点亮冬日赛场",
-      2023,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2023_352.webp",
-      "蓬溪中学官微",
-      "2023 冬季运动会 · 蓝衣学子高举「顽强拼搏」横幅",
-      2023,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
-      0
-    ],
-    [
-      "photos/landmarks/wx_sports_2024_361.webp",
-      "蓬溪中学官微",
-      "2024 市运会田径赛 · 男子短跑全力加速瞬间",
+      "体育馆外绿荫步道与迎客松",
       2024,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
     ],
     [
-      "photos/landmarks/wx_sports_2024_363.webp",
+      "photos/landmarks/px_gym_indoor.webp",
       "蓬溪中学官微",
-      "2024 市运会田径赛 · 女子短跑如风掠过跑道",
-      2024,
-      "400米田径场 · 体育馆",
+      "多功能体育馆室内木地板赛场与二层看台",
+      2025,
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
     ],
     [
-      "photos/landmarks/wx_sports_2024_364.webp",
+      "photos/landmarks/px_bball_court.webp",
+      "蓬溪中学官网",
+      "校园室外红绿标准篮球场",
+      2020,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/px_track_2020.webp",
       "蓬溪中学官微",
-      "2024 市运会田径赛 · 凌空飞跃的背越式跳高瞬间",
+      "400 米田径场晨跑与课间队列",
+      2020,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/px_youth_football.webp",
+      "蓬溪中学官微",
+      "课间足球训练 · 绿茵场上的白红校服",
       2024,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/px_youth_pingpong.webp",
+      "蓬溪中学官微",
+      "室外乒乓球台 · 课余挥拍时光",
+      2024,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2022_265.webp",
+      "蓬溪中学官微",
+      "蓝天下的校园排球跃起扣球",
+      2022,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2022_267.webp",
+      "蓬溪中学官微",
+      "傍晚体育馆前绿茵场踢球剪影",
+      2022,
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -1973,9 +1223,9 @@
     [
       "photos/landmarks/wx_sports_2024_366.webp",
       "蓬溪中学官微",
-      "多功能体育馆内景实拍 · 班级篮球赛激烈对抗",
+      "体育馆室内班级篮球赛激烈对抗",
       2024,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -1983,9 +1233,9 @@
     [
       "photos/landmarks/wx_sports_2024_368.webp",
       "蓬溪中学官微",
-      "体育馆室内实木球场 · 全场座无虚席的青春呐喊",
+      "体育馆木地板球场 · 满座同学助威呐喊",
       2024,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -1993,9 +1243,9 @@
     [
       "photos/landmarks/wx_sports_2024_370.webp",
       "蓬溪中学官微",
-      "体育馆室内篮球赛 · 凌空跳投定格赛场高光",
+      "体育馆室内篮球赛跳投瞬间",
       2024,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -2003,9 +1253,229 @@
     [
       "photos/landmarks/wx_sports_2024_372.webp",
       "蓬溪中学官微",
-      "体育馆内场全景 · 灯光璀璨与满座欢呼的篮球赛",
+      "体育馆内场篮球赛全景",
       2024,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2018_287.webp",
+      "蓬溪中学官微",
+      "2018 冬季运动会 · 会徽方阵步入跑道",
+      2018,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2018_288.webp",
+      "蓬溪中学官微",
+      "2018 冬季运动会 · 校园鼓号队入场",
+      2018,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2018_290.webp",
+      "蓬溪中学官微",
+      "2018 冬季运动会 · 班级旗手入场式",
+      2018,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2020_299.webp",
+      "蓬溪中学官微",
+      "2020 冬季运动会 · 彩旗飘扬开幕全景",
+      2020,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2020_304.webp",
+      "蓬溪中学官微",
+      "2020 冬季运动会 · 跑道冲刺瞬间",
+      2020,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2020_306.webp",
+      "蓬溪中学官微",
+      "2020 冬季运动会 · 男子短跑角逐",
+      2020,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2020_307.webp",
+      "蓬溪中学官微",
+      "2020 冬季运动会 · 俯拍红色弯道竞速",
+      2020,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2021_310.webp",
+      "蓬溪中学官微",
+      "2021 校园足球联赛 · 蓬中赛场入场式",
+      2021,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2021_313.webp",
+      "蓬溪中学官微",
+      "2021 校园足球联赛 · 田径场千人开幕",
+      2021,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2021_323.webp",
+      "蓬溪中学官微",
+      "2021 新生军训 · 操场队列训练",
+      2021,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2021_325.webp",
+      "蓬溪中学官微",
+      "2021 新生军训 · 军体拳方阵演练",
+      2021,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_life_2021_328.webp",
+      "蓬溪中学官微",
+      "2021 新生军训 · 操场心肺复苏急救教学",
+      2021,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2022_334.webp",
+      "蓬溪中学官微",
+      "2022 新生军训汇演 · 体育馆前结营检阅",
+      2022,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2022_336.webp",
+      "蓬溪中学官微",
+      "2022 新生军训汇演 · 红旗与整齐方阵",
+      2022,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2022_338.webp",
+      "蓬溪中学官微",
+      "2022 新生军训汇演 · 正步走过主席台",
+      2022,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2022_344.webp",
+      "蓬溪中学官微",
+      "2022 新生军训汇演 · 田径场全景队列",
+      2022,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2023_347.webp",
+      "蓬溪中学官微",
+      "2023 冬季运动会 · 国旗与会徽方阵入场",
+      2023,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2023_349.webp",
+      "蓬溪中学官微",
+      "2023 冬季运动会 · 彩色刀旗方阵",
+      2023,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2023_352.webp",
+      "蓬溪中学官微",
+      "2023 冬季运动会 · 蓝衣方阵举横幅入场",
+      2023,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2024_361.webp",
+      "蓬溪中学官微",
+      "2024 市运会田径赛 · 男子短跑冲刺",
+      2024,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2024_363.webp",
+      "蓬溪中学官微",
+      "2024 市运会田径赛 · 女子弯道冲刺",
+      2024,
+      "田径场 · 体育馆 · 运动军训",
+      "sports",
+      "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_sports_2024_364.webp",
+      "蓬溪中学官微",
+      "2024 市运会田径赛 · 背越式跳高瞬间",
+      2024,
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -2013,9 +1483,9 @@
     [
       "photos/landmarks/wx_sports_2025_378.webp",
       "蓬溪中学官微",
-      "2025 春季运动会 · 绿茵草坪坐满方阵的壮观全景",
+      "2025 春季运动会 · 绿茵场方阵全景",
       2025,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -2023,9 +1493,9 @@
     [
       "photos/landmarks/wx_sports_2025_379.webp",
       "蓬溪中学官微",
-      "2025 春季运动会 · 体育馆前趣味绕杆接力比拼",
+      "2025 春季运动会 · 体育馆前绕杆接力",
       2025,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -2033,9 +1503,9 @@
     [
       "photos/landmarks/wx_sports_2025_384.webp",
       "蓬溪中学官微",
-      "2025 春季运动会 · 滚轮胎协作赛全场欢声沸腾",
+      "2025 春季运动会 · 滚轮胎趣味协作赛",
       2025,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -2043,9 +1513,9 @@
     [
       "photos/landmarks/wx_sports_2026_386.webp",
       "蓬溪中学官微",
-      "2026 冬季运动会 · 奥运五环主席台开幕式全景",
+      "2026 冬季运动会 · 奥运五环主席台开幕",
       2026,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -2053,9 +1523,9 @@
     [
       "photos/landmarks/wx_sports_2026_388.webp",
       "蓬溪中学官微",
-      "2026 冬季运动会 · 开幕方阵飒爽迈过主席台",
+      "2026 冬季运动会 · 开幕方阵通过主席台",
       2026,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -2063,9 +1533,9 @@
     [
       "photos/landmarks/wx_sports_2026_391.webp",
       "蓬溪中学官微",
-      "2026 冬季运动会 · 笑颜绽放的班级特色入场方阵",
+      "2026 冬季运动会 · 班级特色巡游方阵",
       2026,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
       0
@@ -2073,121 +1543,651 @@
     [
       "photos/landmarks/wx_sports_2026_392.webp",
       "蓬溪中学官微",
-      "2026 冬季运动会 · 红蓝绿彩旗方阵跑道巡礼",
+      "2026 冬季运动会 · 彩旗方阵跑道巡礼",
       2026,
-      "400米田径场 · 体育馆",
+      "田径场 · 体育馆 · 运动军训",
       "sports",
       "px_sports",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2026_126.webp",
+      "蓬溪中学官微",
+      "2026 高2023级成人礼 · 携手走过「成才门」",
+      2026,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/px_adult_ceremony.webp",
+      "陈亮摄影",
+      "十八而志 · 蓬中学子走过「成人门」",
+      2022,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2026_127.webp",
+      "蓬溪中学官微",
+      "2026 成人礼 · 手捧鲜花步入十八岁",
+      2026,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2026_128.webp",
+      "蓬溪中学官微",
+      "2026 成人礼 · 红墙签下十八岁寄语",
+      2026,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2026_130.webp",
+      "蓬溪中学官微",
+      "2026 成人礼 · 跑道上的鲜花与合影",
+      2026,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2024_111.webp",
+      "蓬溪中学官微",
+      "2024 高2021级高考出征 · 挥旗奔赴考场",
+      2024,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2024_112.webp",
+      "蓬溪中学官微",
+      "2024 高考出征 · 操场高空全景壮行",
+      2024,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2024_115.webp",
+      "蓬溪中学官微",
+      "2024 高考百日誓师 · 校前广场千人齐聚",
+      2024,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2024_117.webp",
+      "蓬溪中学官微",
+      "2024 高考百日誓师 · 操场蓝色校服方阵",
+      2024,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2024_120.webp",
+      "蓬溪中学官微",
+      "2024 高考百日誓师 · 签名墙写下目标",
+      2024,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2022_094.webp",
+      "蓬溪中学官微",
+      "2022 高2019级高考出征 · 晴空下壮行全景",
+      2022,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2022_095.webp",
+      "蓬溪中学官微",
+      "2022 高考出征 · 操场整装待发",
+      2022,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2022_097.webp",
+      "蓬溪中学官微",
+      "2022 高考出征 · 红衣方阵高举战旗",
+      2022,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2022_103.webp",
+      "蓬溪中学官微",
+      "2022 高考出征 · 面向考场挥拳宣誓",
+      2022,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2020_080.webp",
+      "蓬溪中学官微",
+      "2020 高2017级成人礼 · 体育馆前红旗方阵",
+      2020,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2020_081.webp",
+      "蓬溪中学官微",
+      "2020 成人礼 · 运动场千人见证十八岁",
+      2020,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2020_082.webp",
+      "蓬溪中学官微",
+      "2020 成人礼 · 护送校旗入场",
+      2020,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2020_088.webp",
+      "蓬溪中学官微",
+      "2020 成人礼 · 少年威风锣鼓开场",
+      2020,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2019_066.webp",
+      "蓬溪中学官微",
+      "2019 高考百日誓师 · 体育馆前千人方阵",
+      2019,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2019_068.webp",
+      "蓬溪中学官微",
+      "2019 高考百日誓师 · 红旗队列冲刺动员",
+      2019,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2019_075.webp",
+      "蓬溪中学官微",
+      "2019 高考百日誓师 · 高三学子举拳宣誓",
+      2019,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_gate_2019_079.webp",
+      "蓬溪中学官微",
+      "2019 高考百日誓师 · 红色誓师墙签名",
+      2019,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/px_gym_wave.webp",
+      "蓬溪中学官微",
+      "2018 校园艺术节 · 体育馆前启幕演出",
+      2018,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
       0
     ],
     [
       "photos/landmarks/wx_sports_2018_408.webp",
       "蓬溪中学官微",
-      "2018 庆元旦艺术节晚会 · 体育馆舞台红星大合唱",
+      "2018 元旦艺术节晚会 · 体育馆红星合唱",
       2018,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
       0
     ],
     [
       "photos/landmarks/wx_sports_2018_409.webp",
       "蓬溪中学官微",
-      "2018 庆元旦艺术节晚会 · 绚丽民族舞蹈翩翩起舞",
+      "2018 元旦艺术节晚会 · 民族舞蹈节目",
       2018,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
       0
     ],
     [
       "photos/landmarks/wx_sports_2018_410.webp",
       "蓬溪中学官微",
-      "2018 庆元旦艺术节晚会 · 少年武术飞踢燃爆全场",
+      "2018 元旦艺术节晚会 · 舞台武术表演",
       2018,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
       0
     ],
     [
       "photos/landmarks/wx_sports_2023_425.webp",
       "蓬溪中学官微",
-      "2023 迎百年元旦晚会 · 体育馆大型灯光舞台全景",
+      "2023 迎百年元旦晚会 · 体育馆灯光舞台",
       2023,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
       0
     ],
     [
       "photos/landmarks/wx_sports_2023_435.webp",
       "蓬溪中学官微",
-      "2023 迎百年元旦晚会 · 青春现代舞闪耀灯光舞台",
+      "2023 迎百年元旦晚会 · 校园现代舞演出",
       2023,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
       0
     ],
     [
       "photos/landmarks/wx_sports_2024_437.webp",
       "蓬溪中学官微",
-      "2024 庆五四迎高考晚会 · 礼赞百年华诞大型歌舞",
+      "2024 庆五四迎高考晚会 · 舞台开场歌舞",
       2024,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
       0
     ],
     [
       "photos/landmarks/wx_sports_2025_447.webp",
       "蓬溪中学官微",
-      "2025 庆元旦艺术节晚会 · 体育馆盛大文艺汇演舞台",
+      "2025 庆元旦艺术节晚会 · 体育馆大舞台",
       2025,
-      "400米田径场 · 体育馆",
-      "sports",
-      "px_sports",
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
       0
     ],
     [
-      "photos/landmarks/wx_life_2021_332.webp",
+      "photos/landmarks/wx_lab_2025_048.webp",
       "蓬溪中学官微",
-      "学生宿舍内务实拍 · 军训新生学习叠“豆腐块”军被",
-      2021,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
+      "2025 科技文化艺术节 · 智能机器人展示",
+      2025,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
       0
     ],
     [
-      "photos/landmarks/wx_life_2021_328.webp",
+      "photos/landmarks/wx_lab_2025_050.webp",
       "蓬溪中学官微",
-      "校园安全实训 · 教官现场示范应急心肺复苏",
-      2021,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
+      "2025 科技节 · 机器狗在红色跑道巡游",
+      2025,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
       0
     ],
     [
-      "photos/landmarks/wx_life_2022_209.webp",
+      "photos/landmarks/wx_lab_2025_052.webp",
       "蓬溪中学官微",
-      "温馨家园 · 2022 优秀住校生表彰大会全景",
+      "2025 科技节 · 体育馆前机器狗跳跃演示",
+      2025,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/wx_lab_2025_056.webp",
+      "蓬溪中学官微",
+      "2025 科技节 · 同学们围观智能机器人",
+      2025,
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
+      0
+    ],
+    [
+      "photos/landmarks/px_spring_hike.webp",
+      "陈亮摄影",
+      "春风远足 · 穿过金色油菜花田的蓬中队列",
       2022,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
+      "青春盛会 · 誓师晚会",
+      "youth",
+      "px_youth",
       0
     ],
     [
-      "photos/landmarks/wx_life_2022_212.webp",
+      "photos/landmarks/wx_history_1990_189.webp",
       "蓬溪中学官微",
-      "温馨家园 · 文明寝室与优秀住校生登台领奖",
-      2022,
-      "食堂 · 公寓 · 综合楼",
-      "life",
-      "px_life",
+      "西街老校区旧照 · 蓬溪县立初级中学红砖拱门",
+      1990,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/px_hist_wenchang_1995.webp",
+      "王守华摄于1995年冬",
+      "西街 20 号文昌宫四合院俯瞰旧照（拆前实拍）",
+      1995,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_1995_190.webp",
+      "蓬溪中学官微",
+      "西街老校区旧照 · 「团结求是」老教学楼",
+      1995,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_1995_191.webp",
+      "蓬溪中学官微",
+      "西街老校区旧照 · 四层老教学楼全貌",
+      1995,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_1995_194.webp",
+      "蓬溪中学官微",
+      "西街老校区旧照 · 文昌宫老建筑飞檐瓦顶",
+      1995,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_1995_192.webp",
+      "蓬溪中学官微",
+      "西街老校区旧照 · 古树掩映的青瓦校舍",
+      1995,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_1995_193.webp",
+      "蓬溪中学官微",
+      "西街老校区旧照 · 绿树庭院与砖木平房",
+      1995,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_1995_195.webp",
+      "蓬溪中学官微",
+      "西街老校区旧照 · 古木间的清代旧院落",
+      1995,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_1995_197.webp",
+      "蓬溪中学官微",
+      "西街老校区旧照 · 青瓦木廊旧校舍",
+      1995,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/px_hist_old_map.webp",
+      "历史古图",
+      "蓬溪古城山水古图 · 标示书案山与文昌宫",
+      1924,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2026_207.webp",
+      "蓬溪中学官微",
+      "校史陈列馆实景 · 老校友细看百年史料墙",
+      2026,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2026_208.webp",
+      "蓬溪中学官微",
+      "校史陈列馆实景 · 历代校史与校友展墙",
+      2026,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/px_hist_hall_plan.webp",
+      "蓬溪中学官网",
+      "勤政楼一层校史陈列馆扇形主馆效果图",
+      2016,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/px_hist_centennial_2024.webp",
+      "蓬溪中学官微",
+      "1924–2024 蓬溪中学办学百年纪念标识",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2024_150.webp",
+      "蓬溪中学官微",
+      "2024 百年校庆 · 办学成果展示主会场汇演",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2024_152.webp",
+      "蓬溪中学官微",
+      "2024 百年校庆 · 庆典现场放飞红气球",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2024_151.webp",
+      "蓬溪中学官微",
+      "2024 百年校庆 · 全校师生齐聚广场共庆",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2024_149.webp",
+      "蓬溪中学官微",
+      "2024 百年校庆 · 主会场开场鼓舞节目",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2024_145.webp",
+      "蓬溪中学官微",
+      "2024 百年校庆 · 返校校友在签名墙留名",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2024_141.webp",
+      "蓬溪中学官微",
+      "2024 百年校庆 · 迎宾志愿者打卡留念",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2024_177.webp",
+      "蓬溪中学官微",
+      "初67级校友入学六十周年回访合影",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2024_165.webp",
+      "蓬溪中学官微",
+      "高74级校友回访母校重叙同窗情",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2024_155.webp",
+      "蓬溪中学官微",
+      "初94级毕业三十周年文昌大楼前合影",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2024_159.webp",
+      "蓬溪中学官微",
+      "初94级老校友漫步怀昔园红砖门楼",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2026_201.webp",
+      "蓬溪中学官微",
+      "高66级校友离校六十载重踏蓬中田径场",
+      2026,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2026_204.webp",
+      "蓬溪中学官微",
+      "高66级老校友怀昔园门楼前合影",
+      2026,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/wx_history_2026_205.webp",
+      "蓬溪中学官微",
+      "高66级校友穿行「文昌宫」怀昔门洞",
+      2026,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/px_map_color_official.webp",
+      "蓬溪中学官网",
+      "《四川省蓬溪中学平面布局图》官方总图",
+      2014,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
+      0
+    ],
+    [
+      "photos/landmarks/px_map_2024.webp",
+      "蓬溪中学官微",
+      "2024 百年校庆校园平面导览示意图",
+      2024,
+      "百年校史 · 老校与总图",
+      "history",
+      "px_history",
       0
     ]
   ]
