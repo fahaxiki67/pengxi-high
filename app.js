@@ -19,7 +19,7 @@ const LANDMARKS = [
   { key: 'life',     name: '食堂 · 公寓 · 综合楼', desc: '青绿玻璃沁馨苑食堂、德馨园与文凤/文凰/栖梧居、2025原怡园新建综合楼' },
   { key: 'sports',   name: '田径场 · 体育馆',     desc: '400米标准跑道、蓝黄看台与五环主席台、马鞍四飘带体育馆内景、篮球场与乒乓球区' },
   { key: 'history',  name: '千年文脉 · 百年校史', desc: '1995年冬西街20号文昌宫四合院旧照、蓬溪古城古地图、校史陈列馆规划与百年校庆标识' },
-  { key: 'aerial',   name: '官方总图 · 卫星对照', desc: '校方彩色布局图、2024百年校庆示意图与高德/Esri 18级正射卫星基准' },
+  { key: 'aerial',   name: '官方平面总图',       desc: '校方平面布局总图与 2024 百年校庆官方校园示意图' },
 ];
 
 const favs = new Set(JSON.parse(localStorage.getItem('pengxi-favs-v2') || '[]'));
@@ -167,7 +167,7 @@ function buildHistoryGallery() {
   const pick = new Set([
     'photos/landmarks/px_hist_wenchang_1995.webp',
     'photos/landmarks/px_hist_old_map.webp',
-    'photos/landmarks/px_huaixi_gate_sunny.webp',
+    'photos/landmarks/px_huaixi_gate.webp',
     'photos/landmarks/px_hist_hall_plan.webp',
     'photos/landmarks/px_hist_centennial_2024.webp',
   ]);
@@ -183,9 +183,9 @@ fetch('data.json').then((r) => r.json()).then((data) => {
 }).catch((err) => { $('#timelineMeta').textContent = '索引加载失败：' + err.message; });
 
 /* ============================================================================
-   2. 暖纸莫兰迪建筑沙盘风 · 四川省蓬溪中学 3D 校园
-      柔和暖纸莫兰迪色盘、实景多边形沙盘轮廓、梯级密林凤凰山、平滑马鞍波浪体育馆、
-      细腻树影路牙长凳与 64 幅实拍档案
+   2. 暖纸莫兰迪建筑沙盘风 · 四川省蓬溪中学 3D 四级立体台地校园
+      真实还原「东低西高、南低北高」川中浅丘多层阶梯台地、白砖挡土墙毛石堡坎、
+      斜坡环道、绵延凤凰山与西麓浅丘，配 59 幅去重实拍与校史档案
    ============================================================================ */
 const canvas = $('#gl');
 const pinsLayer = $('#pinsLayer');
@@ -241,12 +241,43 @@ const clickableMeshes = [];
 const pinRegistry = [];
 const edgeMat = new THREE.LineBasicMaterial({ color: 0x7A7266, transparent: true, opacity: 0.18 });
 
-const GROUND_Y = 0.55;
+// 真实川中浅丘四级阶梯台地高程基准（东低西高、南低北高）
+const GROUND_Y = 0.55;  // Tier 0：学苑路、文星路、400米田径场
+const Y_PLAZA  = 2.35;  // Tier 1：大正门、校前广场、勤政楼（高出操场 +1.8m）
+const Y_MID    = 5.40;  // Tier 2：文昌大楼 A–E 栋、多功能体育馆高台、西南环岛（+4.85m）
+const Y_POOL   = 6.20;  // Tier 2.5：游泳池过渡台地
+const Y_AUX    = 9.00;  // Tier 3：书案路、明谦/文杰/逸夫楼、怀昔园、篮球场、2025新综合楼（+8.45m）
+const Y_LIFE   = 14.20; // Tier 4：沁馨苑高台食堂、文凰/栖梧/文凤居高坡宿舍、超市（+13.65m）
+
+function getTerrainY(lx, lz) {
+  if ((lx <= -118 && lx >= -268 && lz <= -114 && lz >= -162) ||
+      (lx <= -206 && lx >= -272 && lz <= 92 && lz >= -146) ||
+      (lx <= -178 && lx >= -256 && lz <= 92 && lz >= 54)) {
+    return Y_LIFE;
+  }
+  if (lx <= -88 && lx >= -206 && lz <= 136 && lz >= -114) {
+    return Y_AUX;
+  }
+  if (lx <= -50 && lx >= -138 && lz > 136 && lz <= 186) {
+    return Y_POOL;
+  }
+  if (lx <= 22 && lx > -88 && lz <= 58 && lz >= -116) {
+    return Y_MID;
+  }
+  if (lx <= 35 && lx >= -50 && lz >= 62 && lz <= 182) {
+    return Y_MID;
+  }
+  if (lx > 22 && lx <= 158 && lz <= -18 && lz >= -116) {
+    return Y_PLAZA;
+  }
+  return GROUND_Y;
+}
+
 const world = new THREE.Group();
 scene.add(world);
 
 // 无限暖纸延伸大地（与网页 #F6F2EA 温柔衔接，呈现高级建筑沙盘感）
-const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(2200, 2200), MAT(0xEFEAE0, { roughness: 0.96 }));
+const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), MAT(0xEFEAE0, { roughness: 0.96 }));
 outerGround.rotation.x = -Math.PI / 2; outerGround.position.y = -0.15; outerGround.receiveShadow = true;
 world.add(outerGround);
 
@@ -256,8 +287,8 @@ world.add(campus);
 campus.updateMatrixWorld(true);
 
 const toWorld = (lx, ly, lz) => new THREE.Vector3(lx, ly, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), campus.rotation.y);
-const DEFAULT_CAM = toWorld(255, 144, 128);
-const DEFAULT_TGT = toWorld(4, 6, -12);
+const DEFAULT_CAM = toWorld(274, 152, 148);
+const DEFAULT_TGT = toWorld(-16, 10, -14);
 camera.position.copy(DEFAULT_CAM);
 controls.target.copy(DEFAULT_TGT);
 controls.update();
@@ -594,12 +625,12 @@ function stoneBall(p, x, z, baseY = GROUND_Y + 0.10) {
   cyl(p, x, baseY + 0.09, z, 0.32, 0.36, 0.18, 0xCFC9BE, { seg: 8, cast: false });
   sphere(p, x, baseY + 0.42, z, 0.32, 0xE2DDD4, { cast: false });
 }
-function highMastLamp(p, x, z, h = 16.5) {
-  cyl(p, x, GROUND_Y + h / 2, z, 0.13, 0.22, h, 0xE2E0DA, { seg: 8 });
-  cyl(p, x, GROUND_Y + h + 0.38, z, 1.25, 0.80, 0.72, 0x5A5E63, { seg: 10 });
+function highMastLamp(p, x, z, h = 16.5, baseY = GROUND_Y) {
+  cyl(p, x, baseY + h / 2, z, 0.13, 0.22, h, 0xE2E0DA, { seg: 8 });
+  cyl(p, x, baseY + h + 0.38, z, 1.25, 0.80, 0.72, 0x5A5E63, { seg: 10 });
   const lm = new THREE.MeshStandardMaterial({ color: 0xFFF4D4, emissive: 0xFFD980, emissiveIntensity: 0 });
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.58, 10, 8), lm);
-  bulb.position.set(x, GROUND_Y + h + 0.32, z); p.add(bulb); lampMats.push(lm);
+  bulb.position.set(x, baseY + h + 0.32, z); p.add(bulb); lampMats.push(lm);
 }
 
 function registerClickable(obj, { title, filter, note = '', pinName, pinPos, pinColor = '#244F45', priority = 6, tier = 1 }) {
@@ -620,8 +651,8 @@ function registerClickable(obj, { title, filter, note = '', pinName, pinPos, pin
   }
 }
 
-function makeBlock(parent, { x, z, w, h, d, floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1', stripe = '#B66A58', stripeH = 0.26, kind = 'teaching', ry = 0, roofColor = 0xDDD6C8, endSolidColor = null }) {
-  const g = new THREE.Group(); g.position.set(x, GROUND_Y, z); g.rotation.y = ry;
+function makeBlock(parent, { x, z, w, h, d, baseY = GROUND_Y, floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1', stripe = '#B66A58', stripeH = 0.26, kind = 'teaching', ry = 0, roofColor = 0xDDD6C8, endSolidColor = null }) {
+  const g = new THREE.Group(); g.position.set(x, baseY, z); g.rotation.y = ry;
   const sideMat = makeFacadeMat({ floors, cols, wall, win, stripe, stripeH, kind });
   const endMat = endSolidColor
     ? MAT(endSolidColor, { roughness: 0.88 })
@@ -649,80 +680,205 @@ const F = {
 };
 
 /* ============================================================================
-   3. 实景多边形校园沙盘底盘（彻底告别呆板大绿板！）+ 真实路网 + 梯级密林凤凰山
+   3. 四级依山阶梯台地沙盘底盘 + 挡土墙堡坎 + 绿草坡坎 + 斜坡路网 + 凤凰山与西麓浅丘
    ============================================================================ */
-{
-  // 按 2024 官方总图 + 卫星图精确切割校园真实有机多边形轮廓（浮于暖纸大地！）
+function addTerracePlateau(pts, topY, { topColor = 0xC5D4B7, sideColor = 0xB8B1A4, rimColor = 0xDBD5C9 } = {}) {
   const s = new THREE.Shape();
-  s.moveTo(158, -116);
-  s.lineTo(158, 196);
-  s.lineTo(-142, 196);
-  s.lineTo(-222, 152);
-  s.lineTo(-266, 98);
-  s.lineTo(-268, -86);
-  s.lineTo(-234, -138);
-  s.lineTo(-136, -158);
-  s.lineTo(-68, -142);
-  s.lineTo(18, -184);
-  s.lineTo(122, -162);
+  pts.forEach(([px, pz], i) => (i === 0 ? s.moveTo(px, pz) : s.lineTo(px, pz)));
   s.closePath();
-  const baseGeo = new THREE.ExtrudeGeometry(s, { depth: 0.56, bevelEnabled: false });
-  const lawn = new THREE.Mesh(baseGeo, MAT(0xC5D4B7, { roughness: 0.94 }));
-  lawn.rotation.x = Math.PI / 2; lawn.position.y = GROUND_Y; lawn.receiveShadow = true;
-  campus.add(lawn);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: topY, bevelEnabled: false });
+  const topMat = MAT(topColor, { roughness: 0.94 });
+  const sideMat = MAT(sideColor, { roughness: 0.90 });
+  const mesh = new THREE.Mesh(geo, [topMat, sideMat]);
+  mesh.rotation.x = Math.PI / 2;
+  mesh.position.y = topY;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  campus.add(mesh);
+  // 建筑模型台地精致石质收边檐线
+  const rimGeo = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: false });
+  const rim = new THREE.Mesh(rimGeo, MAT(rimColor, { roughness: 0.86 }));
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = topY + 0.02;
+  rim.receiveShadow = true;
+  campus.add(rim);
+  return mesh;
 }
 
-// 温润米白石材校内主干道网（跪象路、书案路、环溪路、文体路、英才路）
-const roadMat = MAT(0xE2DBD0, { roughness: 0.91 });
-const curbMat = MAT(0xCFC7B8, { roughness: 0.88 });
-const addRoad = (x, z, w, d) => {
-  box(campus, x, GROUND_Y + 0.025, z, w, 0.05, d, 0, { mat: roadMat, cast: false });
-};
-addRoad(20, 22, 12, 236);      // 跪象路东段
-addRoad(-95, -24, 11, 174);    // 书案路
-addRoad(-122, 58, 182, 10);    // 跪象路南段
-addRoad(-148, -110, 174, 10);  // 环溪路北段
-addRoad(-214, -22, 10, 168);   // 环溪路西段
-addRoad(-22, -114, 144, 9);    // 跪象路北环
-addRoad(-48, 134, 13, 128);    // 文体路（体育馆西）
-addRoad(-108, 134, 128, 10);   // 文体路（泳池/篮球场间）
-addRoad(-136, 132, 10, 146);   // 英才路（通往南校门与文星路）
+// 绿草斜坡护坎（衔接高低两级台地，立体感鲜明！）
+function addGrassSlope(x0, z0, x1, z1, yLow, yHigh, run = 6.5, col = 0x8BA878) {
+  const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
+  if (len < 0.1) return;
+  const nx = dz / len, nz = -dx / len; // 朝低处台地的外向法向
+  const pos = new Float32Array([
+    x0, yHigh, z0,
+    x1, yHigh, z1,
+    x1 + nx * run, yLow, z1 + nz * run,
+    x0 + nx * run, yLow, z0 + nz * run,
+  ]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, MAT(col, { roughness: 0.95, side: THREE.DoubleSide }));
+  m.receiveShadow = true;
+  campus.add(m);
+}
 
-// 凤凰山（1:1 还原 9K 实拍苍翠挺拔山形：紧贴勤政楼北侧拔地而起 + 82 棵浓密林海 + 顶部精致亭台！）
+// 实心斜坡车行道（平滑顶面 + 内缩底座，绝不悬空亦无横纹穿模）
+function addSlopedRoad(x0, z0, y0, x1, z1, y1, w = 10, col = 0xE2DBD0) {
+  const dx = x1 - x0, dz = z1 - z0, dy = y1 - y0;
+  const hLen = Math.hypot(dx, dz);
+  const fullLen = Math.hypot(hLen, dy);
+  const yaw = -Math.atan2(dz, dx);
+  const pitch = Math.atan2(dy, hLen);
+  const g = new THREE.Group();
+  g.position.set((x0 + x1) / 2, (y0 + y1) / 2 + 0.08, (z0 + z1) / 2);
+  g.rotation.order = 'YXZ';
+  g.rotation.y = yaw;
+  g.rotation.z = pitch;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(fullLen + 0.6, 0.32, w), MAT(col, { roughness: 0.90 }));
+  top.receiveShadow = true; top.castShadow = true;
+  g.add(top);
+  campus.add(g);
+  const steps = Math.max(5, Math.ceil(hLen / 5));
+  for (let i = 0; i < steps; i++) {
+    const t = (i + 0.5) / steps;
+    const px = x0 + dx * t, pz = z0 + dz * t, py = y0 + dy * t;
+    const baseH = Math.max(0.25, py - 0.42);
+    box(campus, px, baseH / 2, pz, hLen / steps + 0.2, baseH, w - 0.5, 0xC4BDB0, { ry: yaw, cast: false });
+  }
+}
+
+// Tier 0（最低基底，Y = 0.55）：全校实景有机多边形底盘（含田径场与周边边界）
+addTerracePlateau([
+  [158, -116], [158, 196], [-142, 196], [-222, 152], [-266, 98],
+  [-268, -86], [-234, -138], [-136, -158], [-68, -142], [18, -184], [122, -162],
+], GROUND_Y, { topColor: 0xC4D3B6, sideColor: 0xB8B1A3, rimColor: 0xDDD6C8 });
+
+// Tier 1（Y = 2.35，+1.8m）：大正门、校前广场与勤政楼台地
+addTerracePlateau([
+  [158, -116], [158, -18], [22, -18], [22, -116],
+], Y_PLAZA, { topColor: 0xC6D5B8, sideColor: 0xB5AFA2, rimColor: 0xDED8CC });
+
+// Tier 2A（Y = 5.40，+4.85m）：文昌大楼 A–E 栋教学台地与西南环岛
+addTerracePlateau([
+  [22, -116], [22, 58], [-88, 58], [-88, -116],
+], Y_MID, { topColor: 0xC2D2B4, sideColor: 0xACA69A, rimColor: 0xDDD7CB });
+
+// Tier 2B（Y = 5.40，+4.85m）：多功能体育馆高台（紧贴看台背后 4.85m 白瓷砖高挡土墙＋毛石堡坎！）
+addTerracePlateau([
+  [35, 62], [35, 182], [-50, 182], [-50, 62],
+], Y_MID, { topColor: 0xC0D0B2, sideColor: 0xC4C0B8, rimColor: 0xE2DDD3 });
+// 2026 贡嘎杯实拍标志：看台背后白瓷砖高挡墙 + 墙根深灰毛石堡坎
+box(campus, 35.15, GROUND_Y + 1.0, 108, 0.45, 2.0, 106, 0x7A7E82);
+box(campus, 35.18, GROUND_Y + 3.4, 108, 0.36, 2.85, 106, 0xEAE8E2);
+box(campus, 34.4, Y_MID + 0.55, 108, 1.4, 1.0, 104, 0x5A7E56);
+
+// Tier 2.5（Y = 6.20）：游泳池过渡台地
+addTerracePlateau([
+  [-50, 136], [-50, 186], [-138, 186], [-138, 136],
+], Y_POOL, { topColor: 0xBED0B1, sideColor: 0xA8A397, rimColor: 0xDAD4C7 });
+
+// Tier 3（Y = 9.00，+8.45m）：西侧辅楼台地（书案路、明谦/文杰/逸夫楼、怀昔园、篮球场、2025新综合楼）
+addTerracePlateau([
+  [-88, -114], [-88, 136], [-206, 136], [-206, -114],
+], Y_AUX, { topColor: 0xBCCEAF, sideColor: 0xA49E92, rimColor: 0xD8D2C5 });
+
+// Tier 4（Y = 14.20，+13.65m）：依山最高生活台地（沁馨苑食堂、文凰居、栖梧居、超市、文凤居）
+addTerracePlateau([
+  [-118, -158], [-118, -114], [-206, -114], [-206, 54], [-178, 54], [-178, 92],
+  [-256, 92], [-268, 56], [-268, -86], [-234, -138],
+], Y_LIFE, { topColor: 0xB6CAA9, sideColor: 0x8F8A80, rimColor: 0xD4CEC1 });
+
+// 各级台地之间真实绿草斜坡护坎（消除呆板垂直刀切，还原川中浅丘坡坎质感！）
+addGrassSlope(-88, -112, -88, 56, Y_MID, Y_AUX, 6.2, 0x8AA678);     // 书案路东侧（俯瞰西南环岛与文昌后坡）
+addGrassSlope(-50, 66, -50, 134, Y_MID, Y_AUX, 5.6, 0x87A375);      // 篮球场东侧下望体育馆高台
+addGrassSlope(-118, -114, -206, -114, Y_AUX, Y_LIFE, 7.2, 0x7E9C6D);// 沁馨苑南侧依山切坡草坡（与实拍一致）
+addGrassSlope(-206, -114, -206, 54, Y_AUX, Y_LIFE, 7.2, 0x7E9C6D);  // 栖梧居东侧依山草坡
+addGrassSlope(-178, 92, -252, 92, Y_AUX, Y_LIFE, 6.5, 0x829F71);    // 文凤居南侧朝向新综合楼草坡
+addGrassSlope(-52, 186, -138, 186, GROUND_Y, Y_POOL, 7.5, 0x8FA97D);// 游泳池南侧坡坎下望文星路
+
+// 温润米白石材校内立体主干道网（平段 + 真实上坡斜坡段！）
+const roadMat = MAT(0xE2DBD0, { roughness: 0.91 });
+const addRoad = (x, z, w, d, y = GROUND_Y) => {
+  box(campus, x, y + 0.03, z, w, 0.06, d, 0, { mat: roadMat, cast: false });
+};
+addRoad(17, -28, 10, 146, Y_MID);       // 跪象路东段（文昌前）
+addRoad(-95, -24, 10, 174, Y_AUX);      // 书案路（Tier 3）
+addRoad(-146, 58, 114, 10, Y_AUX);      // 跪象路南西段（Tier 3）
+addRoad(-154, -116, 118, 9, Y_LIFE);    // 环溪路北高段（食堂门前）
+addRoad(-212, -22, 9.5, 162, Y_LIFE);   // 环溪路西高段（宿舍区门前）
+addRoad(-32, -112, 108, 9, Y_MID);      // 跪象路北环（Tier 2）
+addRoad(-44, 122, 11, 112, Y_MID);      // 文体路（体育馆西侧平台）
+addRoad(-136, 98, 10, 74, Y_AUX);       // 英才路（新综合楼与篮球场之间）
+
+// 关键上坡斜坡道路（串联四级台地，车辆与学生沿坡上行！）
+addSlopedRoad(46, -112, Y_PLAZA, 20, -112, Y_MID, 9.0);     // 跪象路东北坡道（广场→文昌北）
+addSlopedRoad(-84, -112, Y_MID, -102, -112, Y_AUX, 9.0);    // 跪象路转书案路北坡道
+addSlopedRoad(-102, -112, Y_AUX, -126, -116, Y_LIFE, 8.8);  // 环溪路北段上坡进食堂
+addSlopedRoad(-46, 58, Y_MID, -94, 58, Y_AUX, 9.5);         // 跪象路南段爬坡（体育馆北→书案路）
+addSlopedRoad(-192, 56, Y_AUX, -212, 34, Y_LIFE, 9.0);      // 环溪路西南段「沿环形大道上行」进宿舍区
+addSlopedRoad(58, 60, GROUND_Y, 26, 68, Y_MID, 10.5);       // 体育馆机动车专用通道（操场北端爬坡上体育馆台地！）
+addSlopedRoad(36, 184, GROUND_Y, 16, 174, Y_MID, 10.0);     // 体育馆南侧引道（文星路爬坡上体育馆正门）
+addSlopedRoad(-136, 198, GROUND_Y, -136, 136, Y_AUX, 9.5);  // 英才路南门坡道（文星路上坡进南校门）
+
+// 校内凤凰山（海拔 391.89m，背靠勤政楼拔地而起至相对高差 ~29m）+ 西麓/北麓绵延浅丘山岭！
 const phoenixHill = new THREE.Group(); campus.add(phoenixHill);
 const hillTerraces = [
-  [54, -142, 54, 5.5, 30, 0x93AE82],
-  [54, -144, 44, 11.2, 24, 0x7E9B6E],
-  [54, -146, 32, 17.0, 18, 0x6E8E61],
-  [54, -148, 18, 22.0, 12, 0x608156],
-  [-12, -148, 40, 5.0, 24, 0x99B288],
-  [-12, -150, 26, 9.8, 16, 0x829E73],
+  // 凤凰山主峰（勤政楼正北后方，从 Tier 1 抬升至 Y = 29.2！）
+  [54, -142, 56, 7.2, 32, 0x91AC80, Y_PLAZA - 0.5],
+  [54, -145, 45, 13.8, 25, 0x7D9A6D, Y_PLAZA - 0.5],
+  [54, -147, 33, 20.5, 19, 0x6D8D60, Y_PLAZA - 0.5],
+  [54, -149, 19, 26.8, 13, 0x5E7F54, Y_PLAZA - 0.5],
+  // 凤凰山西肩岭（天象馆与文昌A北后方）
+  [-14, -146, 44, 7.5, 26, 0x93AE83, Y_MID - 0.5],
+  [-14, -150, 29, 14.2, 18, 0x7E9C6F, Y_MID - 0.5],
+  // 北麓与西麓绵延浅丘山带（1:1 还原校门全景照片中宿舍与食堂背后环抱全校的青翠山脊！）
+  [-155, -178, 54, 10.5, 24, 0x89A579, Y_LIFE - 1.5],
+  [-228, -166, 48, 12.2, 26, 0x7E9B6E, Y_LIFE - 1.5],
+  [-292, -62, 36, 11.0, 56, 0x85A276, Y_LIFE - 2.0],
+  [-290, 42, 34, 10.2, 48, 0x8BA77B, Y_LIFE - 2.0],
+  [-252, 128, 38, 8.5, 32, 0x92AC82, Y_AUX - 1.0],
 ];
-for (const [hx, hz, rx, hy, rz, col] of hillTerraces) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(rx * 0.70, rx, hy, 24), MAT(col, { roughness: 0.96 }));
-  m.scale.set(1, 1, rz / rx); m.position.set(hx, GROUND_Y + hy / 2 - 0.1, hz); m.receiveShadow = true; m.castShadow = false;
+for (const [hx, hz, rx, hy, rz, col, by] of hillTerraces) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rx * 0.68, rx, hy, 24), MAT(col, { roughness: 0.96 }));
+  m.scale.set(1, 1, rz / rx); m.position.set(hx, by + hy / 2, hz); m.receiveShadow = true; m.castShadow = false;
   phoenixHill.add(m);
 }
-// 凤凰山浓密苍翠山林（主峰 + 西副峰共 115 棵高低错落的香樟/松柏，连绵绿海零秃坡！）
-for (let i = 0; i < 115; i++) {
-  const westPeak = i >= 82;
-  const cx = westPeak ? -12 : 52, cz = westPeak ? -149 : -145;
-  const rxMax = westPeak ? 34 : 46, rzScale = westPeak ? 0.58 : 0.56, maxH = westPeak ? 9.4 : 20.5;
-  const a = rnd() * Math.PI * 2;
-  const rad = 3 + rnd() * rxMax;
-  const tx = cx + Math.cos(a) * rad;
-  const tz = cz + Math.sin(a) * rad * rzScale;
-  if (tz > -118) continue;
-  const distNorm = Math.min(1, Math.hypot((tx - cx) / (rxMax + 8), (tz - cz) / ((rxMax + 8) * rzScale)));
-  const ty = GROUND_Y + Math.max(0.5, (1 - distNorm) * maxH);
+// 凤凰山主峰 + 西肩岭 + 西麓北麓山脊共 165 棵浓密苍翠山林，打造真实川中丘陵绿海天际线！
+for (let i = 0; i < 165; i++) {
+  let tx, tz, ty;
+  if (i < 115) {
+    const westPeak = i >= 82;
+    const cx = westPeak ? -14 : 54, cz = westPeak ? -149 : -146;
+    const rxMax = westPeak ? 36 : 48, rzScale = 0.56;
+    const baseH = westPeak ? Y_MID : Y_PLAZA;
+    const maxH = westPeak ? 13.5 : 25.5;
+    const a = rnd() * Math.PI * 2, rad = 3 + rnd() * rxMax;
+    tx = cx + Math.cos(a) * rad; tz = cz + Math.sin(a) * rad * rzScale;
+    if (tz > -118) continue;
+    const distNorm = Math.min(1, Math.hypot((tx - cx) / (rxMax + 8), (tz - cz) / ((rxMax + 8) * rzScale)));
+    ty = baseH + Math.max(0.5, (1 - distNorm) * maxH);
+  } else {
+    // 西麓/北麓浅丘山岭林带（宿舍与食堂后坡）
+    const northRidge = i < 138;
+    if (northRidge) {
+      tx = -245 + rnd() * 145; tz = -164 - rnd() * 26;
+      ty = Y_LIFE + 3.5 + rnd() * 6.5;
+    } else {
+      tx = -274 - rnd() * 32; tz = -112 + rnd() * 210;
+      ty = Y_LIFE + 2.5 + rnd() * 6.2;
+    }
+  }
   tree(phoenixHill, tx, tz, {
-    baseY: ty, h: 2.1 + rnd() * 1.4, r: 2.1 + rnd() * 1.3,
+    baseY: ty, h: 2.2 + rnd() * 1.5, r: 2.2 + rnd() * 1.4,
     pine: i % 3 === 0,
     leaf: i % 11 === 0 ? 0x927858 : (i % 4 === 0 ? 0x456947 : (i % 2 === 0 ? 0x547A52 : 0x648A5E)),
   });
 }
-// 凤凰山顶优雅八角亭
-const hilltop = new THREE.Group(); hilltop.position.set(54, GROUND_Y + 21.8, -148); phoenixHill.add(hilltop);
+// 凤凰山顶优雅八角亭（坐落山顶 Y = 28.8）
+const hilltop = new THREE.Group(); hilltop.position.set(54, Y_PLAZA + 26.3, -149); phoenixHill.add(hilltop);
 cyl(hilltop, 0, 0.35, 0, 3.5, 3.9, 0.7, 0xDBD5C9, { seg: 8 });
 for (let i = 0; i < 8; i++) {
   const a = (i / 8) * Math.PI * 2;
@@ -731,23 +887,22 @@ for (let i = 0; i < 8; i++) {
 const topRoof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.1, 8), MAT(0x5E6268, { roughness: 0.82 }));
 topRoof.position.y = 4.6; topRoof.castShadow = true; hilltop.add(topRoof);
 
-// 凤凰山后方半透明淡化高楼剪影（1:1 还原 9K 图 05_sky_hill_dorms.jpg 山顶露出带屋顶镂空架的 3 栋高层教工/学苑楼 + 教工宿舍 1–6 栋！）
+// 凤凰山后方半透明淡化高楼剪影（依山势坐落高处，还原实拍山顶住宅天际线）
 const ghostWall = MAT(0xE2DCD0, { transparent: true, opacity: 0.46, roughness: 0.94 });
 const ghostWarm = MAT(0xDDD2BE, { transparent: true, opacity: 0.48, roughness: 0.92 });
 const ghostRoof = MAT(0xB89382, { transparent: true, opacity: 0.44, roughness: 0.92 });
 const ghostFrame = MAT(0x887C6E, { transparent: true, opacity: 0.42, roughness: 0.88 });
-for (const [hx, hz, hh] of [[52, -190, 44], [82, -184, 46], [116, -172, 42]]) {
-  box(campus, hx, GROUND_Y + hh / 2, hz, 24, hh, 13, 0, { ry: 0.24, mat: ghostWarm, cast: false });
-  // 9K 实拍标志性的山顶住宅屋顶镂空框架
-  box(campus, hx, GROUND_Y + hh + 1.8, hz, 16, 0.45, 9, 0, { ry: 0.24, mat: ghostFrame, cast: false });
-  for (const fx of [-7.5, 0, 7.5]) box(campus, hx + fx * Math.cos(0.24), GROUND_Y + hh + 0.9, hz - fx * Math.sin(0.24), 0.45, 1.8, 0.45, 0, { mat: ghostFrame, cast: false });
+for (const [hx, hz, hh] of [[52, -192, 46], [82, -186, 48], [116, -174, 44]]) {
+  box(campus, hx, Y_MID + hh / 2, hz, 24, hh, 13, 0, { ry: 0.24, mat: ghostWarm, cast: false });
+  box(campus, hx, Y_MID + hh + 1.8, hz, 16, 0.45, 9, 0, { ry: 0.24, mat: ghostFrame, cast: false });
+  for (const fx of [-7.5, 0, 7.5]) box(campus, hx + fx * Math.cos(0.24), Y_MID + hh + 0.9, hz - fx * Math.sin(0.24), 0.45, 1.8, 0.45, 0, { mat: ghostFrame, cast: false });
 }
-[[-48, -196], [-12, -210], [20, -206]].forEach(([tx, tz]) => {
-  box(campus, tx, GROUND_Y + 9, tz, 30, 18, 11.5, 0, { ry: 0.34, mat: ghostWall, cast: false });
-  box(campus, tx, GROUND_Y + 18.4, tz, 30.4, 0.8, 11.9, 0, { ry: 0.34, mat: ghostRoof, cast: false });
+[[-48, -198], [-12, -212], [20, -208]].forEach(([tx, tz]) => {
+  box(campus, tx, Y_AUX + 9, tz, 30, 18, 11.5, 0, { ry: 0.34, mat: ghostWall, cast: false });
+  box(campus, tx, Y_AUX + 18.4, tz, 30.4, 0.8, 11.9, 0, { ry: 0.34, mat: ghostRoof, cast: false });
 });
-for (const [cx, cz, ch] of [[-128, -236, 46], [-152, -242, 50], [-180, -230, 42]]) {
-  box(campus, cx, GROUND_Y + ch / 2, cz, 18, ch, 14, 0, { mat: ghostWarm, cast: false });
+for (const [cx, cz, ch] of [[-128, -238, 46], [-152, -244, 50], [-180, -232, 42]]) {
+  box(campus, cx, Y_AUX + ch / 2, cz, 18, ch, 14, 0, { mat: ghostWarm, cast: false });
 }
 for (let vz = -120; vz <= 140; vz += 36) {
   box(campus, 218, GROUND_Y + 8, vz, 24, 16, 13, 0, { mat: ghostWall, cast: false });
@@ -769,68 +924,71 @@ for (let z = -170; z <= 185; z += 18) {
 }
 
 /* ============================================================================
-   4. 正门（学苑路289号）、温润红石碑、弧形百叶门房 & 校前广场（德才广场）
+   4. 正门（学苑路289号）、温润红石碑、弧形百叶门房 & 校前广场（Tier 1: Y_PLAZA = 2.35）
    ============================================================================ */
 const gateGroup = new THREE.Group(); campus.add(gateGroup);
 
 const plazaFloor = new THREE.Mesh(
-  new THREE.BoxGeometry(144, 0.14, 58),
+  new THREE.BoxGeometry(132, 0.14, 58),
   new THREE.MeshStandardMaterial({ map: makePlazaTex(), roughness: 0.88 })
 );
-plazaFloor.position.set(84, GROUND_Y + 0.05, -49); plazaFloor.receiveShadow = true; gateGroup.add(plazaFloor);
-// 1:1 还原 9K 实拍中轴双道浅米黄石材引导带（清爽高级！）
-box(gateGroup, 84, GROUND_Y + 0.125, -38.5, 140, 0.03, 1.35, 0xDAC9A8, { cast: false });
-box(gateGroup, 84, GROUND_Y + 0.125, -44.2, 140, 0.03, 1.35, 0xDAC9A8, { cast: false });
+plazaFloor.position.set(90, Y_PLAZA + 0.05, -49); plazaFloor.receiveShadow = true; gateGroup.add(plazaFloor);
+box(gateGroup, 90, Y_PLAZA + 0.125, -38.5, 130, 0.03, 1.35, 0xDAC9A8, { cast: false });
+box(gateGroup, 90, Y_PLAZA + 0.125, -44.2, 130, 0.03, 1.35, 0xDAC9A8, { cast: false });
 
-// 校门外学苑路前坪：深暖灰斜菱形网线地坪 + 防撞圆石球 + 斑马线（还原 02_gate_plaza.jpg！）
+// 校门外学苑路前坪斜坡引道（从学苑路 0.55 平顺爬升至校门广场 2.35！）
 const gateForecourt = new THREE.Mesh(
-  new THREE.BoxGeometry(11.5, 0.12, 66),
+  new THREE.BoxGeometry(13.5, 0.18, 66),
   new THREE.MeshStandardMaterial({ map: makeGateDiamondTex(), roughness: 0.92 })
 );
-gateForecourt.position.set(162.5, 0.56, -48); gateForecourt.receiveShadow = true; gateGroup.add(gateForecourt);
+gateForecourt.position.set(162.2, (GROUND_Y + Y_PLAZA) / 2, -48);
+gateForecourt.rotation.z = -Math.atan2(Y_PLAZA - GROUND_Y, 13.2);
+gateForecourt.receiveShadow = true; gateGroup.add(gateForecourt);
+box(gateGroup, 160.2, (GROUND_Y + Y_PLAZA) / 4, -48, 8.2, (GROUND_Y + Y_PLAZA) / 2, 65.5, 0x9C9890, { cast: false });
 for (let pz = -76; pz <= -20; pz += 4.2) {
   if (pz > -59 && pz < -45) continue;
   stoneBall(gateGroup, 167.2, pz, 0.62);
 }
 for (let zb = -56; zb <= -36; zb += 2.6) box(gateGroup, 174.5, 0.54, zb, 7.2, 0.03, 1.1, 0xF2EFE6, { cast: false });
 
-function buildGoldFence(x0, z0, x1, z1, segs = 12) {
+function buildGoldFence(x0, z0, x1, z1, segs = 12, baseY = GROUND_Y) {
   const dx = (x1 - x0) / segs, dz = (z1 - z0) / segs;
   const len = Math.hypot(dx, dz), ry = -Math.atan2(dz, dx);
-  box(gateGroup, (x0 + x1) / 2, GROUND_Y + 0.42, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), 0.84, 0.5, 0xD8D2C6, { ry });
+  box(gateGroup, (x0 + x1) / 2, baseY + 0.42, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), 0.84, 0.5, 0xD8D2C6, { ry });
   for (let i = 0; i <= segs; i++) {
     const px = x0 + dx * i, pz = z0 + dz * i;
-    box(gateGroup, px, GROUND_Y + 1.38, pz, 0.84, 2.75, 0.84, 0xB4AFA6);
-    box(gateGroup, px, GROUND_Y + 2.8, pz, 1.04, 0.2, 1.04, 0xCCC6BC);
-    sphere(gateGroup, px, GROUND_Y + 3.1, pz, 0.24, 0xC9A75A, { matOpts: { metalness: 0.55, roughness: 0.34 } });
+    box(gateGroup, px, baseY + 1.38, pz, 0.84, 2.75, 0.84, 0xB4AFA6);
+    box(gateGroup, px, baseY + 2.8, pz, 1.04, 0.2, 1.04, 0xCCC6BC);
+    sphere(gateGroup, px, baseY + 3.1, pz, 0.24, 0xC9A75A, { matOpts: { metalness: 0.55, roughness: 0.34 } });
     if (i < segs) {
-      box(gateGroup, px + dx * 0.5, GROUND_Y + 2.35, pz + dz * 0.5, len - 0.8, 0.1, 0.1, 0x42454A, { ry });
-      box(gateGroup, px + dx * 0.5, GROUND_Y + 1.18, pz + dz * 0.5, len - 0.8, 0.1, 0.1, 0x42454A, { ry });
-      for (let b = 1; b <= 5; b++) box(gateGroup, px + dx * (b / 6), GROUND_Y + 1.75, pz + dz * (b / 6), 0.07, 1.85, 0.07, 0x42454A);
+      box(gateGroup, px + dx * 0.5, baseY + 2.35, pz + dz * 0.5, len - 0.8, 0.1, 0.1, 0x42454A, { ry });
+      box(gateGroup, px + dx * 0.5, baseY + 1.18, pz + dz * 0.5, len - 0.8, 0.1, 0.1, 0x42454A, { ry });
+      for (let b = 1; b <= 5; b++) box(gateGroup, px + dx * (b / 6), baseY + 1.75, pz + dz * (b / 6), 0.07, 1.85, 0.07, 0x42454A);
     }
   }
 }
-buildGoldFence(156, -22, 156, 174, 16);
-buildGoldFence(156, -108, 156, -78, 3);
-buildGoldFence(156, 174, 44, 174, 10);
-buildGoldFence(44, -21, 154, -21, 10);
+buildGoldFence(156, -16, 156, 174, 16, GROUND_Y);
+buildGoldFence(156, -108, 156, -78, 3, Y_PLAZA);
+buildGoldFence(156, 174, 44, 174, 10, GROUND_Y);
+buildGoldFence(44, -20.5, 154, -20.5, 10, Y_PLAZA);
 
-// 广场与田径场间的柔和绿篱 + 雅致宣传栏 + 棕榈树 + 木质长凳
-box(gateGroup, 98, GROUND_Y + 0.48, -18.2, 108, 0.82, 2.2, 0x5E8258);
+// 校前广场（2.35）与下方田径场（0.55）之间的阶梯绿篱、宣传栏与宽石阶（1:1 对照校门俯拍实景！）
+box(gateGroup, 98, Y_PLAZA + 0.48, -18.4, 108, 0.82, 2.2, 0x5E8258);
+addSolidStairs(gateGroup, { x: 96, z: -17.5, baseY: GROUND_Y, width: 32, steps: 6, totalH: Y_PLAZA - GROUND_Y, depth: 4.5, dirX: 0, dirZ: 1, color: 0xDDD6C8 });
 for (const bx of [62, 96, 126]) {
-  box(gateGroup, bx - 2.4, GROUND_Y + 1.9, -17.8, 0.14, 2.9, 0.14, 0xA8ACA8);
-  box(gateGroup, bx + 2.4, GROUND_Y + 1.9, -17.8, 0.14, 2.9, 0.14, 0xA8ACA8);
+  box(gateGroup, bx - 2.4, Y_PLAZA + 1.9, -18.0, 0.14, 2.9, 0.14, 0xA8ACA8);
+  box(gateGroup, bx + 2.4, Y_PLAZA + 1.9, -18.0, 0.14, 2.9, 0.14, 0xA8ACA8);
   const bd = new THREE.Mesh(
     new THREE.BoxGeometry(6.2, 2.4, 0.2),
     MAT(0xFFFFFF, { map: makeSignTex(['读活书 · 立大志', '成人才 · 会运用'], { bg: '#F7F3EA', fg: '#2C4F46', border: '#B8B2A6', font: 'bold 46px "Songti SC", serif', cw: 512, ch: 200 }) })
   );
-  bd.position.set(bx, GROUND_Y + 2.8, -17.8); bd.castShadow = true; gateGroup.add(bd);
+  bd.position.set(bx, Y_PLAZA + 2.8, -18.0); bd.castShadow = true; gateGroup.add(bd);
 }
-for (const px of [52, 74, 84, 110, 140]) tree(gateGroup, px, -16.8, { palm: true, h: 2.8 });
-for (const bx of [48, 72, 102, 132]) bench(gateGroup, bx, -22.8, 0);
+for (const px of [52, 74, 84, 110, 140]) tree(gateGroup, px, -15.2, { baseY: GROUND_Y, palm: true, h: 3.2 });
+for (const bx of [48, 72, 102, 132]) bench(gateGroup, bx, -22.8, 0, Y_PLAZA + 0.05);
 
-// 温润古砖红斜坡校名石碑「四川省蓬溪中学」（高级哑光石质感！）
-const monument = new THREE.Group(); monument.position.set(157.8, GROUND_Y, -34.5); gateGroup.add(monument);
+// 温润古砖红斜坡校名石碑「四川省蓬溪中学」（坐落正门广场 Tier 1）
+const monument = new THREE.Group(); monument.position.set(156.2, Y_PLAZA, -34.5); gateGroup.add(monument);
 box(monument, 0, 0.34, 0, 3.5, 0.68, 15.8, 0xACA69C);
 box(monument, 0, 0.72, 0, 3.0, 0.16, 15.0, 0x62855C);
 const monoBody = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.6, 14.4), MAT(0xAE5545, { roughness: 0.72 }));
@@ -841,14 +999,13 @@ const np = new THREE.Mesh(
   MAT(0xFFFFFF, { map: makeSignTex(['四川省蓬溪中学'], { bg: '#AE5545', fg: '#F0D58A', font: 'bold 114px "Songti SC", "STSong", serif', cw: 1400, ch: 230 }), roughness: 0.65 })
 );
 np.position.set(0.70, 0, 0); np.rotation.y = Math.PI / 2; faceGroup.add(np); monument.add(faceGroup);
-// 2024 实拍核实：校名斜坡红砂岩景墙背后紧贴「点支透明玻璃景观墙」（玻璃肋立柱幕墙）
 box(monument, -1.55, 2.2, 0, 0.14, 3.6, 13.8, 0xA8C8D4, { matOpts: { transparent: true, opacity: 0.44, roughness: 0.16, metalness: 0.25 } });
 for (const gz of [-5.8, -2.9, 0, 2.9, 5.8]) box(monument, -1.62, 2.2, gz, 0.28, 3.65, 0.12, 0xCFD5D8);
-for (const tz of [-29, -34.5, -40]) tree(gateGroup, 153.8, tz, { h: 2.2, r: 1.85, leaf: 0x9C474E });
-tree(gateGroup, 153.0, -25.2, { h: 2.8, r: 2.6, leaf: 0x527853 });
+for (const tz of [-29, -34.5, -40]) tree(gateGroup, 152.2, tz, { baseY: Y_PLAZA, h: 2.2, r: 1.85, leaf: 0x9C474E });
+tree(gateGroup, 151.5, -25.2, { baseY: Y_PLAZA, h: 2.8, r: 2.6, leaf: 0x527853 });
 
-// 1:1 复刻 9K 正门实拍：冷白小瓷砖门房 + 琥珀黄「接待室」门框 + 三道递减弧形百叶风帆拱肋 + 轻盈平顶伸缩门通道！
-const guardHouse = new THREE.Group(); guardHouse.position.set(148.5, GROUND_Y, -27.5); gateGroup.add(guardHouse);
+// 门房 + 琥珀黄「接待室」门框 + 三道递减弧形百叶风帆拱肋 + 轻盈平顶伸缩门通道
+const guardHouse = new THREE.Group(); guardHouse.position.set(148.5, Y_PLAZA, -27.5); gateGroup.add(guardHouse);
 box(guardHouse, 0, 1.85, 0, 9.2, 3.7, 13.6, 0xEFECE6, { edge: true });
 box(guardHouse, 0, 3.85, 0, 9.7, 0.34, 14.2, 0x7A7F84);
 // 朝学苑路（东侧）四组方格铝框大窗 + 琥珀黄「接待室」高框门楣
@@ -891,8 +1048,8 @@ num289.position.set(4.68, 3.15, -6.1); num289.rotation.y = Math.PI / 2; guardHou
 box(guardHouse, 1.2, 3.45, -10.2, 5.2, 0.32, 6.8, 0xE6E1D6);
 for (const px of [-1.0, 3.4]) cyl(guardHouse, px, 1.72, -13.2, 0.16, 0.18, 3.4, 0x7A7E82, { seg: 8 });
 
-// 2025–2026 改造的南校门（英才路/篮球场西侧）与拓宽后的后校门（校园东北角）
-const southGate = new THREE.Group(); southGate.position.set(-136, GROUND_Y, 128); gateGroup.add(southGate);
+// 2025–2026 改造的南校门（Tier 3 英才路口）与拓宽后的后校门（东北角）
+const southGate = new THREE.Group(); southGate.position.set(-136, Y_AUX, 128); gateGroup.add(southGate);
 box(southGate, -5.8, 1.5, 0, 3.2, 3.0, 4.2, 0xEFECE6, { edge: true });
 box(southGate, 0, 3.2, 0, 15.2, 0.42, 4.6, 0xDDD6C8);
 box(southGate, 6.6, 1.5, 0, 0.85, 3.0, 0.85, 0xC8BFA8);
@@ -902,29 +1059,29 @@ const backGate = new THREE.Group(); backGate.position.set(152, GROUND_Y, -148); 
 box(backGate, 0, 1.45, -5.2, 3.4, 2.9, 3.2, 0xEFECE6, { edge: true });
 box(backGate, 0, 0.8, 0.5, 0.35, 1.5, 8.2, 0xCFD2D6);
 
-box(gateGroup, 155.5, GROUND_Y + 0.88, -58, 0.42, 1.75, 12, 0xCFD1D4, { matOpts: { metalness: 0.55, roughness: 0.38 } });
+box(gateGroup, 154.8, Y_PLAZA + 0.88, -58, 0.42, 1.75, 12, 0xCFD1D4, { matOpts: { metalness: 0.55, roughness: 0.38 } });
 const barrierArms = [];
 for (const bz of [-48, -68]) {
-  box(gateGroup, 152, GROUND_Y + 0.62, bz, 0.55, 1.24, 0.55, 0xCFA04E);
-  const arm = new THREE.Group(); arm.position.set(152, GROUND_Y + 1.0, bz);
+  box(gateGroup, 151.5, Y_PLAZA + 0.62, bz, 0.55, 1.24, 0.55, 0xCFA04E);
+  const arm = new THREE.Group(); arm.position.set(151.5, Y_PLAZA + 1.0, bz);
   box(arm, 0, 0, bz === -48 ? -3.0 : 3.0, 0.12, 0.14, 6.0, 0xECEAE4);
   box(arm, 0, 0, bz === -48 ? -4.5 : 4.5, 0.13, 0.15, 1.5, 0xB85648);
   gateGroup.add(arm); barrierArms.push(arm);
 }
-for (let pz = -68; pz <= -26; pz += 4.2) stoneBall(gateGroup, 26.5, pz);
-for (const [fx, fz] of [[32, -62], [32, -52], [32, -32], [32, -25], [142, -52], [142, -64]]) flowerPot(gateGroup, fx, fz);
+for (let pz = -68; pz <= -26; pz += 4.2) stoneBall(gateGroup, 33.5, pz, Y_PLAZA + 0.10);
+for (const [fx, fz] of [[36, -62], [36, -52], [36, -32], [36, -25], [142, -52], [142, -64]]) flowerPot(gateGroup, fx, fz, Y_PLAZA + 0.10);
 
 // 广场东北角圆形造型绿篱花坛 + 高杆灯塔
-cyl(gateGroup, 118, GROUND_Y + 0.42, -63, 6.2, 6.6, 0.72, 0xDFD9CE, { seg: 28 });
-cyl(gateGroup, 118, GROUND_Y + 0.78, -63, 5.6, 5.6, 0.30, 0x62875C, { seg: 28 });
-sphere(gateGroup, 118, GROUND_Y + 1.48, -63, 2.5, 0x52784F, { sy: 0.52 });
-sphere(gateGroup, 114.8, GROUND_Y + 1.2, -61.5, 1.7, 0x668C5F, { sy: 0.48 });
-sphere(gateGroup, 121.0, GROUND_Y + 1.2, -64.2, 1.7, 0x668C5F, { sy: 0.48 });
-highMastLamp(gateGroup, 114, -67, 17.0);
-highMastLamp(gateGroup, 42, -16, 17.0);
+cyl(gateGroup, 118, Y_PLAZA + 0.42, -63, 6.2, 6.6, 0.72, 0xDFD9CE, { seg: 28 });
+cyl(gateGroup, 118, Y_PLAZA + 0.78, -63, 5.6, 5.6, 0.30, 0x62875C, { seg: 28 });
+sphere(gateGroup, 118, Y_PLAZA + 1.48, -63, 2.5, 0x52784F, { sy: 0.52 });
+sphere(gateGroup, 114.8, Y_PLAZA + 1.2, -61.5, 1.7, 0x668C5F, { sy: 0.48 });
+sphere(gateGroup, 121.0, Y_PLAZA + 1.2, -64.2, 1.7, 0x668C5F, { sy: 0.48 });
+highMastLamp(gateGroup, 114, -67, 17.0, Y_PLAZA);
+highMastLamp(gateGroup, 44, -22, 17.0, Y_PLAZA);
 
-// 升旗台
-const flagGroup = new THREE.Group(); flagGroup.position.set(29.5, GROUND_Y + 0.12, -41); gateGroup.add(flagGroup);
+// 升旗台（广场西端中轴）
+const flagGroup = new THREE.Group(); flagGroup.position.set(35.5, Y_PLAZA + 0.12, -41); gateGroup.add(flagGroup);
 box(flagGroup, 0, 0.24, 0, 3.0, 0.48, 9.2, 0xDBD5C9);
 const flags = [];
 [[-2.7, 11.8, 0x456F9E], [0, 14.0, 0xBF3A32], [2.7, 11.8, 0x456F9E]].forEach(([fz, fh, col]) => {
@@ -933,8 +1090,8 @@ const flags = [];
   fl.position.set(-1.15, fh - 0.52, fz); flagGroup.add(fl); flags.push(fl);
 });
 
-function makeParkedCar(p, x, z, ry, col) {
-  const g = new THREE.Group(); g.position.set(x, GROUND_Y + 0.12, z); g.rotation.y = ry; p.add(g);
+function makeParkedCar(p, x, z, ry, col, baseY = Y_PLAZA + 0.12) {
+  const g = new THREE.Group(); g.position.set(x, baseY, z); g.rotation.y = ry; p.add(g);
   box(g, 0, 0.65, 0, 4.2, 0.74, 1.82, col);
   box(g, -0.25, 1.22, 0, 2.3, 0.58, 1.58, 0xD8E2EA);
   for (const [wx, wz] of [[-1.28, 0.84], [1.28, 0.84], [-1.28, -0.84], [1.28, -0.84]]) {
@@ -942,35 +1099,31 @@ function makeParkedCar(p, x, z, ry, col) {
   }
 }
 const carCols = [0xEFECE6, 0x4B5158, 0xA8574C, 0x8F98A0, 0xDFD8CE, 0x526578];
-[46, 54, 62, 70, 78, 86].forEach((px, i) => makeParkedCar(gateGroup, px, -26.2, Math.PI / 2, carCols[i % carCols.length]));
+[48, 56, 64, 72, 80, 88].forEach((px, i) => makeParkedCar(gateGroup, px, -26.2, Math.PI / 2, carCols[i % carCols.length]));
 [60, 68, 76, 84, 92].forEach((px, i) => makeParkedCar(gateGroup, px, -70.8, Math.PI / 2, carCols[(i + 2) % carCols.length]));
 
 registerClickable(gateGroup, {
   title: '正门 · 校前广场（德才广场）',
   filter: F.gate,
-  note: '学苑路 289 号正门，含斜坡红石碑、三道弧形百叶风帆白门房、莲花石钵与圆石球阵；月假/节假日「四川富临运业·蓬溪运输」回家专车停靠此处。',
-  pinName: '正门 · 校前广场', pinPos: [108, 13, -46], pinColor: '#A85243', priority: 10, tier: 1,
+  note: '学苑路 289 号正门，含斜坡红石碑、三道弧形百叶风帆白门房、莲花石钵与圆石球阵；广场高出左侧田径场约 1.8 米，月假/节假日「四川富临运业·蓬溪运输」回家专车停靠此处。',
+  pinName: '正门 · 校前广场', pinPos: [108, Y_PLAZA + 12, -46], pinColor: '#A85243', priority: 10, tier: 1,
 });
 
 /* ============================================================================
-   5. 勤政楼（行政办公楼/校史馆）+ 校外活动中心 + 凤凰苑灰石景墙 + 测地线天象馆
-      1:1 对照 9K 正门全景（04_qinzheng_right.jpg）与 2019–2026 屋顶标语实锤
+   5. 勤政楼（行政办公楼/校史馆）+ 校外活动中心 + 凤凰苑灰石景墙 + 坡脚测地线天象馆
    ============================================================================ */
 const adminGroup = new THREE.Group(); campus.add(adminGroup);
 const adminMat = makeFacadeMat({ floors: 5, cols: 16, wall: '#F0EDE7', win: '#6D8898', stripe: '#A85848', stripeH: 0.30, kind: 'teaching', ac: false });
 const adminArcMat = makeFacadeMat({ floors: 5, cols: 8, wall: '#F0EDE7', win: '#6D8898', stripe: '#A85848', stripeH: 0.30, kind: 'teaching', ac: false });
 const adminEndMat = MAT(0xECEAE4, { roughness: 0.84 });
 
-// 勤政楼 + 校外活动中心五层修长主翼（含一层柱廊与四道砖红楼层带，高 17.2m）
 const adminMain = new THREE.Mesh(new THREE.BoxGeometry(66, 17.2, 13.5), [adminEndMat, adminEndMat, MAT(0xDDD6C8), MAT(0xDDD6C8), adminMat, adminMat]);
-adminMain.position.set(78, GROUND_Y + 8.6, -88); adminMain.castShadow = true; adminMain.receiveShadow = true;
+adminMain.position.set(78, Y_PLAZA + 8.6, -88); adminMain.castShadow = true; adminMain.receiveShadow = true;
 adminGroup.add(adminMain);
-box(adminGroup, 78, GROUND_Y + 17.55, -88, 66.5, 0.72, 13.9, 0xEAE4D8);
-// 中段标志性深色玻璃幕墙楼梯间转角柱
-box(adminGroup, 83, GROUND_Y + 8.8, -81.1, 4.4, 17.6, 1.4, 0x546E7D, { matOpts: { roughness: 0.25, metalness: 0.28 } });
-for (let my = 3.2; my <= 16.0; my += 3.2) box(adminGroup, 83, GROUND_Y + my, -80.35, 4.5, 0.24, 0.14, 0xEAE6DE);
+box(adminGroup, 78, Y_PLAZA + 17.55, -88, 66.5, 0.72, 13.9, 0xEAE4D8);
+box(adminGroup, 83, Y_PLAZA + 8.8, -81.1, 4.4, 17.6, 1.4, 0x546E7D, { matOpts: { roughness: 0.25, metalness: 0.28 } });
+for (let my = 3.2; my <= 16.0; my += 3.2) box(adminGroup, 83, Y_PLAZA + my, -80.35, 4.5, 0.24, 0.14, 0xEAE6DE);
 
-// 2019–2026 实拍确认的最新屋顶标语：「建中华名校  育民族英才」
 const roofBanner = new THREE.Mesh(
   new THREE.PlaneGeometry(34, 2.7),
   new THREE.MeshBasicMaterial({
@@ -978,13 +1131,11 @@ const roofBanner = new THREE.Mesh(
     transparent: true, side: THREE.DoubleSide,
   })
 );
-roofBanner.position.set(76, GROUND_Y + 19.2, -80.8); adminGroup.add(roofBanner);
+roofBanner.position.set(76, Y_PLAZA + 19.2, -80.8); adminGroup.add(roofBanner);
 
-// 东端标志性圆弧洁白塔楼（正面蓝紫校徽 + 4×5 红小方砖点阵 + 竖三行「仁爱 / 自主 / 创新」，右侧弧转白框窗）
-const eastWing = new THREE.Group(); eastWing.position.set(121, GROUND_Y, -82); eastWing.rotation.y = -0.32; adminGroup.add(eastWing);
+const eastWing = new THREE.Group(); eastWing.position.set(121, Y_PLAZA, -82); eastWing.rotation.y = -0.32; adminGroup.add(eastWing);
 box(eastWing, -3, 8.8, 0, 14, 17.6, 14.5, 0xEEECE6, { edge: true });
 cyl(eastWing, 4.0, 8.8, 0, 7.25, 7.25, 17.6, 0xEEECE6, { seg: 20 });
-// 东侧圆弧面 5 层白框窗户条带
 for (let fl = 0; fl < 5; fl++) {
   for (let wi = 0; wi < 4; wi++) {
     const wa = -0.5 + wi * 0.34;
@@ -998,17 +1149,15 @@ const mPlane = new THREE.Mesh(
 mPlane.position.set(-2.5, 8.8, 7.34);
 eastWing.add(mPlane);
 
-// 勤政楼与东端塔楼平滑衔接的砖红微弧段
 const arcSegs = 6, arcR = 26, arcCx = 110, arcCz = -108;
 for (let i = 0; i < arcSegs; i++) {
   const am = Math.PI * 0.5 - ((i + 0.5) / arcSegs) * 0.42;
   const seg = new THREE.Mesh(new THREE.BoxGeometry(4.4, 17.2, 13.5), [adminEndMat, adminEndMat, MAT(0xDDD6C8), MAT(0xDDD6C8), adminArcMat, adminArcMat]);
-  seg.position.set(arcCx + Math.cos(am) * (arcR - 6.5), GROUND_Y + 8.6, arcCz + Math.sin(am) * (arcR - 6.5));
+  seg.position.set(arcCx + Math.cos(am) * (arcR - 6.5), Y_PLAZA + 8.6, arcCz + Math.sin(am) * (arcR - 6.5));
   seg.rotation.y = Math.PI * 0.5 - am; seg.castShadow = true; seg.receiveShadow = true;
   adminGroup.add(seg);
 }
 
-// 9K 实拍 03/04 图最出彩的景观：广场北侧四座高低错落的灰白花岗岩「凤凰苑」文化景墙 + 绿篱花台！
 const wallGroup = new THREE.Group(); adminGroup.add(wallGroup);
 [
   { x: 96, z: -74.5, w: 9.2, h: 3.1, title: '凤 凰 苑' },
@@ -1016,27 +1165,28 @@ const wallGroup = new THREE.Group(); adminGroup.add(wallGroup);
   { x: 68, z: -74.5, w: 8.4, h: 2.4, title: null },
   { x: 54, z: -74.5, w: 8.0, h: 2.1, title: null },
 ].forEach((cw) => {
-  box(wallGroup, cw.x, GROUND_Y + cw.h / 2, cw.z, cw.w, cw.h, 0.72, 0xCCC9C2, { edge: true });
-  box(wallGroup, cw.x, GROUND_Y + 0.32, cw.z + 1.4, cw.w + 1.2, 0.64, 2.2, 0xB8B4AC);
-  box(wallGroup, cw.x, GROUND_Y + 0.72, cw.z + 1.4, cw.w + 0.4, 0.34, 1.5, 0x5A7E56);
+  box(wallGroup, cw.x, Y_PLAZA + cw.h / 2, cw.z, cw.w, cw.h, 0.72, 0xCCC9C2, { edge: true });
+  box(wallGroup, cw.x, Y_PLAZA + 0.32, cw.z + 1.4, cw.w + 1.2, 0.64, 2.2, 0xB8B4AC);
+  box(wallGroup, cw.x, Y_PLAZA + 0.72, cw.z + 1.4, cw.w + 0.4, 0.34, 1.5, 0x5A7E56);
   if (cw.title) {
     const wt = new THREE.Mesh(
       new THREE.PlaneGeometry(5.6, 1.3),
       new THREE.MeshBasicMaterial({ map: makeSignTex([cw.title], { fg: '#BA9448', transparent: true, font: 'bold 84px "Songti SC", serif', cw: 512, ch: 120 }), transparent: true })
     );
-    wt.position.set(cw.x, GROUND_Y + cw.h * 0.56, cw.z + 0.40); wallGroup.add(wt);
+    wt.position.set(cw.x, Y_PLAZA + cw.h * 0.56, cw.z + 0.40); wallGroup.add(wt);
   }
 });
 
 registerClickable(adminGroup, {
   title: '勤政楼（行政办公楼 · 校史馆）· 凤凰苑景墙',
   filter: F.admin,
-  note: '五层窑变砖红弧楼（一楼设校史陈列馆主馆，五楼设排练厅，西翼接青少年校外活动中心与学术报告厅），东端圆弧白墙嵌紫校徽与「仁爱·自主·创新」，屋顶 2019 年后更新为「建中华名校 育民族英才」，楼前设四座灰白花岗岩「凤凰苑」文化景墙。',
-  pinName: '勤政楼 · 校史馆', pinPos: [92, 23, -86], pinColor: '#A85243', priority: 9, tier: 1,
+  note: '五层窑变砖红弧楼（一楼设校史陈列馆主馆，五楼设排练厅，西翼接青少年校外活动中心与学术报告厅），背靠凤凰山坡，东端圆弧白墙嵌紫校徽与「仁爱·自主·创新」，屋顶更新为「建中华名校 育民族英才」，楼前设四座灰白花岗岩「凤凰苑」文化景墙。',
+  pinName: '勤政楼 · 校史馆', pinPos: [92, Y_PLAZA + 23, -86], pinColor: '#A85243', priority: 9, tier: 1,
 });
 
-// 精致小巧实景比例「天象馆」（紧连勤政楼最西端：深灰玻璃门厅「天象馆」+ 测地线银白半球穹顶！）
-const planetGroup = new THREE.Group(); planetGroup.position.set(37, GROUND_Y, -87.5); campus.add(planetGroup);
+// 坡脚圆形台座「天象馆」（抬升至 Y_PLAZA + 1.4 过渡至凤凰山坡脚与文昌A栋台地！）
+const planetGroup = new THREE.Group(); planetGroup.position.set(37, Y_PLAZA + 1.4, -87.5); campus.add(planetGroup);
+cyl(planetGroup, 0, -0.7, 0, 9.2, 10.2, 1.4, 0xD2CCC0, { seg: 24 });
 // 底层两层玻璃幕墙门厅
 box(planetGroup, 0, 4.4, 0, 12.2, 8.8, 12.2, 0x5A7682, { matOpts: { roughness: 0.24, metalness: 0.28 } });
 for (const mx of [-4.2, -1.4, 1.4, 4.2]) box(planetGroup, mx, 4.4, 6.14, 0.16, 8.8, 0.12, 0xE6E2DA);
@@ -1061,17 +1211,16 @@ registerClickable(planetGroup, {
   title: '天象馆',
   filter: F.admin,
   note: '紧连勤政楼与校外活动中心西端，底层玻璃幕墙门厅悬「天象馆」牌匾，顶覆精致银白测地线网格半球穹顶。',
-  pinName: '天象馆', pinPos: [37, 19, -87.5], pinColor: '#4E728A', priority: 8, tier: 2,
+  pinName: '天象馆', pinPos: [37, Y_PLAZA + 20.5, -87.5], pinColor: '#4E728A', priority: 8, tier: 2,
 });
 
 /* ============================================================================
-   6. 文昌大楼（A–E 五栋连廊巨舰：1:1 还原 9K 图冷白蓝顶帆船塔、两道斜拉天桥与 B/D/E 实锤标语！）
+   6. 文昌大楼（A–E 五栋连廊巨舰，Tier 2: Y_MID = 5.40 + 广场大石梯步爬升）
    ============================================================================ */
 const wenchangGroup = new THREE.Group(); campus.add(wenchangGroup);
 
-// 1:1 复刻 03_wenchang_center.jpg 的冷白瓷砖 + 一侧整列深灰格子大窗 + 邻侧洁白竖排金字墙 + 浅天蓝斜坡风帆塔！
 function addSailTower(parent, x, z, h = 23.2, { sideSign = null, winSide = -1 } = {}) {
-  const tg = new THREE.Group(); tg.position.set(x, GROUND_Y, z); parent.add(tg);
+  const tg = new THREE.Group(); tg.position.set(x, Y_MID, z); parent.add(tg);
   // 冷白修长塔身（宽阔正面，一半窗格一半白墙刻字！）
   box(tg, -0.6, h * 0.46, 0, 6.8, h * 0.92, 9.2, 0xEEF0F2, { edge: true });
   const wz = winSide * 2.1;
@@ -1107,12 +1256,11 @@ const wcBlocks = [
   { x: -34, z: +20, w: 68, h: 17.8, d: 12.8, ry: 0 },
 ];
 wcBlocks.forEach((b) => {
-  const blk = makeBlock(wenchangGroup, { ...b, floors: 5, cols: 14, ...wcStyle });
-  // 还原 9K 实拍教学楼顶部的深灰缓坡瓦脊（川西学院风韵！）
+  const blk = makeBlock(wenchangGroup, { ...b, baseY: Y_MID, floors: 5, cols: 14, ...wcStyle });
   pitchedRoof(blk, -b.w * 0.18, b.h + 0.65, 0, b.w * 0.52, b.d * 0.86, 2.2, 0x5C636B, 'x');
 });
 
-makeBlock(wenchangGroup, { x: 1.0, z: -36, w: 11.2, h: 13.4, d: 126, floors: 4, cols: 22, wall: '#EEECE6', win: '#637F91', stripe: '#C68876', stripeH: 0.18 });
+makeBlock(wenchangGroup, { x: 1.0, z: -36, w: 11.2, h: 13.4, d: 126, baseY: Y_MID, floors: 4, cols: 22, wall: '#EEECE6', win: '#637F91', stripe: '#C68876', stripeH: 0.18 });
 
 // 实拍逐栋放大核实确认的三组八字标语（A/C 栋属客观盲区，保持素雅留白不臆造）
 const bWallSign = makeSignTex(['B栋', '治学严谨', '为人师表'], { bg: '#EEF0F2', fg: '#B49149', vertical: true, font: 'bold 54px "Songti SC", serif', cw: 360, ch: 680 });
@@ -1124,8 +1272,8 @@ addSailTower(wenchangGroup, 7.6, -61, 24.0, { sideSign: bWallSign, winSide: 1 })
 addSailTower(wenchangGroup, 7.6, -15, 24.0, { sideSign: dWallSign, winSide: -1 });
 addSailTower(wenchangGroup, 7.6, +20, 23.2, { sideSign: eWallSign, winSide: -1 });
 
-// 文昌大楼正东门廊（洁净优雅的跨塔钢网架拱桥 + 深红「四川省示范高中」+ 顶金字「文昌大楼」+ 实心宽大石阶！）
-const portal = new THREE.Group(); portal.position.set(8.5, GROUND_Y, -38); wenchangGroup.add(portal);
+// 文昌大楼正东门廊（Tier 2 = 5.40，外接下沉至校前广场 2.35 的两段式宏伟宽大石梯步！）
+const portal = new THREE.Group(); portal.position.set(8.5, Y_MID, -38); wenchangGroup.add(portal);
 box(portal, -2, 1.45, 0, 12.0, 2.9, 36, 0xE2DBD0);
 box(portal, -2, 9.5, 0, 8.2, 11.0, 19.0, 0xEEEBE4);
 const led = new THREE.Mesh(
@@ -1134,7 +1282,9 @@ const led = new THREE.Mesh(
 );
 led.position.set(2.15, 9.6, 0); led.rotation.y = Math.PI / 2; portal.add(led);
 
-addSolidStairs(portal, { x: 4.0, z: 0, baseY: 0, width: 14.2, steps: 10, totalH: 2.9, depth: 7.8, dirX: 1, dirZ: 0, color: 0xDDD8CE });
+// 上段门厅石阶（5.4 → 8.3）+ 下段跨越台地大石梯步（校前广场 2.35 → 文昌台地 5.40！）
+addSolidStairs(portal, { x: 4.0, z: 0, baseY: 0, width: 14.2, steps: 10, totalH: 2.9, depth: 7.4, dirX: 1, dirZ: 0, color: 0xDDD8CE });
+addSolidStairs(wenchangGroup, { x: 22.0, z: -38, baseY: Y_PLAZA, width: 18.0, steps: 12, totalH: Y_MID - Y_PLAZA, depth: 9.2, dirX: 1, dirZ: 0, color: 0xE2DCD1, flare: 0.25 });
 for (const cz of [-8.2, 8.2]) {
   box(portal, 7.4, 1.15, cz, 7.6, 2.3, 1.8, 0xB8B2A8);
   box(portal, 7.4, 2.36, cz, 7.0, 0.3, 1.2, 0x587F54);
@@ -1163,9 +1313,9 @@ const goldTitle = new THREE.Mesh(
 );
 goldTitle.position.set(2.8, 24.4, 0); goldTitle.rotation.y = Math.PI / 2; portal.add(goldTitle);
 
-// 9K 实拍 03 图标志性两道白色斜拉钢桁架天桥（A–B 栋间 & D–E 栋间！）
+// 两道白色斜拉钢桁架天桥（A–B 栋间 & D–E 栋间）
 for (const [sz, dir] of [[-75.5, -1], [2.5, 1]]) {
-  const brG = new THREE.Group(); brG.position.set(7.6, GROUND_Y + 6.4, sz); wenchangGroup.add(brG);
+  const brG = new THREE.Group(); brG.position.set(7.6, Y_MID + 6.4, sz); wenchangGroup.add(brG);
   box(brG, 0, 0, 0, 3.2, 0.42, 22, 0xEAECEF, { rx: dir * 0.25 });
   box(brG, 0, 2.2, 0, 3.4, 0.24, 22, 0xD8DDE2, { rx: dir * 0.25 });
   for (let bz = -9; bz <= 9; bz += 2.25) {
@@ -1174,11 +1324,15 @@ for (const [sz, dir] of [[-75.5, -1], [2.5, 1]]) {
   }
 }
 for (const [lx, lz, lry] of [[-74, -84, 0.26], [-74, -56, -0.22], [-74, -26, 0.24], [-74, 4, -0.20], [-74, 28, 0.22]]) {
-  makeBlock(wenchangGroup, { x: lx, z: lz, w: 15, h: 11.2, d: 12, floors: 3, cols: 4, wall: '#EEE9DF', win: '#637F91', stripe: '#C68876', stripeH: 0.22, ry: lry });
+  makeBlock(wenchangGroup, { x: lx, z: lz, w: 15, h: 11.2, d: 12, baseY: Y_MID, floors: 3, cols: 4, wall: '#EEE9DF', win: '#637F91', stripe: '#C68876', stripeH: 0.22, ry: lry });
+}
+// 文昌台地西侧爬升至书案路（Tier 3 = 9.00）的三处宽阔石阶步道
+for (const sz of [-58, -22, 22]) {
+  addSolidStairs(wenchangGroup, { x: -88, z: sz, baseY: Y_MID, width: 7.5, steps: 12, totalH: Y_AUX - Y_MID, depth: 6.4, dirX: 1, dirZ: 0, color: 0xDDD6C8 });
 }
 
-// 西南角圆形造型绿篱转盘环岛
-const loopG = new THREE.Group(); loopG.position.set(-76, GROUND_Y + 0.05, 48); wenchangGroup.add(loopG);
+// 西南角圆形造型绿篱转盘环岛（坐落 Tier 2 坡脚，背倚 Tier 3 翠绿草坡！）
+const loopG = new THREE.Group(); loopG.position.set(-74, Y_MID + 0.05, 46); wenchangGroup.add(loopG);
 cyl(loopG, 0, 0.04, 0, 12.5, 12.5, 0.08, 0xDCD6CA, { seg: 28, cast: false });
 cyl(loopG, 0, 0.14, 0, 6.2, 6.5, 0.28, 0xD5CFC3, { seg: 24 });
 cyl(loopG, 0, 0.34, 0, 5.6, 5.6, 0.22, 0x628A5B, { seg: 24 });
@@ -1191,30 +1345,28 @@ tree(loopG, 0, 0, { baseY: 0.3, h: 2.2, r: 2.3, leaf: 0x527B52 });
 registerClickable(wenchangGroup, {
   title: '文昌大楼（A–E 五栋连廊教学群）',
   filter: F.teaching,
-  note: '由 A、B、C、D、E 五栋教学楼连廊串联，东端设玻璃帆船塔（「知识巨舰」意象），翼间分别为励志园/隽才园/致用园/活书园，西端配 6 座阶梯教室，西南角配圆形造型绿篱环岛。',
-  pinName: '文昌大楼 A–E 栋', pinPos: [-8, 30, -38], pinColor: '#244F45', priority: 10, tier: 1,
+  note: '坐落于高出校前广场约 3 米的第二级教学台地（门前宏伟大石梯步串联），由 A–E 五栋连廊串联，东端设玻璃帆船塔（「知识巨舰」意象），翼间为四大主题园，西端配阶梯教室与西南环岛。',
+  pinName: '文昌大楼 A–E 栋', pinPos: [-8, Y_MID + 29, -38], pinColor: '#244F45', priority: 10, tier: 1,
 });
 
 /* ============================================================================
-   7. 教学辅助区：明谦楼（南）+ 文杰楼（北）+ 琥珀黄弧塔 + 双波浪天桥 + 逸夫楼
+   7. 教学辅助区（Tier 3: Y_AUX = 9.00）：明谦楼 + 文杰楼 + 外凸弧面黄墙高塔 + 逸夫楼
    ============================================================================ */
 const labGroup = new THREE.Group(); campus.add(labGroup);
 const labMatStyle = { wall: '#F2EEE7', win: '#6D899B', stripe: '#CF9384', stripeH: 0.25, endSolidColor: 0xECE8E0 };
 
-makeBlock(labGroup, { x: -158, z: +20, w: 86, h: 18.2, d: 14, floors: 5, cols: 16, ...labMatStyle });
-makeBlock(labGroup, { x: -158, z: -26, w: 86, h: 18.2, d: 14, floors: 5, cols: 16, ...labMatStyle });
-makeBlock(labGroup, { x: -162, z: -3, w: 12, h: 15.2, d: 34, floors: 4, cols: 6, wall: '#EFEBE2', win: '#6D899B', stripe: '#B87466', stripeH: 0.32 });
+makeBlock(labGroup, { x: -158, z: +20, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floors: 5, cols: 16, ...labMatStyle });
+makeBlock(labGroup, { x: -158, z: -26, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floors: 5, cols: 16, ...labMatStyle });
+makeBlock(labGroup, { x: -162, z: -3, w: 12, h: 15.2, d: 34, baseY: Y_AUX, floors: 4, cols: 6, wall: '#EFEBE2', win: '#6D899B', stripe: '#B87466', stripeH: 0.32 });
 
 // 灰白方盒楼梯塔（顶部「口」字方框）+ 正面外凸微弧暖黄高墙板（中部 3 格竖向窗洞）
 for (const tz of [-26, 20]) {
-  const yTower = new THREE.Group(); yTower.position.set(-113.5, GROUND_Y, tz); labGroup.add(yTower);
-  // 后部灰白方盒楼梯间主体与顶部「口」字挑檐方框
+  const yTower = new THREE.Group(); yTower.position.set(-113.5, Y_AUX, tz); labGroup.add(yTower);
   box(yTower, -0.4, 9.2, 0, 4.2, 18.4, 6.2, 0xEAE6DD, { edge: true });
   box(yTower, -0.4, 20.6, 0, 4.4, 0.55, 6.4, 0xEFECE4);
   for (const [cx, cz] of [[-2.1, -2.7], [-2.1, 2.7], [1.4, -2.7], [1.4, 2.7]]) {
     box(yTower, cx, 19.4, cz, 0.55, 2.2, 0.55, 0xE6E2D9);
   }
-  // 前部微外凸鼓形弧面明黄高墙板（逐段拟合柔美弧面 + 两侧实板 + 中段 3 格竖向透空窗框）
   const segs = 12, panelH = 18.6;
   for (let s = 0; s < segs; s++) {
     const t = (s + 0.5) / segs;
@@ -1234,7 +1386,7 @@ for (const tz of [-26, 20]) {
 }
 
 // 庭院上空双波浪雾蓝钢构连廊
-const waveBridge = new THREE.Group(); waveBridge.position.set(-124, GROUND_Y, -3); labGroup.add(waveBridge);
+const waveBridge = new THREE.Group(); waveBridge.position.set(-124, Y_AUX, -3); labGroup.add(waveBridge);
 for (const [pz, px] of [[-13, -2], [-13, 2], [0, -2], [0, 2], [13, -2], [13, 2]]) box(waveBridge, px, 5.4, pz, 0.65, 10.8, 0.65, 0xDFDAD0);
 box(waveBridge, 0, 7.6, 0, 4.5, 0.48, 32, 0xE4DFD5);
 const wavePts = [];
@@ -1244,18 +1396,18 @@ for (let i = 0; i <= 24; i++) {
 }
 const waveMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wavePts), 36, 0.30, 8, false), MAT(0x7B91A0, { metalness: 0.32, roughness: 0.48 }));
 waveMesh.castShadow = true; waveBridge.add(waveMesh);
-addSolidStairs(labGroup, { x: -115, z: 20, baseY: GROUND_Y, width: 7.5, steps: 5, totalH: 1.2, depth: 3.4, dirX: 1, dirZ: 0, color: 0xE2DBD0 });
+addSolidStairs(labGroup, { x: -115, z: 20, baseY: Y_AUX, width: 7.5, steps: 5, totalH: 1.2, depth: 3.4, dirX: 1, dirZ: 0, color: 0xE2DBD0 });
 
 registerClickable(labGroup, {
   title: '明谦楼（实验楼）· 文杰楼（信息楼）',
   filter: F.lab,
-  note: '位于文昌大楼正西、书案路与环溪路之间，H 型平行双翼：南排明谦楼（实验楼）、北排文杰楼（信息楼），配标志性暖黄弧面楼梯塔与庭院双波浪跨路天桥。',
-  pinName: '明谦楼 · 文杰楼', pinPos: [-156, 23, -3], pinColor: '#B58F3D', priority: 8, tier: 1,
+  note: '坐落于第三级西侧教学辅助台地（高出文昌台地约 3.6 米），H 型平行双翼：南排明谦楼（实验楼）、北排文杰楼（信息楼），配标志性灰白方盒＋外凸弧面明黄高墙塔与双波浪跨路天桥。',
+  pinName: '明谦楼 · 文杰楼', pinPos: [-156, Y_AUX + 23, -3], pinColor: '#B58F3D', priority: 8, tier: 1,
 });
 
-// 逸夫楼（高级烟熏赭红主塔 + 暖白翼 + 带细铝框半透反射灰蓝玻璃展厅！）
-const yifuGroup = new THREE.Group(); yifuGroup.position.set(-158, GROUND_Y, -90); campus.add(yifuGroup);
-makeBlock(yifuGroup, { x: -8, z: 0, w: 50, h: 17.5, d: 14, floors: 5, cols: 10, wall: '#F2EFE8', win: '#6C8798', stripe: '#E4DFD6', stripeH: 0.22 });
+// 逸夫楼（Tier 3 = 9.00：烟熏赭红主塔 + 暖白翼 + 艺术教学中心玻璃门厅）
+const yifuGroup = new THREE.Group(); yifuGroup.position.set(-158, Y_AUX, -90); campus.add(yifuGroup);
+makeBlock(yifuGroup, { x: -8, z: 0, w: 50, h: 17.5, d: 14, baseY: 0, floors: 5, cols: 10, wall: '#F2EFE8', win: '#6C8798', stripe: '#E4DFD6', stripeH: 0.22 });
 box(yifuGroup, 19, 9.8, 1.0, 10.5, 19.6, 15.2, 0x98746C, { edge: true });
 const yfSign = new THREE.Mesh(
   new THREE.PlaneGeometry(3.8, 12.5),
@@ -1276,13 +1428,13 @@ registerClickable(yifuGroup, {
   title: '逸夫楼（艺术教学中心）',
   filter: F.lab,
   note: '位于怀昔园北侧、隔环溪路对望沁馨苑食堂，2014 年竣工，邵逸夫先生捐资援建。',
-  pinName: '逸夫楼 · 艺术中心', pinPos: [-144, 23, -90], pinColor: '#8C675F', priority: 7, tier: 2,
+  pinName: '逸夫楼 · 艺术中心', pinPos: [-144, Y_AUX + 23, -90], pinColor: '#8C675F', priority: 7, tier: 2,
 });
 
 /* ============================================================================
-   8. 怀昔园 & 跪象池（温润古建园林微雕：古砖红仿老校门、状元桥、荷塘垂柳、微缩楼、八角亭）
+   8. 怀昔园 & 跪象池（Tier 3: Y_AUX = 9.00，含独立落位广场的孔子像与书案路雕塑）
    ============================================================================ */
-const gardenGroup = new THREE.Group(); gardenGroup.position.set(-134, GROUND_Y, -58); campus.add(gardenGroup);
+const gardenGroup = new THREE.Group(); gardenGroup.position.set(-134, Y_AUX, -58); campus.add(gardenGroup);
 box(gardenGroup, 0, 0.06, 0, 44, 0.12, 26, 0x7E9C6F, { cast: false });
 const pond = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 11.5, 0.16, 28), MAT(0x4E7D73, { roughness: 0.25, metalness: 0.16 }));
 pond.scale.set(1.35, 1, 0.72); pond.position.set(-3, 0.12, 2); gardenGroup.add(pond);
@@ -1352,12 +1504,11 @@ const pavRoof = new THREE.Mesh(new THREE.ConeGeometry(2.95, 1.55, 8), MAT(0x5056
 pavRoof.position.y = 5.25; pavRoof.castShadow = true; pav.add(pavRoof);
 sphere(pav, 0, 6.1, 0, 0.24, 0xC6A254);
 
-// 2024 生态蓬中实拍新增：孔子拱礼立像 + 米黄论语基座 + 树状月季花园（位于文昌东侧北花坛，零碰撞）
-const confuciusG = new THREE.Group(); confuciusG.position.set(154, 0, -16); gardenGroup.add(confuciusG);
+// 孔子拱礼立像 + 米黄论语基座 + 树状月季花园（精确贴合广场北花坛 Tier 1 = Y_PLAZA，绝不悬空！）
+const confuciusG = new THREE.Group(); confuciusG.position.set(164, Y_PLAZA - Y_AUX, -14); gardenGroup.add(confuciusG);
 box(confuciusG, 0, 0.06, 0, 10.5, 0.12, 9.5, 0x6F9462, { cast: false });
 box(confuciusG, 0, 0.75, 0, 1.35, 1.5, 1.35, 0xDFD5C0, { edge: true });
 box(confuciusG, 0, 1.55, 0, 1.52, 0.16, 1.52, 0xEAE2D0);
-// 汉白玉孔子全身拱礼立像
 cyl(confuciusG, 0, 2.75, 0, 0.42, 0.56, 2.2, 0xF3F1EC, { seg: 12 });
 box(confuciusG, 0.18, 3.05, 0, 0.48, 0.42, 0.62, 0xF3F1EC);
 sphere(confuciusG, 0, 4.08, 0, 0.28, 0xF3F1EC);
@@ -1369,16 +1520,15 @@ for (const [rx, rz] of [[-3.4, -2.6], [-3.2, 2.6], [3.2, -2.4], [3.4, 2.4]]) {
   sphere(confuciusG, rx - 0.22, 1.62, rz - 0.18, 0.20, 0xE26A7E, { cast: false });
 }
 
-// 2022 陈亮摄影实拍新增：红砂岩历代先贤名人高浮雕长墙 + 「未来在自己手中」舵轮青铜雕塑与白花春树（书案路绿带边）
-const sagesWall = new THREE.Group(); sagesWall.position.set(53, 0, 18); gardenGroup.add(sagesWall);
+// 红砂岩历代先贤名人高浮雕长墙 + 「未来在自己手中」舵轮青铜雕塑（稳落书案路绿带 Tier 3 = Y_AUX）
+const sagesWall = new THREE.Group(); sagesWall.position.set(42, 0, 18); gardenGroup.add(sagesWall);
 box(sagesWall, 0, 0.22, 0, 1.6, 0.44, 13.0, 0xCFC9BE);
 box(sagesWall, 0, 1.92, 0, 0.85, 3.05, 11.8, 0xB86A52, { edge: true });
 for (let si = -4.2; si <= 4.2; si += 2.1) {
   box(sagesWall, 0.46, 1.85, si, 0.16, 2.25, 0.95, 0xC67B62);
   sphere(sagesWall, 0.50, 2.85, si, 0.24, 0xCC8268);
 }
-// 「未来在自己手中」握舵学子青铜雕塑 + 满树白花春树
-const futureG = new THREE.Group(); futureG.position.set(53, 0, -6); gardenGroup.add(futureG);
+const futureG = new THREE.Group(); futureG.position.set(42, 0, -6); gardenGroup.add(futureG);
 box(futureG, 0, 0.42, 0, 2.0, 0.84, 1.5, 0x9C443B);
 cyl(futureG, 0, 1.75, 0, 0.34, 0.44, 1.85, 0x54504B, { seg: 10 });
 sphere(futureG, 0, 2.85, 0, 0.24, 0x54504B);
@@ -1396,15 +1546,15 @@ registerClickable(gardenGroup, {
   title: '怀昔园 · 文化园区（百年老校记忆园）',
   filter: F.garden,
   note: '浓缩西街 20 号老校区百年记忆与八大文化园区：仿老校红砖二道门「蓬溪县立初级中學 / 求是·团结」、泮池单孔状元桥、「书案留印」微缩老楼、「凤凰磐涅」亮红双翼雕塑、重檐八角亭，及校园孔子立像、红砂岩先贤名人浮雕墙与「未来在自己手中」舵轮青铜雕塑。',
-  pinName: '怀昔园 · 文化园区', pinPos: [-134, 11, -58], pinColor: '#A4493D', priority: 9, tier: 1,
+  pinName: '怀昔园 · 文化园区', pinPos: [-134, Y_AUX + 11, -58], pinColor: '#A4493D', priority: 9, tier: 1,
 });
 
 /* ============================================================================
-   9. 生活区：莫兰迪豆沙青绿「沁馨苑」食堂 + 柔粉阳台「文凰/栖梧/文凤居」+ 2024 综合楼
+   9. 依山高台生活区（Tier 4: Y_LIFE = 14.20）：沁馨苑食堂 + 文凰/栖梧/文凤居 + 2025综合楼（Tier 3）
    ============================================================================ */
 const lifeGroup = new THREE.Group(); campus.add(lifeGroup);
 
-const canteen = new THREE.Group(); canteen.position.set(-158, GROUND_Y, -132); lifeGroup.add(canteen);
+const canteen = new THREE.Group(); canteen.position.set(-158, Y_LIFE, -134); lifeGroup.add(canteen);
 box(canteen, 0, 5.8, 0, 52, 11.6, 22, 0xF2EFE7, { edge: true });
 box(canteen, 0, 6.2, 11.1, 38, 8.6, 0.18, 0x72A699, { matOpts: { roughness: 0.28, metalness: 0.18 } });
 for (let mx = -18; mx <= 18; mx += 4.5) box(canteen, mx, 6.2, 11.22, 0.14, 8.6, 0.1, 0xECEAE4);
@@ -1420,14 +1570,15 @@ const qxSign = new THREE.Mesh(
 qxSign.position.set(2, 4.4, 13.24); canteen.add(qxSign);
 box(canteen, -29, 5.5, 0, 7.5, 11.0, 18, 0xEFEBE2, { edge: true });
 for (const ly of [3.6, 7.4]) box(canteen, -29, ly, 9.1, 7.2, 0.75, 0.14, 0xAEB2B6);
-addSolidStairs(canteen, { x: 20, z: 11.2, baseY: 0, width: 12, steps: 8, totalH: 2.2, depth: 7.0, dirX: 0, dirZ: 1, color: 0xBC7766 });
-for (const px of [-14, -6, 2, 10]) tree(canteen, px, 14.5, { baseY: 0, palm: true, h: 3.3 });
+// 沁馨苑门前依山长台阶：从下方环溪路/逸夫楼台地（9.00）攀升 +5.2m 直上食堂高台（14.20）！
+addSolidStairs(lifeGroup, { x: -156, z: -114, baseY: Y_AUX, width: 14, steps: 18, totalH: Y_LIFE - Y_AUX, depth: 9.2, dirX: 0, dirZ: 1, color: 0xBC7766 });
+for (const px of [-14, -6, 2, 10]) tree(canteen, px, 14.2, { baseY: 0, palm: true, h: 3.3 });
 sphere(canteen, -28, 1.25, 14.2, 1.3, 0xD8D2C6, { sx: 1.1, sy: 1.35, sz: 0.7 });
 
 function makeDormBuilding(parent, x, z, w, d, ry = 0, nameText = null) {
-  const dg = new THREE.Group(); dg.position.set(x, GROUND_Y, z); dg.rotation.y = ry; parent.add(dg);
+  const dg = new THREE.Group(); dg.position.set(x, Y_LIFE, z); dg.rotation.y = ry; parent.add(dg);
   const h = 20.2;
-  const body = makeBlock(dg, { x: 0, z: 0, w, h, d, floors: 6, cols: Math.max(8, Math.round(w / 5)), wall: '#D18E7E', win: '#6C8695', stripe: '#F1EDE6', stripeH: 0.14, kind: 'dorm', endSolidColor: 0xCC8A7B });
+  const body = makeBlock(dg, { x: 0, z: 0, w, h, d, baseY: 0, floors: 6, cols: Math.max(8, Math.round(w / 5)), wall: '#D18E7E', win: '#6C8695', stripe: '#F1EDE6', stripeH: 0.14, kind: 'dorm', endSolidColor: 0xCC8A7B });
   body.position.y = 0;
   box(dg, 0, h - 1.5, 0, w + 0.16, 3.1, d + 0.16, 0xEFECE6);
   const bays = Math.max(4, Math.floor((w - 6) / 7.5));
@@ -1451,39 +1602,37 @@ function makeDormBuilding(parent, x, z, w, d, ry = 0, nameText = null) {
   return dg;
 }
 
-makeDormBuilding(lifeGroup, -220, -96, 48, 16, 0.22, '文凰居');
+makeDormBuilding(lifeGroup, -222, -96, 46, 16, 0.22, '文凰居');
 makeDormBuilding(lifeGroup, -244, -12, 82, 16.5, Math.PI / 2, '栖梧居');
-// 栖梧居门前曲线花园步道（对照彩色平面图）
-box(lifeGroup, -228, GROUND_Y + 0.08, -12, 14, 0.14, 58, 0x8EA87C, { cast: false });
-for (let gz = -36; gz <= 12; gz += 12) box(lifeGroup, -228 + Math.sin(gz * 0.12) * 3.5, GROUND_Y + 0.16, gz, 2.6, 0.06, 11.5, 0xDDD6C8, { cast: false });
+box(lifeGroup, -228, Y_LIFE + 0.08, -12, 14, 0.14, 58, 0x8EA87C, { cast: false });
+for (let gz = -36; gz <= 12; gz += 12) box(lifeGroup, -228 + Math.sin(gz * 0.12) * 3.5, Y_LIFE + 0.16, gz, 2.6, 0.06, 11.5, 0xDDD6C8, { cast: false });
 
-// 西北角「超市」（栖梧居与文凤居拐角，对照彩色平面图）
-makeBlock(lifeGroup, { x: -246, z: 44, w: 20, h: 7.4, d: 15, floors: 2, cols: 5, wall: '#F0EBE2', win: '#637F91', stripe: '#C6886C', stripeH: 0.20 });
+// 西北角高台「超市」
+makeBlock(lifeGroup, { x: -246, z: 44, w: 20, h: 7.4, d: 15, baseY: Y_LIFE, floors: 2, cols: 5, wall: '#F0EBE2', win: '#637F91', stripe: '#C6886C', stripeH: 0.20 });
 
-// 文凤居（紧邻 2025 综合楼西侧，对照 2025-11 实拍与平面图）
-makeDormBuilding(lifeGroup, -216, 76, 68, 16.5, 0.26, '文凤居');
+// 文凤居（坐落 Tier 4 南缘高台，下望 2025 新综合楼）
+makeDormBuilding(lifeGroup, -216, 73, 66, 16.5, 0.22, '文凤居');
+addSolidStairs(lifeGroup, { x: -206, z: 92, baseY: Y_AUX, width: 8.5, steps: 16, totalH: Y_LIFE - Y_AUX, depth: 8.0, dirX: 0, dirZ: 1, color: 0xDDD6C8 });
 
-// 2025 建成投用「新建综合楼（9407.55㎡）」——精确落位原「怡园」地块（文凤居东南侧、明谦楼南侧、篮球场正西隔英才路！）
-const zhl = new THREE.Group(); zhl.position.set(-174, GROUND_Y, 102); lifeGroup.add(zhl);
-// 楼前「综合楼广场」石板地坪
+// 2025 建成投用「新建综合楼（9407.55㎡）」——坐落 Tier 3（9.00）原「怡园」地块，背倚文凤居高台！
+const zhl = new THREE.Group(); zhl.position.set(-168, Y_AUX, 108); lifeGroup.add(zhl);
 box(zhl, 0, 0.08, 15, 58, 0.16, 20, 0xE2DBD0, { cast: false });
-makeBlock(zhl, { x: 0, z: 0, w: 54, h: 18.2, d: 18, floors: 5, cols: 12, wall: '#EDE6D8', win: '#4C6274', stripe: '#C4775E', stripeH: 0.18 });
+makeBlock(zhl, { x: 0, z: 0, w: 54, h: 18.2, d: 18, baseY: 0, floors: 5, cols: 12, wall: '#EDE6D8', win: '#4C6274', stripe: '#C4775E', stripeH: 0.18 });
 for (let vx = -22; vx <= 22; vx += 8.8) box(zhl, vx, 9.1, 9.14, 2.1, 18.2, 0.34, 0xC67B62);
-// 底层中部深色雨棚入口（2025-11 实拍特征！）
 box(zhl, 0, 4.1, 12.0, 22, 0.85, 5.6, 0x52575E);
 for (const px of [-8.5, -2.8, 2.8, 8.5]) cyl(zhl, px, 2.0, 14.2, 0.36, 0.36, 4.0, 0xE6E0D4, { seg: 10 });
 
 registerClickable(lifeGroup, {
-  title: '生活区：沁馨苑食堂 · 学生公寓 · 2025 新综合楼',
+  title: '高台生活区：沁馨苑食堂 · 学生公寓 · 2025 新综合楼',
   filter: F.life,
-  note: '环溪路外侧生活区：东北青绿玻璃「沁馨苑」食堂（与行政区学术报告厅分设）；西侧 6 层粉橙阳台「文凰居」「栖梧居」「文凤居」及西北角超市；原「怡园」地块建成 2025 投用的 5 层综合楼。',
-  pinName: '沁馨苑 · 学生公寓', pinPos: [-168, 22, -130], pinColor: '#568A7C', priority: 9, tier: 1,
+  note: '依山坐落于全校最高的第四级生活台地（高出操场约 14 米）：东北切坡高台「沁馨苑」食堂配长石梯步；环溪路外圈沿坡上行至 6 层粉橙阳台「文凰居」「栖梧居」「文凤居」及超市；下方原「怡园」台地为 2025 新综合楼。',
+  pinName: '沁馨苑 · 学生公寓', pinPos: [-168, Y_LIFE + 22, -130], pinColor: '#568A7C', priority: 9, tier: 1,
 });
 registerClickable(zhl, {
   title: '2025 新建综合楼（原怡园地块）· 文凤居',
   filter: F.life,
-  note: '2023 开工、2025 建成投用（总建面 9407.55㎡，含地下车库与教室办公室），精确落位原「怡园」地块——紧邻文凤居、明谦楼与篮球运动场，5 层橙红米白竖条立面配深色雨棚与综合楼广场。',
-  pinName: '2025 新综合楼', pinPos: [-174, 24, 102], pinColor: '#B56652', priority: 8, tier: 1,
+  note: '2023 开工、2025 建成投用（总建面 9407.55㎡，含地下车库与教室办公室），坐落原「怡园」台地——背靠文凤居高台、东邻篮球运动场，5 层橙红米白竖条立面配深色雨棚与综合楼广场。',
+  pinName: '2025 新综合楼', pinPos: [-168, Y_AUX + 24, 108], pinColor: '#B56652', priority: 8, tier: 1,
 });
 
 /* ============================================================================
@@ -1534,9 +1683,8 @@ standSegs.forEach(([sz, slen, col]) => {
   for (let st = 0; st < 5; st++) box(stand, -0.4 + st * 1.05, 0.52 + (4 - st) * 0.60, sz, 1.08, 0.54, slen - 0.35, col);
 });
 
-// 1:1 复刻实拍「马鞍双翼四飘带波浪」多功能体育馆
-// 参数化圆角矩形外壳 + 南北翘起中央下凹流动马鞍曲面 + 四层逐级外挑银白铝板飘带 + 双曲银白屋面
-const gym = new THREE.Group(); gym.position.set(-4, GROUND_Y, 122); sportsGroup.add(gym);
+// 1:1 复刻实拍「马鞍双翼四飘带波浪」多功能体育馆（高踞看台上方 Tier 2 = 5.40 独立台地！）
+const gym = new THREE.Group(); gym.position.set(-4, Y_MID, 122); sportsGroup.add(gym);
 // 洁净白灰花岗岩大基座平台 + 白色围栏
 box(gym, 0, 1.6, 0, 62, 3.2, 86, 0xE6E2DA, { edge: true });
 box(gym, 30.8, 3.7, 0, 0.22, 1.0, 85.6, 0xD8D6D0);
@@ -1668,83 +1816,83 @@ for (let sx = -18; sx <= 18; sx += 4.5) stoneBall(gym, sx, 58, 0.68);
 box(gym, 22, 0.38, 53, 11, 0.52, 4.2, 0xC89652);
 tree(gym, 26, 53, { baseY: 0.38, palm: true, h: 1.8 });
 
-// 室外 4 片篮球场 + 标准泳池与双圆戏水池
+// 室外 4 片篮球场（Tier 3 = 9.00）+ 标准泳池与双圆戏水池（过渡台地 Tier 2.5 = 6.20）
 const bballFloor = new THREE.Mesh(
   new THREE.BoxGeometry(72, 0.14, 52),
   new THREE.MeshStandardMaterial({ map: makeBasketballTex(2, 2, '#689688', '#BD6D5A'), roughness: 0.88 })
 );
-bballFloor.position.set(-92, GROUND_Y + 0.08, 100); bballFloor.receiveShadow = true; sportsGroup.add(bballFloor);
+bballFloor.position.set(-92, Y_AUX + 0.08, 100); bballFloor.receiveShadow = true; sportsGroup.add(bballFloor);
 for (const bx of [-122, -94, -89, -62]) for (const bz of [88, 112]) {
-  cyl(sportsGroup, bx, GROUND_Y + 1.8, bz, 0.11, 0.13, 3.5, 0x52575E, { seg: 6 });
-  box(sportsGroup, bx, GROUND_Y + 3.3, bz, 0.14, 1.25, 1.75, 0xF2EFE9);
+  cyl(sportsGroup, bx, Y_AUX + 1.8, bz, 0.11, 0.13, 3.5, 0x52575E, { seg: 6 });
+  box(sportsGroup, bx, Y_AUX + 3.3, bz, 0.14, 1.25, 1.75, 0xF2EFE9);
 }
-box(sportsGroup, -94, GROUND_Y + 0.12, 160, 68, 0.24, 42, 0xE4DDD2, { cast: false });
+box(sportsGroup, -94, Y_POOL + 0.12, 160, 68, 0.24, 42, 0xE4DDD2, { cast: false });
 const mainPool = new THREE.Mesh(new THREE.BoxGeometry(28, 0.12, 34), new THREE.MeshStandardMaterial({ map: makePoolTex(), roughness: 0.26 }));
-mainPool.position.set(-108, GROUND_Y + 0.22, 160); sportsGroup.add(mainPool);
-cyl(sportsGroup, -78, GROUND_Y + 0.22, 154, 7.6, 7.6, 0.16, 0x6BB6CC, { seg: 24, cast: false });
-cyl(sportsGroup, -67, GROUND_Y + 0.22, 166, 5.4, 5.4, 0.16, 0x76C0D4, { seg: 24, cast: false });
+mainPool.position.set(-108, Y_POOL + 0.22, 160); sportsGroup.add(mainPool);
+cyl(sportsGroup, -78, Y_POOL + 0.22, 154, 7.6, 7.6, 0.16, 0x6BB6CC, { seg: 24, cast: false });
+cyl(sportsGroup, -67, Y_POOL + 0.22, 166, 5.4, 5.4, 0.16, 0x76C0D4, { seg: 24, cast: false });
 
 registerClickable(sportsGroup, {
   title: '体育运动区：400米田径场 · 蓝黄看台 · 体育馆 · 泳池篮球场',
   filter: F.sports,
-  note: '含标准 400 米塑胶跑道、2026 贡嘎杯蓝黄分段露天看台与中央主席台、本校运营的银灰流线波浪多功能体育馆，以及西侧篮球场、游泳池与双圆戏水池。',
-  pinName: '400米田径场 · 体育馆', pinPos: [68, 14, 96], pinColor: '#A85243', priority: 9, tier: 1,
+  note: '田径场坐落校园最低一级台地，看台背后以白瓷砖高挡墙与毛石堡坎托起上方多功能体育馆（高出跑道约 5 米），更西侧逐级抬升至篮球场、泳池与戏水池。',
+  pinName: '400米田径场 · 体育馆', pinPos: [58, Y_MID + 14, 102], pinColor: '#A85243', priority: 9, tier: 1,
 });
 
 /* ============================================================================
-   11. 120+ 棵全校林荫乔木、四大庭院树阵、木质长凳与夜间路灯
+   11. 120+ 棵全校林荫乔木（自动贴合四级台地高程）、木质长凳与夜间路灯
    ============================================================================ */
 const treeSpots = [
   // 跪象路（东段）涂白林荫行道树
-  [25, -14], [25, 2], [25, 18], [25, 34], [25, 50], [25, 66], [25, 82], [25, 98], [25, 114], [25, 130],
-  // 书案路双排浓密林荫道
-  [-88, -94], [-88, -74], [-88, -54], [-88, -34], [-88, -14], [-88, 6], [-88, 26], [-88, 44],
+  [25, -14], [25, 2], [25, 18], [25, 34], [25, 50], [33, 70], [33, 92], [33, 114], [33, 136],
+  // 书案路双排浓密林荫道（Tier 3）
+  [-92, -94], [-92, -74], [-92, -54], [-92, -34], [-92, -14], [-92, 6], [-92, 26], [-92, 44],
   [-103, -82], [-103, -62], [-103, -42], [-103, -22], [-103, -2], [-103, 18], [-103, 38],
-  // 文昌大楼 A–E 四大庭院（励志园/隽才园/致用园/活书园）
+  // 文昌大楼 A–E 四大庭院（Tier 2）
   [-56, -78], [-38, -78], [-20, -78], [-54, -51], [-36, -51], [-18, -51],
   [-54, -25], [-36, -25], [-18, -25], [-56, 4], [-38, 4], [-20, 4],
-  // 明谦/文杰庭院苍翠大树
+  // 明谦/文杰庭院苍翠大树（Tier 3）
   [-192, -3], [-178, -10], [-178, 5], [-146, -11], [-146, 6], [-134, -3],
-  // 环溪路与生活区棕榈香樟林荫
-  [-204, -92], [-204, -68], [-204, -44], [-204, -20], [-204, 4], [-204, 28], [-204, 52], [-204, 72],
-  [-184, -110], [-130, -110], [-108, -110],
+  // 环溪路与生活区棕榈香樟林荫（Tier 4 / Tier 3）
+  [-210, -92], [-210, -68], [-210, -44], [-210, -20], [-210, 4], [-210, 28], [-210, 52],
+  [-184, -116], [-130, -116], [-106, -108],
   [-176, 56], [-150, 56], [-124, 56], [-98, 56], [-72, 56], [-44, 56], [-18, 56],
-  // 校园西界柔化林带
-  [-260, -68], [-260, -32], [-260, 4], [-260, 40], [-258, 86], [-234, 118],
-  // 文星路沿线行道树
+  // 校园西界高台林带（Tier 4）
+  [-260, -68], [-260, -32], [-260, 4], [-260, 40], [-252, 86], [-234, 118],
+  // 文星路沿线行道树（Tier 0）
   [-130, 196], [-96, 196], [-62, 196], [-28, 196], [8, 196], [42, 196], [76, 196], [110, 196], [142, 196],
 ];
 treeSpots.forEach(([tx, tz], i) => tree(campus, tx, tz, {
-  whitewash: tx === 25 || tx === -88,
+  baseY: getTerrainY(tx, tz),
+  whitewash: tx === 25 || tx === -92,
   h: 2.2 + (i % 3) * 0.42, r: 1.9 + (i % 4) * 0.28,
   pine: i % 9 === 0, palm: i % 13 === 5,
   blossom: i % 15 === 3 ? 0xD996A6 : null,
 }));
-// 书案路与怀昔园外校园木长凳
-for (const bz of [-68, -42, -16, 12]) bench(campus, -89.8, bz, Math.PI / 2);
+for (const bz of [-68, -42, -16, 12]) bench(campus, -91.5, bz, Math.PI / 2, Y_AUX + 0.05);
 
 const lampSpots = [
   [36, -68], [64, -68], [92, -68], [36, -25], [64, -25], [92, -25], [124, -25],
-  [21, -8], [21, 32], [21, 76], [21, 120],
-  [-94, -62], [-94, -18], [-94, 26], [-134, 56], [-80, 56],
+  [18, -8], [18, 28], [33, 76], [33, 120],
+  [-94, -62], [-94, -18], [-94, 26], [-134, 56], [-76, 56],
 ];
 lampSpots.forEach(([lx, lz]) => {
-  cyl(campus, lx, GROUND_Y + 2.7, lz, 0.07, 0.11, 5.4, 0x4E5156, { seg: 6 });
+  const ly = getTerrainY(lx, lz);
+  cyl(campus, lx, ly + 2.7, lz, 0.07, 0.11, 5.4, 0x4E5156, { seg: 6 });
   const lm = new THREE.MeshStandardMaterial({ color: 0xFFF3CF, emissive: 0xFFD27A, emissiveIntensity: 0 });
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.30, 8, 6), lm);
-  bulb.position.set(lx, GROUND_Y + 5.55, lz); campus.add(bulb); lampMats.push(lm);
+  bulb.position.set(lx, ly + 5.55, lz); campus.add(bulb); lampMats.push(lm);
   if (lampLights.length < 6) {
     const pt = new THREE.PointLight(0xFFD58A, 0, 44, 1.5);
-    pt.position.set(lx, GROUND_Y + 5.5, lz); campus.add(pt); lampLights.push(pt);
+    pt.position.set(lx, ly + 5.5, lz); campus.add(pt); lampLights.push(pt);
   }
 });
 
 /* ============================================================================
-   12. 动态校园、9 站导览、弹幕与真实校史
+   12. 动态校园、9 站导览、统一字号弹幕与真实校史
    ============================================================================ */
 function makeHomeBus() {
   const g = new THREE.Group();
-  // 2025 融媒体高清实拍：白色车身公路客运（核载30人）、深蓝窗带 + 翠绿与暖橙相间流线波浪腰带！
   box(g, 0, 1.62, 0, 10.2, 2.5, 2.7, 0xF3F1EC, { edge: true });
   box(g, 0, 0.86, 0, 10.3, 0.42, 2.74, 0x3D8A66);
   box(g, 0, 1.24, 0, 10.3, 0.26, 2.74, 0xDE7A3C);
@@ -1763,7 +1911,7 @@ function makeHomeBus() {
 }
 const fridayBuses = [];
 [[56, -49], [76, -49], [96, -49]].forEach(([bx, bz]) => {
-  const b = makeHomeBus(); b.position.set(bx, GROUND_Y + 0.12, bz); b.visible = false;
+  const b = makeHomeBus(); b.position.set(bx, Y_PLAZA + 0.12, bz); b.visible = false;
   campus.add(b); fridayBuses.push(b);
 });
 
@@ -1790,13 +1938,14 @@ function makeStudent(shirtCol, umbCol = 0xC46556) {
   umb.visible = false; g.add(umb); umbrellas.push(umb);
   return g;
 }
+// 立体校园步行路线：[x, z, y] 沿平段与坡道平顺上下行
 const ROUTES = [
-  [[146, -41], [28, -41]],
-  [[20, -40], [20, 48], [62, 48]],
-  [[-95, -80], [-95, 48], [-152, 48]],
-  [[-214, -108], [-158, -112], [-95, -110]],
-  [[-214, -40], [-214, 58], [-95, 58], [-95, -34]],
-  [[20, -20], [20, 72], [20, 122]],
+  [[146, -41, Y_PLAZA], [34, -41, Y_PLAZA], [22, -38, Y_MID]],
+  [[17, -40, Y_MID], [17, 46, Y_MID], [-46, 58, Y_MID], [-94, 58, Y_AUX]],
+  [[-95, -80, Y_AUX], [-95, 48, Y_AUX], [-152, 56, Y_AUX]],
+  [[-212, -108, Y_LIFE], [-156, -116, Y_LIFE], [-126, -116, Y_LIFE], [-102, -112, Y_AUX]],
+  [[-212, -40, Y_LIFE], [-212, 34, Y_LIFE], [-192, 56, Y_AUX], [-95, 58, Y_AUX]],
+  [[60, 60, GROUND_Y], [26, 68, Y_MID], [-44, 72, Y_MID], [-44, 146, Y_MID]],
 ];
 const shirtCols = [0x4B7FA8, 0x5A8BB5, 0xEFECE6, 0x4B7FA8, 0xC47464, 0x52887A];
 const umbCols = [0xC46556, 0x5A85A8, 0xCFA856, 0x826E9C, 0x5C947C];
@@ -1804,7 +1953,7 @@ const walkers = [];
 for (let i = 0; i < 36; i++) {
   const mesh = makeStudent(shirtCols[i % shirtCols.length], umbCols[i % umbCols.length]);
   mesh.position.y = GROUND_Y + 0.08; campus.add(mesh);
-  walkers.push({ mesh, route: ROUTES[i % ROUTES.length], u: (i * 0.17) % 1, dir: i % 2 === 0 ? 1 : -1, speed: 0.024 + (i % 5) * 0.007, offX: ((i % 3) - 1) * 1.6, offZ: (((i * 7) % 3) - 1) * 1.4 });
+  walkers.push({ mesh, route: ROUTES[i % ROUTES.length], u: (i * 0.17) % 1, dir: i % 2 === 0 ? 1 : -1, speed: 0.024 + (i % 5) * 0.007, offX: ((i % 3) - 1) * 1.3, offZ: (((i * 7) % 3) - 1) * 1.1 });
 }
 function sampleRoute(pts, u) {
   let total = 0; const segs = [];
@@ -1813,11 +1962,14 @@ function sampleRoute(pts, u) {
   for (let i = 0; i < segs.length; i++) {
     if (target <= segs[i] || i === segs.length - 1) {
       const t = segs[i] ? target / segs[i] : 0;
-      return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t, Math.atan2(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])];
+      const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t;
+      const z = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t;
+      const y = pts[i][2] + (pts[i + 1][2] - pts[i][2]) * t;
+      return [x, z, Math.atan2(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]), y];
     }
     target -= segs[i];
   }
-  return [pts[0][0], pts[0][1], 0];
+  return [pts[0][0], pts[0][1], 0, pts[0][2]];
 }
 
 const RAIN_COUNT = 1600;
@@ -1868,15 +2020,15 @@ function shortStatus(m) {
 }
 
 const TOUR_STOPS = [
-  { name: '全景俯瞰 · 凤凰山与学苑路', desc: '暖纸实景沙盘全貌 · 拖动旋转或点击任意建筑查看 64 幅实拍与百年校史', tgt: [4, 6, -12], from: [255, 144, 128], to: [195, 136, 218], dur: 6.5 },
-  { name: '学苑路 289 号正门 · 德才广场', desc: '古砖红石碑、透明玻璃景墙、三道风帆百叶门房与月假回家专车', tgt: [108, 4, -46], from: [224, 50, -10], to: [204, 42, -90], dur: 7.5 },
-  { name: '勤政楼（校史馆）· 天象馆', desc: '五层窑变砖红弧楼、「育民族英才」、一层校史陈列馆主馆与测地线穹顶', tgt: [72, 10, -86], from: [120, 48, 14], to: [32, 46, 8], dur: 7.5 },
-  { name: '文昌大楼 A–E 五栋连廊巨舰', desc: '冷白蓝顶帆船塔、跨塔拱形钢网架、斜拉天桥与东侧月季花园孔子立像', tgt: [-10, 12, -36], from: [92, 46, 4], to: [88, 54, -96], dur: 8.0 },
-  { name: '明谦楼 · 文杰楼与双波浪天桥', desc: '暖香槟黄弧面楼梯塔、双波浪连廊、书案路先贤浮雕墙与「未来在自己手中」铜雕', tgt: [-144, 10, -3], from: [-72, 44, 54], to: [-82, 42, -54], dur: 7.5 },
-  { name: '怀昔园 · 文化园区（百年老校记忆）', desc: '红砖波浪门楼「求是·团结」、单孔状元桥、「凤凰磐涅」双翼雕塑与重檐八角亭', tgt: [-134, 4, -58], from: [-96, 28, -28], to: [-110, 25, -84], dur: 7.5 },
-  { name: '沁馨苑食堂 · 学生公寓 · 2025新综合楼', desc: '青绿沁馨苑、德馨园与文凰/栖梧/文凤居、原怡园地块 2025 投用新综合楼', tgt: [-174, 10, 62], from: [-95, 58, 170], to: [-185, 56, -42], dur: 7.5 },
-  { name: '400米标准田径场 · 五环主席台与蓝黄看台', desc: '2024大修鲜红跑道、奥运五环主席台与蓝黄分段露天看台', tgt: [76, 6, 88], from: [212, 56, 122], to: [150, 64, 196], dur: 7.5 },
-  { name: '多功能体育馆（马鞍四飘带波浪）· 泳池球场', desc: '南北翘起四层银白铝板波浪飘带、双曲大屋面、红绿篮球场与泳池', tgt: [-14, 12, 122], from: [128, 42, 166], to: [-76, 56, 206], dur: 7.5 },
+  { name: '全景俯瞰 · 四级依山台地与凤凰山', desc: '东低西高、南低北高川中立体沙盘 · 点击任意建筑看 59 幅实拍与百年校史', tgt: [-16, 10, -14], from: [274, 152, 148], to: [208, 142, 232], dur: 6.5 },
+  { name: '学苑路 289 号正门 · 德才广场', desc: '古砖红石碑、透明玻璃景墙、三道风帆百叶门房与月假回家专车', tgt: [108, Y_PLAZA + 4, -46], from: [224, 52, -10], to: [204, 44, -90], dur: 7.5 },
+  { name: '勤政楼（校史馆）· 天象馆', desc: '五层窑变砖红弧楼、「育民族英才」、一层校史馆主馆与坡脚测地线穹顶', tgt: [72, Y_PLAZA + 10, -86], from: [120, 50, 14], to: [32, 48, 8], dur: 7.5 },
+  { name: '文昌大楼 A–E 五栋连廊巨舰', desc: '高踞第二级教学台地、大石梯步爬升、冷白蓝顶帆船塔与斜拉天桥', tgt: [-10, Y_MID + 12, -36], from: [92, 50, 4], to: [88, 58, -96], dur: 8.0 },
+  { name: '明谦楼 · 文杰楼与双波浪天桥', desc: '第三级台地灰白方盒＋外凸弧面明黄高墙塔、书案路先贤浮雕墙与握舵铜雕', tgt: [-144, Y_AUX + 10, -3], from: [-64, 52, 54], to: [-72, 50, -54], dur: 7.5 },
+  { name: '怀昔园 · 文化园区（百年老校记忆）', desc: '红砖波浪门楼「求是·团结」、单孔状元桥、「凤凰磐涅」双翼雕塑与重檐八角亭', tgt: [-134, Y_AUX + 4, -58], from: [-90, 36, -24], to: [-104, 33, -84], dur: 7.5 },
+  { name: '高台沁馨苑 · 学生公寓 · 2025新综合楼', desc: '第四级依山高台食堂长梯步、沿环溪路上行宿舍区与下方原怡园新综合楼', tgt: [-174, Y_LIFE + 8, 42], from: [-82, 68, 178], to: [-175, 66, -42], dur: 7.5 },
+  { name: '400米标准田径场 · 高挡墙看台与体育馆', desc: '最低一级操场、蓝黄看台后白砖高挡墙毛石堡坎托起上方马鞍波浪体育馆', tgt: [68, Y_MID + 5, 92], from: [212, 56, 122], to: [152, 66, 198], dur: 7.5 },
+  { name: '多功能体育馆高台 · 泳池篮球场', desc: '坐落二层高台的四层银白波浪体育馆、上坡引道与西侧逐级抬升球场泳池', tgt: [-14, Y_MID + 12, 122], from: [128, 46, 166], to: [-76, 60, 212], dur: 7.5 },
 ];
 
 const _tStartPos = DEFAULT_CAM.clone(), _tStartTgt = DEFAULT_TGT.clone();
@@ -1888,7 +2040,7 @@ function updateTourBar() {
   const s = TOUR_STOPS[tourIdx];
   if (tourOn) el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length} · ${esc(s.name)}</strong> — ${esc(s.desc)}`;
   else if (fpvOn) el.innerHTML = `<strong>第一视角跟随中</strong> · 拖动画面可随时退出并自由环视`;
-  else el.innerHTML = `<strong>自由操控中</strong> · 左键旋转 / 滚轮缩放 / 点击任意建筑看 ${PHOTOS.length || 64} 幅实拍`;
+  else el.innerHTML = `<strong>自由操控中</strong> · 左键旋转 / 滚轮缩放 / 点击任意建筑看 ${PHOTOS.length || 59} 幅实拍`;
 }
 function goTourStop(idx, start = true) {
   tourIdx = (idx + TOUR_STOPS.length) % TOUR_STOPS.length; tourElapsed = 0;
@@ -1969,16 +2121,31 @@ const SEED_DANMU = [
 ];
 let danmuEnabled = true, danmuIdx = 0, danmuLane = 0;
 const danmuLayer = $('#danmuLayer');
-const DANMU_TRACKS = [{ top: '8px' }, { top: '34px' }, { bottom: '34px' }, { bottom: '8px' }];
+const DANMU_TRACKS = [{ top: '10px' }, { top: '42px' }, { bottom: '42px' }, { bottom: '10px' }];
+const danmuLaneLastAt = [0, 0, 0, 0];
 function spawnDanmu(text, isMine = false, isNight = false, forceTop = false) {
   if (!danmuEnabled || !danmuLayer || !$('#view-campus').classList.contains('active')) return;
   if (danmuLayer.childElementCount >= 6 && !forceTop) return;
+  const now = performance.now();
+  let laneIdx;
+  if (forceTop) {
+    // 优先顶部两条轨道中更空闲的一条，彻底避免用户发送的弹幕与刚飘出的弹幕重叠
+    laneIdx = danmuLaneLastAt[0] <= danmuLaneLastAt[1] ? 0 : 1;
+  } else {
+    laneIdx = danmuLane++ % DANMU_TRACKS.length;
+    if (now - danmuLaneLastAt[laneIdx] < 5500) {
+      let best = laneIdx;
+      for (let i = 0; i < DANMU_TRACKS.length; i++) if (danmuLaneLastAt[i] < danmuLaneLastAt[best]) best = i;
+      laneIdx = best;
+    }
+  }
+  danmuLaneLastAt[laneIdx] = now;
   const el = document.createElement('div');
   el.className = 'danmu-item' + (isMine ? ' mine' : '') + (isNight ? ' night' : '');
   el.textContent = text;
-  const tr = DANMU_TRACKS[forceTop ? 0 : (danmuLane++ % DANMU_TRACKS.length)];
+  const tr = DANMU_TRACKS[laneIdx];
   if (tr.top) el.style.top = tr.top; if (tr.bottom) el.style.bottom = tr.bottom;
-  el.style.setProperty('--dur', `${forceTop ? 16 : 16 + Math.random() * 4}s`);
+  el.style.setProperty('--dur', '18s');
   el.addEventListener('animationend', () => el.remove());
   danmuLayer.appendChild(el);
 }
@@ -2149,8 +2316,8 @@ function animate(now) {
   walkers.forEach((w, i) => {
     w.mesh.visible = i < activeWalk && !isNight; if (!w.mesh.visible) return;
     w.u += w.dir * w.speed * dtSim; if (w.u >= 1) { w.u = 1; w.dir = -1; } if (w.u <= 0) { w.u = 0; w.dir = 1; }
-    const [wx, wz, ang] = sampleRoute(w.route, w.u);
-    w.mesh.position.set(wx + w.offX, GROUND_Y + 0.08 + Math.abs(Math.sin(animMs * 0.008 + i)) * 0.08, wz + w.offZ);
+    const [wx, wz, ang, wy] = sampleRoute(w.route, w.u);
+    w.mesh.position.set(wx + w.offX, wy + 0.08 + Math.abs(Math.sin(animMs * 0.008 + i)) * 0.08, wz + w.offZ);
     w.mesh.rotation.y = w.dir > 0 ? ang : ang + Math.PI;
   });
 
