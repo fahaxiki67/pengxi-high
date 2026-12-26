@@ -187,7 +187,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=13').then((r) => r.json()).then((data) => {
+fetch('data.json?v=14').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -2000,32 +2000,33 @@ const lightningBolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints([n
 lightningBolt.visible = false; scene.add(lightningBolt);
 let lightningFlash = 0, nextLightningAt = 0;
 
-/* 春日花瓣飘落粒子系统（呼应生态蓬中满园月季与春花） */
-const PETAL_COUNT = 220;
-const petalGeo = new THREE.PlaneGeometry(0.95, 0.62);
-const petalMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, transparent: true, opacity: 0.88 });
+/* 春日花瓣飘落粒子系统（呼应生态蓬中满园月季与春花，放大清晰度让全景一眼可见漫天飘花） */
+const PETAL_COUNT = 420;
+const petalGeo = new THREE.PlaneGeometry(2.15, 1.38);
+const petalMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, transparent: true, opacity: 0.94 });
 const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, PETAL_COUNT);
 const petalData = [];
 const petalDummy = new THREE.Object3D();
-const petalPalette = [new THREE.Color(0xF9D5DE), new THREE.Color(0xF4B6C6), new THREE.Color(0xFFF3F6), new THREE.Color(0xE88FA5)];
+const petalPalette = [new THREE.Color(0xE85A7A), new THREE.Color(0xF48CA4), new THREE.Color(0xFFBBC9), new THREE.Color(0xFFF0F4)];
 for (let i = 0; i < PETAL_COUNT; i++) {
   const p = {
-    x: (rnd() - 0.5) * 460,
-    y: 12 + rnd() * 115,
-    z: (rnd() - 0.5) * 420,
-    vx: 3.2 + rnd() * 3.8,
-    vy: 5.5 + rnd() * 4.5,
-    vz: (rnd() - 0.5) * 2.4,
+    x: -175 + rnd() * 370,
+    y: 4 + rnd() * 92,
+    z: -135 + rnd() * 300,
+    vx: 4.5 + rnd() * 4.8,
+    vy: 5.2 + rnd() * 4.6,
+    vz: (rnd() - 0.5) * 3.0,
     rx: rnd() * Math.PI * 2,
     ry: rnd() * Math.PI * 2,
     rz: rnd() * Math.PI * 2,
-    spin: 1.2 + rnd() * 2.0,
+    spin: 1.4 + rnd() * 2.2,
     phase: rnd() * Math.PI * 2,
-    scale: 0.72 + rnd() * 0.68,
+    scale: 0.85 + rnd() * 0.78,
   };
   petalData.push(p);
   petalMesh.setColorAt(i, petalPalette[i % petalPalette.length]);
   petalDummy.position.set(p.x, p.y, p.z);
+  petalDummy.rotation.set(p.rx, p.ry, p.rz);
   petalDummy.scale.setScalar(p.scale);
   petalDummy.updateMatrix();
   petalMesh.setMatrixAt(i, petalDummy.matrix);
@@ -2128,21 +2129,19 @@ document.querySelectorAll('.speed-group button').forEach((b) => {
 function setWeather(mode, manual = false) {
   weatherMode = (mode === 'rain' || mode === 'blossom') ? mode : 'sunny';
   weatherManual = manual;
-  const wb = $('#weatherBtn');
   const r = weatherMode === 'rain';
   const bl = weatherMode === 'blossom';
-  wb.classList.toggle('rain', r);
-  wb.classList.toggle('blossom', bl);
-  wb.textContent = r ? '⛈ 刮风雷雨' : (bl ? '🌸 春日飘花' : '☀ 晴朗');
+  document.querySelectorAll('#weatherGroup button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.weather === weatherMode);
+  });
   rainLines.visible = r;
   petalMesh.visible = bl;
   if (!r) { lightningBolt.visible = false; lightningFlash = 0; }
   else nextLightningAt = performance.now() + 2600 + Math.random() * 3200;
   umbrellas.forEach((u) => { u.visible = r; });
 }
-$('#weatherBtn').addEventListener('click', () => {
-  const next = weatherMode === 'sunny' ? 'blossom' : (weatherMode === 'blossom' ? 'rain' : 'sunny');
-  setWeather(next, true);
+document.querySelectorAll('#weatherGroup button').forEach((b) => {
+  b.addEventListener('click', () => setWeather(b.dataset.weather, true));
 });
 
 function setDay(d, autoJump = false) {
@@ -2417,10 +2416,10 @@ function animate(now) {
       p.y -= p.vy * dt;
       p.z += (p.vz + Math.cos(secT * 0.9 + p.phase) * 1.8) * dt;
       p.rx += p.spin * dt; p.ry += p.spin * 0.8 * dt; p.rz += p.spin * 0.6 * dt;
-      if (p.y < 1 || p.x > 240) {
-        p.x = -220 + Math.random() * 420;
-        p.y = 95 + Math.random() * 40;
-        p.z = -200 + Math.random() * 400;
+      if (p.y < 2 || p.x > 205) {
+        p.x = -185 + Math.random() * 360;
+        p.y = 75 + Math.random() * 35;
+        p.z = -140 + Math.random() * 290;
       }
       petalDummy.position.set(p.x, p.y, p.z);
       petalDummy.rotation.set(p.rx, p.ry, p.rz);

@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=13" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff?v=13" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=14" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=14" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=14">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -67,6 +67,11 @@
       <!-- 外部两行紧凑工具栏：100% 在 3D 画布外，画布内零按钮遮挡 -->
       <div class="campus-toolbar">
         <div class="tb-row1">
+          <div class="pill-group weather-group" id="weatherGroup" role="group" aria-label="校园天气与氛围">
+            <button type="button" data-weather="sunny" class="active" title="晴朗校园">☀ 晴朗</button>
+            <button type="button" data-weather="blossom" class="w-blossom" title="切换春日满园飘花">🌸 飘花</button>
+            <button type="button" data-weather="rain" class="w-rain" title="切换刮风雷雨">⛈ 雷雨</button>
+          </div>
           <div class="pill-group" role="group" aria-label="镜头操作">
             <button id="btnReset" title="回到默认全景">归位</button>
             <button id="btnRotate" class="active" title="左键拖动旋转">旋转</button>
@@ -118,7 +123,6 @@
           <span id="tourText" class="tour-text">自动导览中 · 拖动旋转或滚轮缩放可随时接管</span>
         </div>
         <form id="danmuForm" class="danmu-bar">
-          <button id="weatherBtn" type="button" class="mini-pill weather-btn" title="点击切换晴朗、春日飘花与雷雨（周二默认雷雨）">☀ 晴朗</button>
           <button id="danmuToggle" type="button" class="mini-pill active" title="开启或关闭弹幕">弹幕 开</button>
           <input id="danmuGrade" class="danmu-grade" type="text" maxlength="10" placeholder="届别(选填)" aria-label="你的届别，如高2019级">
           <input id="danmuInput" type="text" maxlength="36" placeholder="写一句给蓬中的话，回车飘出…" aria-label="输入弹幕内容">
@@ -366,6 +370,6 @@
   <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 ningjingDetyz 第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 </body>
 </html>
