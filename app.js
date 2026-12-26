@@ -195,7 +195,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=16').then((r) => r.json()).then((data) => {
+fetch('data.json?v=17').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -687,12 +687,12 @@ const WALK_RAMPS = [
 ];
 
 function getTerrainY(lx, lz) {
-  if ((lx <= -118 && lx >= -268 && lz <= -114 && lz >= -162) ||
-      (lx <= -206 && lx >= -272 && lz <= 92 && lz >= -146) ||
-      (lx <= -178 && lx >= -256 && lz <= 92 && lz >= 54)) {
+  if ((lx <= -118 && lx >= -270 && lz <= -114 && lz >= -162) ||
+      (lx <= -204 && lx >= -270 && lz <= 94 && lz >= -148) ||
+      (lx <= -176 && lx >= -258 && lz <= 94 && lz >= 54)) {
     return Y_LIFE;
   }
-  if (lx <= -88 && lx >= -206 && lz <= 136 && lz >= -114) {
+  if (lx <= -88 && lx >= -204 && lz <= 136 && lz >= -114) {
     return Y_AUX;
   }
   if (lx <= -50 && lx >= -138 && lz > 136 && lz <= 186) {
@@ -736,10 +736,12 @@ function addWalkCollider(minX, maxX, minZ, maxZ) {
 const world = new THREE.Group();
 scene.add(world);
 
-// 无限暖纸延伸大地（与网页 #F6F2EA 温柔衔接）
-const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), MAT(0xEFEAE0, { roughness: 0.96 }));
+// 无限自然延伸川中浅丘大地（与远雾及连绵山麓温润融合，随四季联动变色，彻底告别惨白平板！）
+const outerGroundMat = MAT(0xCFD9C4, { roughness: 0.96 });
+const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), outerGroundMat);
 outerGround.rotation.x = -Math.PI / 2; outerGround.position.y = -0.15; outerGround.receiveShadow = true;
 world.add(outerGround);
+terraceTopItems.push({ mat: outerGroundMat, summerHex: 0xCFD9C4 });
 
 const campus = new THREE.Group();
 campus.rotation.y = 0.42;
@@ -747,8 +749,8 @@ world.add(campus);
 campus.updateMatrixWorld(true);
 
 const toWorld = (lx, ly, lz) => new THREE.Vector3(lx, ly, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), campus.rotation.y);
-const DEFAULT_CAM = toWorld(274, 152, 148);
-const DEFAULT_TGT = toWorld(-16, 10, -14);
+const DEFAULT_CAM = toWorld(285, 165, 158);
+const DEFAULT_TGT = toWorld(-18, 12, -12);
 camera.position.copy(DEFAULT_CAM);
 controls.target.copy(DEFAULT_TGT);
 controls.update();
@@ -807,12 +809,32 @@ function bench(p, x, z, ry = 0, baseY = GROUND_Y + 0.05) {
   for (const sx of [-0.85, 0.85]) box(g, sx, 0.23, 0, 0.1, 0.46, 0.52, 0x4A4C50);
   return g;
 }
-function addSolidStairs(parent, { x, z, baseY = GROUND_Y, width, steps, totalH, depth, dirX = 0, dirZ = 0, color = 0xE2DBD0, flare = 0 }) {
+function addSolidStairs(parent, { x, z, baseY = GROUND_Y, width, steps, totalH, depth, dirX = 0, dirZ = 0, color = 0xE2DBD0, flare = 0, rails = true }) {
   const stepH = totalH / steps, stepD = depth / steps;
   for (let i = 0; i < steps; i++) {
     const h = totalH - i * stepH, dist = (i + 0.5) * stepD, w = width + i * flare;
     const bw = dirX !== 0 ? stepD + 0.04 : w, bd = dirZ !== 0 ? stepD + 0.04 : w;
     box(parent, x + dirX * dist, baseY + h / 2, z + dirZ * dist, bw, h, bd, color);
+  }
+  // 顺坡两侧矮石砌栏板与扶手压顶（清晰标识台地连通步梯与门廊石阶，不再像孤立怪阶）
+  if (rails && totalH >= 1.1 && depth >= 2.6) {
+    const slopeLen = Math.hypot(depth, totalH);
+    const tilt = Math.atan2(totalH, depth);
+    const midDist = depth * 0.5;
+    const halfW = width * 0.5 + (steps - 1) * flare * 0.25 + 0.16;
+    const railH = 0.88;
+    for (const side of [-1, 1]) {
+      const rx = x + dirX * midDist + (dirZ !== 0 ? side * halfW : 0);
+      const rz = z + dirZ * midDist + (dirX !== 0 ? side * halfW : 0);
+      const ry = baseY + totalH * 0.5 + railH * 0.45;
+      if (dirX !== 0) {
+        box(parent, rx, ry, rz, slopeLen, railH, 0.28, 0xCCC5B8, { rz: -dirX * tilt, cast: false });
+        box(parent, rx, ry + railH * 0.52, rz, slopeLen + 0.1, 0.10, 0.36, 0x9C978E, { rz: -dirX * tilt, cast: false });
+      } else {
+        box(parent, rx, ry, rz, 0.28, railH, slopeLen, 0xCCC5B8, { rx: dirZ * tilt, cast: false });
+        box(parent, rx, ry + railH * 0.52, rz, 0.36, 0.10, slopeLen + 0.1, 0x9C978E, { rx: dirZ * tilt, cast: false });
+      }
+    }
   }
 }
 
@@ -848,9 +870,10 @@ function makeFacadeMat({ floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1
         ctx.fillRect(0, f * fh, W, 2.5);
       }
       for (let i = 0; i < cols; i++) {
-        const px = 4.5, pyTop = 5.5, pyBot = stripe ? fh * stripeH + 2.5 : 6.5;
+        const px = Math.min(4.2, Math.max(1.2, cw * 0.12));
+        const pyTop = 5.5, pyBot = stripe ? fh * stripeH + 2.5 : 6.5;
         const wx = i * cw + px, wy = f * fh + pyTop;
-        const ww = cw - px * 2, wh = Math.max(8, fh - pyTop - pyBot);
+        const ww = Math.max(3, cw - px * 2), wh = Math.max(8, fh - pyTop - pyBot);
         if (isEmissive) {
           if (((f * 7 + i * 11) % 5) !== 0) {
             ctx.fillStyle = (f + i) % 3 === 0 ? '#FFE6A8' : '#FFCD73';
@@ -873,11 +896,12 @@ function makeFacadeMat({ floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1
           }
           ctx.fillStyle = 'rgba(255,253,248,0.28)'; ctx.fillRect(wx, wy, ww, wh * 0.24);
           ctx.fillStyle = 'rgba(244,240,234,0.74)';
-          ctx.fillRect(wx + ww * 0.33, wy, 1.3, wh);
-          ctx.fillRect(wx + ww * 0.66, wy, 1.3, wh);
+          ctx.fillRect(wx + ww * 0.33, wy, Math.max(0.8, Math.min(1.3, ww * 0.04)), wh);
+          ctx.fillRect(wx + ww * 0.66, wy, Math.max(0.8, Math.min(1.3, ww * 0.04)), wh);
           ctx.fillRect(wx, wy + wh * 0.65, ww, 1.4);
-          ctx.fillStyle = wall; ctx.fillRect(i * cw - 2.2, f * fh, 4.4, fh);
-          if (ac && (i % 4 === 1) && f < floors - 1) {
+          const colGap = Math.min(4.0, Math.max(1.4, cw * 0.11));
+          ctx.fillStyle = wall; ctx.fillRect(i * cw - colGap * 0.5, f * fh, colGap, fh);
+          if (ac && (i % 4 === 1) && f < floors - 1 && ww >= 12) {
             ctx.fillStyle = '#DED9CF'; ctx.fillRect(wx + ww - 7, wy + wh + 2, 6, 5);
           }
         }
@@ -1177,10 +1201,14 @@ function registerClickable(obj, { title, filter, note = '', pinName, pinPos, pin
 
 function makeBlock(parent, { x, z, w, h, d, baseY = GROUND_Y, floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1', stripe = '#B66A58', stripeH = 0.26, kind = 'teaching', ry = 0, roofColor = 0xDDD6C8, endSolidColor = null }) {
   const g = new THREE.Group(); g.position.set(x, baseY, z); g.rotation.y = ry;
-  const sideMat = makeFacadeMat({ floors, cols, wall, win, stripe, stripeH, kind });
-  const endMat = endSolidColor
+  // 按楼体真实长短轴自动匹配立面窗列数（彻底修复南北长楼如文昌前廊 126m 正面错算成 248 列导致无窗光秃墙！）
+  const isLongZ = d > w * 1.15;
+  const nsCols = isLongZ ? Math.max(2, Math.min(12, Math.round(cols * (w / d)))) : cols;
+  const ewCols = isLongZ ? cols : Math.max(2, Math.min(12, Math.round(cols * (d / w))));
+  const sideMat = makeFacadeMat({ floors, cols: nsCols, wall, win, stripe, stripeH, kind });
+  const endMat = endSolidColor && !isLongZ
     ? MAT(endSolidColor, { roughness: 0.88 })
-    : makeFacadeMat({ floors, cols: Math.max(2, Math.round(cols * (d / w))), wall, win, stripe, stripeH, kind });
+    : makeFacadeMat({ floors, cols: ewCols, wall, win, stripe, stripeH, kind });
   const roofMat = MAT(roofColor, { roughness: 0.88 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [endMat, endMat, roofMat, roofMat, sideMat, sideMat]);
   body.position.y = h / 2; body.castShadow = true; body.receiveShadow = true;
@@ -1314,21 +1342,21 @@ addTerracePlateau([
 
 // Tier 3（Y = 9.00，+8.45m）：西侧辅楼台地（书案路、明谦/文杰/逸夫楼、怀昔园、篮球场、2025新综合楼）
 addTerracePlateau([
-  [-88, -114], [-88, 136], [-206, 136], [-206, -114],
+  [-88, -114], [-88, 136], [-204, 136], [-204, -114],
 ], Y_AUX, { topColor: 0xBCCEAF, sideColor: 0xA49E92, rimColor: 0xD8D2C5 });
 
-// Tier 4（Y = 14.20，+13.65m）：依山最高生活台地（沁馨苑食堂、文凰居、栖梧居、超市、文凤居）
+// Tier 4（Y = 14.20，+13.65m）：依山最高生活台地（沁馨苑食堂、文凰/栖梧/文凤居、超市；轮廓严格承托全部 4 栋高台建筑四角零悬空！）
 addTerracePlateau([
-  [-118, -158], [-118, -114], [-206, -114], [-206, 54], [-178, 54], [-178, 92],
-  [-256, 92], [-268, 56], [-268, -86], [-234, -138],
+  [-118, -162], [-118, -114], [-204, -114], [-204, 54], [-176, 54], [-176, 94],
+  [-258, 94], [-270, 56], [-270, -104], [-256, -128], [-234, -148],
 ], Y_LIFE, { topColor: 0xB6CAA9, sideColor: 0x8F8A80, rimColor: 0xD4CEC1 });
 
 // 各级台地之间真实绿草斜坡护坎（消除呆板垂直刀切，还原川中浅丘坡坎质感！）
 addGrassSlope(-88, -112, -88, 56, Y_MID, Y_AUX, 6.2, 0x8AA678);     // 书案路东侧（俯瞰西南环岛与文昌后坡）
 addGrassSlope(-50, 66, -50, 134, Y_MID, Y_AUX, 5.6, 0x87A375);      // 篮球场东侧下望体育馆高台
-addGrassSlope(-118, -114, -206, -114, Y_AUX, Y_LIFE, 7.2, 0x7E9C6D);// 沁馨苑南侧依山切坡草坡（与实拍一致）
-addGrassSlope(-206, -114, -206, 54, Y_AUX, Y_LIFE, 7.2, 0x7E9C6D);  // 栖梧居东侧依山草坡
-addGrassSlope(-178, 92, -252, 92, Y_AUX, Y_LIFE, 6.5, 0x829F71);    // 文凤居南侧朝向新综合楼草坡
+addGrassSlope(-118, -114, -204, -114, Y_AUX, Y_LIFE, 7.0, 0x7E9C6D);// 沁馨苑南侧依山切坡草坡（与实拍一致）
+addGrassSlope(-204, -114, -204, 54, Y_AUX, Y_LIFE, 6.6, 0x7E9C6D);  // 栖梧居与文凰居东侧依山草坡
+addGrassSlope(-176, 94, -254, 94, Y_AUX, Y_LIFE, 6.5, 0x829F71);    // 文凤居南侧朝向新综合楼草坡
 addGrassSlope(-52, 186, -138, 186, GROUND_Y, Y_POOL, 7.5, 0x8FA97D);// 游泳池南侧坡坎下望文星路
 
 // 温润米白石材校内立体主干道网（平段 + 真实上坡斜坡段！）
@@ -1355,65 +1383,134 @@ addSlopedRoad(58, 60, GROUND_Y, 26, 68, Y_MID, 10.5);       // 体育馆机动�
 addSlopedRoad(36, 184, GROUND_Y, 16, 174, Y_MID, 10.0);     // 体育馆南侧引道（文星路爬坡上体育馆正门）
 addSlopedRoad(-136, 198, GROUND_Y, -136, 136, Y_AUX, 9.5);  // 英才路南门坡道（文星路上坡进南校门）
 
-// 校内凤凰山（海拔 391.89m，背靠勤政楼拔地而起至相对高差 ~29m）+ 西麓/北麓绵延浅丘山岭！
+// 校内凤凰山（海拔 391.89m）+ 北麓/西麓连续起伏川中浅丘山脉网格（紧贴勤政楼/天象馆/沁馨苑/宿舍无缝起坡，零白缝零蛋糕山！）
 const phoenixHill = new THREE.Group(); campus.add(phoenixHill);
-const hillTerraces = [
-  // 凤凰山主峰（勤政楼正北后方，从 Tier 1 抬升至 Y = 29.2！）
-  [54, -142, 56, 7.2, 32, 0x91AC80, Y_PLAZA - 0.5],
-  [54, -145, 45, 13.8, 25, 0x7D9A6D, Y_PLAZA - 0.5],
-  [54, -147, 33, 20.5, 19, 0x6D8D60, Y_PLAZA - 0.5],
-  [54, -149, 19, 26.8, 13, 0x5E7F54, Y_PLAZA - 0.5],
-  // 凤凰山西肩岭（天象馆与文昌A北后方）
-  [-14, -146, 44, 7.5, 26, 0x93AE83, Y_MID - 0.5],
-  [-14, -150, 29, 14.2, 18, 0x7E9C6F, Y_MID - 0.5],
-  // 北麓与西麓绵延浅丘山带（1:1 还原校门全景照片中宿舍与食堂背后环抱全校的青翠山脊！）
-  [-155, -178, 54, 10.5, 24, 0x89A579, Y_LIFE - 1.5],
-  [-228, -166, 48, 12.2, 26, 0x7E9B6E, Y_LIFE - 1.5],
-  [-292, -62, 36, 11.0, 56, 0x85A276, Y_LIFE - 2.0],
-  [-290, 42, 34, 10.2, 48, 0x8BA77B, Y_LIFE - 2.0],
-  [-252, 128, 38, 8.5, 32, 0x92AC82, Y_AUX - 1.0],
-];
-hillTerraces.forEach(([hx, hz, rx, hy, rz, col, by], idx) => {
-  const sm = MAT(col, { roughness: 0.96 });
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(rx * 0.68, rx, hy, 24), sm);
-  m.scale.set(1, 1, rz / rx); m.position.set(hx, by + hy / 2, hz); m.receiveShadow = true; m.castShadow = false;
-  phoenixHill.add(m);
-  hillMeshes.push({ mesh: m, summerMat: sm, tier: idx });
-});
-// 凤凰山主峰 + 西肩岭 + 西麓北麓山脊共 165 棵浓密苍翠山林，打造真实川中丘陵绿海天际线！
-for (let i = 0; i < 165; i++) {
-  let tx, tz, ty;
-  if (i < 115) {
-    const westPeak = i >= 82;
-    const cx = westPeak ? -14 : 54, cz = westPeak ? -149 : -146;
-    const rxMax = westPeak ? 36 : 48, rzScale = 0.56;
-    const baseH = westPeak ? Y_MID : Y_PLAZA;
-    const maxH = westPeak ? 13.5 : 25.5;
-    const a = rnd() * Math.PI * 2, rad = 3 + rnd() * rxMax;
-    tx = cx + Math.cos(a) * rad; tz = cz + Math.sin(a) * rad * rzScale;
-    if (tz > -118) continue;
-    const distNorm = Math.min(1, Math.hypot((tx - cx) / (rxMax + 8), (tz - cz) / ((rxMax + 8) * rzScale)));
-    ty = baseH + Math.max(0.5, (1 - distNorm) * maxH);
-  } else {
-    // 西麓/北麓浅丘山岭林带（宿舍与食堂后坡）
-    const northRidge = i < 138;
-    if (northRidge) {
-      tx = -245 + rnd() * 145; tz = -164 - rnd() * 26;
-      ty = Y_LIFE + 3.5 + rnd() * 6.5;
-    } else {
-      tx = -274 - rnd() * 32; tz = -112 + rnd() * 210;
-      ty = Y_LIFE + 2.5 + rnd() * 6.2;
-    }
-  }
-  tree(phoenixHill, tx, tz, {
-    baseY: ty, h: 2.2 + rnd() * 1.5, r: 2.2 + rnd() * 1.4,
-    pine: i % 3 === 0,
-    leaf: i % 11 === 0 ? 0x927858 : (i % 4 === 0 ? 0x456947 : (i % 2 === 0 ? 0x547A52 : 0x648A5E)),
-  });
+function smoothStep01(t) { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); }
+function getHillHeight(lx, lz) {
+  // 紧贴校内北缘与西缘建筑的起坡边界（建筑外侧数米即无缝缓坡拔地而起！）
+  const northEdge = lx >= 22 ? -101 : (lx >= -112 ? -116 : -150);
+  const westEdge  = lz <= 94 ? -266 : (-266 + Math.min(54, (lz - 94) * 0.85));
+  const dN = northEdge - lz; // >0 表示位于校北山坡区
+  const dW = westEdge - lx;  // >0 表示位于校西山坡区
+  // 东侧学苑路与南侧文星路保持低平顺滑落回大地
+  const eastFade = 1 - smoothStep01((lx - 140) / 48);
+  const southFade = 1 - smoothStep01((lz - 165) / 55);
+  const mN = smoothStep01(dN / 22) * eastFade;
+  const mW = smoothStep01(dW / 24) * southFade;
+  const hillMask = Math.max(mN, mW);
+  if (hillMask <= 0.001) return -1.8;
+
+  // 贴合对应台地起坡基准高度，彻底消除山体与台地间断层缝隙
+  const baseRise = lx >= 22 ? Y_PLAZA : (lx >= -108 ? Y_MID : Y_LIFE);
+  const gauss = (cx, cz, rx, rz, amp) => {
+    const ux = (lx - cx) / rx, uz = (lz - cz) / rz;
+    return amp * Math.exp(-(ux * ux + uz * uz) * 0.95);
+  };
+  let h = 0;
+  // 凤凰山主峰（紧贴勤政楼正北后方，海拔相对高差 ~31m）与西肩岭（天象馆/文昌A北后方）
+  h += gauss(56,  -154, 62, 40, 28.5);
+  h += gauss(98,  -152, 46, 34, 17.5);
+  h += gauss(-16, -158, 56, 38, 19.5);
+  // 北麓绵延山脉（沁馨苑食堂与文凰居背后青翠山岭）
+  h += gauss(-148, -206, 76, 46, 22.0);
+  h += gauss(-242, -196, 68, 48, 24.5);
+  // 西麓绵延丘陵（栖梧居、超市与文凤居西侧环抱青峦）
+  h += gauss(-318, -76,  54, 78, 22.5);
+  h += gauss(-320, 48,   56, 72, 21.0);
+  h += gauss(-272, 134,  52, 44, 15.5);
+  // 远景连绵川中浅丘重峦（柔和融进远雾天际线）
+  h += gauss(10,   -285, 135, 68, 32.0);
+  h += gauss(-210, -295, 145, 72, 34.0);
+  h += gauss(-395, -140, 88, 125, 30.0);
+  h += gauss(-385, 80,   88, 115, 26.0);
+  // 川中丘陵自然起伏褶皱（避免机械几何感）
+  const ridge = (Math.sin(lx * 0.032 + lz * 0.024) * 1.8 + Math.cos(lx * 0.055 - lz * 0.042) * 1.15) * hillMask;
+  const skirt = baseRise * Math.pow(hillMask, 0.72);
+  return Math.max(-1.6, skirt + (h + ridge) * hillMask);
 }
-// 凤凰山顶优雅八角亭（坐落山顶 Y = 28.8）
-const hilltop = new THREE.Group(); hilltop.position.set(54, Y_PLAZA + 26.3, -149); phoenixHill.add(hilltop);
-cyl(hilltop, 0, 0.35, 0, 3.5, 3.9, 0.7, 0xDBD5C9, { seg: 8 });
+{
+  const hillGeo = new THREE.PlaneGeometry(880, 720, 88, 72);
+  hillGeo.rotateX(-Math.PI / 2);
+  hillGeo.translate(-95, 0, -68);
+  const pos = hillGeo.attributes.position;
+  const cols = new Float32Array(pos.count * 3);
+  const cFoot = new THREE.Color(0x95B082), cMid = new THREE.Color(0x739362), cPeak = new THREE.Color(0x55784B), tmpC = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const y = getHillHeight(x, z);
+    pos.setY(i, y);
+    const k = clamp01((y - 2) / 28);
+    if (k < 0.5) tmpC.lerpColors(cFoot, cMid, k * 2);
+    else tmpC.lerpColors(cMid, cPeak, (k - 0.5) * 2);
+    const n = (Math.sin(x * 0.09) * Math.cos(z * 0.09)) * 0.04;
+    cols[i * 3] = clamp01(tmpC.r + n); cols[i * 3 + 1] = clamp01(tmpC.g + n); cols[i * 3 + 2] = clamp01(tmpC.b + n);
+  }
+  hillGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  hillGeo.computeVertexNormals();
+  const hillSumMat = MAT(0xFFFFFF, { vertexColors: true, roughness: 0.96 });
+  const hillMesh = new THREE.Mesh(hillGeo, hillSumMat);
+  hillMesh.receiveShadow = true; hillMesh.castShadow = false;
+  phoenixHill.add(hillMesh);
+  hillMeshes.push({ mesh: hillMesh, summerMat: hillSumMat, tier: 1 });
+}
+
+// 凤凰山主峰 + 西肩岭 + 北麓/西麓绵延山脉 460 棵浓密苍翠山林（InstancedMesh 零额外纹理极省显存！）
+{
+  const hillTrees = [];
+  const zones = [
+    // [xMin, xMax, zMin, zMax, count]
+    [-60, 128, -225, -106, 200], // 凤凰山主峰与西肩岭（勤政楼/天象馆/文昌A正后方密林）
+    [-265, -62, -238, -152, 130], // 北麓山脉（沁馨苑与文凰居背后）
+    [-358, -268, -165, 125, 130], // 西麓连绵丘陵（栖梧/文凤居西侧）
+  ];
+  zones.forEach(([x0, x1, z0, z1, cnt]) => {
+    for (let i = 0; i < cnt; i++) {
+      const tx = x0 + rnd() * (x1 - x0), tz = z0 + rnd() * (z1 - z0);
+      if (Math.hypot(tx - 54, tz - (-152)) < 6.8) continue; // 给山顶八角亭留出平台
+      const ty = getHillHeight(tx, tz);
+      if (ty < 3.2) continue;
+      hillTrees.push({ tx, tz, ty, sc: 0.88 + rnd() * 0.82, ever: (i % 5 !== 0), pine: (i % 3 === 0), rot: rnd() * Math.PI * 2 });
+    }
+  });
+  const dm = new THREE.Object3D();
+  const trunkIM = new THREE.InstancedMesh(getUnitCylGeo(6), MAT(0x664F3C, { roughness: 0.92 }), hillTrees.length);
+  const everCount = hillTrees.filter((t) => t.ever).length;
+  const decCount = hillTrees.length - everCount;
+  const everIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x527850, leafMatOpts), Math.max(1, everCount));
+  const decIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x6C9062, leafMatOpts), Math.max(1, decCount));
+  const snowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, Math.max(1, everCount));
+  const cPal = [new THREE.Color(0x466D49), new THREE.Color(0x567E54), new THREE.Color(0x648C5E), new THREE.Color(0x3E6444), new THREE.Color(0x749664)];
+  let ei = 0, di = 0;
+  hillTrees.forEach((t, idx) => {
+    const th = (2.2 + (idx % 3) * 0.5) * t.sc, cr = (2.35 + (idx % 4) * 0.32) * t.sc;
+    dm.position.set(t.tx, t.ty + th * 0.42 - 0.35, t.tz); dm.rotation.set(0, t.rot, 0); dm.scale.set(0.22 * t.sc, th, 0.22 * t.sc); dm.updateMatrix();
+    trunkIM.setMatrixAt(idx, dm.matrix);
+    dm.position.set(t.tx, t.ty + th * 0.85 + cr * 0.46 - 0.35, t.tz);
+    dm.rotation.set((idx % 5) * 0.12, t.rot, ((idx * 3) % 5) * 0.08);
+    dm.scale.set(cr, cr * (t.pine ? 1.18 : 0.86), cr); dm.updateMatrix();
+    if (t.ever) {
+      everIM.setMatrixAt(ei, dm.matrix); everIM.setColorAt(ei, cPal[idx % cPal.length]);
+      dm.position.set(t.tx, t.ty + th * 0.85 + cr * 0.82 - 0.35, t.tz); dm.rotation.set(0, t.rot, 0);
+      dm.scale.set(cr * 0.96, cr * 0.48, cr * 0.96); dm.updateMatrix();
+      snowIM.setMatrixAt(ei, dm.matrix);
+      ei++;
+    } else {
+      decIM.setMatrixAt(di, dm.matrix); decIM.setColorAt(di, cPal[(idx + 2) % cPal.length]);
+      di++;
+    }
+  });
+  [trunkIM, everIM, decIM, snowIM].forEach((im) => { im.instanceMatrix.needsUpdate = true; im.receiveShadow = true; im.castShadow = false; phoenixHill.add(im); });
+  if (everIM.instanceColor) everIM.instanceColor.needsUpdate = true;
+  if (decIM.instanceColor) decIM.instanceColor.needsUpdate = true;
+  registerFoliage(everIM, true);
+  registerFoliage(decIM, false);
+  snowIM.visible = false; snowMeshes.push(snowIM);
+}
+// 凤凰山顶优雅八角亭（精准稳坐连续凤凰山主峰峰顶 + 林间登山石阶！）
+const peakY = getHillHeight(54, -152);
+const hilltop = new THREE.Group(); hilltop.position.set(54, peakY - 0.3, -152); phoenixHill.add(hilltop);
+cyl(hilltop, 0, -0.45, 0, 4.4, 5.2, 1.5, 0xC6BFB2, { seg: 8 });
+cyl(hilltop, 0, 0.38, 0, 3.6, 4.0, 0.72, 0xDBD5C9, { seg: 8 });
 for (let i = 0; i < 8; i++) {
   const a = (i / 8) * Math.PI * 2;
   cyl(hilltop, Math.cos(a) * 2.6, 2.0, Math.sin(a) * 2.6, 0.12, 0.13, 3.2, 0x8C4339, { seg: 6 });
@@ -1421,6 +1518,12 @@ for (let i = 0; i < 8; i++) {
 const topRoof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.1, 8), MAT(0x5E6268, { roughness: 0.82 }));
 topRoof.position.y = 4.6; topRoof.castShadow = true; hilltop.add(topRoof);
 addSnowMesh(hilltop, new THREE.ConeGeometry(4.32, 2.15, 8), 0, 4.78, 0);
+// 勤政楼后坡通往凤凰山顶的林间石阶小径
+for (let s = 0; s < 16; s++) {
+  const sx = 54 + Math.sin(s * 0.45) * 4.5, sz = -104 - s * 2.85;
+  const sy = getHillHeight(sx, sz);
+  if (sy > Y_PLAZA) box(phoenixHill, sx, sy + 0.12, sz, 2.4, 0.24, 1.6, 0xD2CBC0, { cast: false });
+}
 
 // 凤凰山后方半透明淡化高楼剪影（依山势坐落高处，还原实拍山顶住宅天际线）
 const ghostWall = MAT(0xE2DCD0, { transparent: true, opacity: 0.46, roughness: 0.94 });
@@ -1502,8 +1605,8 @@ function buildGoldFence(x0, z0, x1, z1, segs = 12, baseY = GROUND_Y) {
     }
   }
 }
-buildGoldFence(156, -16, 156, 174, 16, GROUND_Y);
-buildGoldFence(156, -108, 156, -78, 3, Y_PLAZA);
+buildGoldFence(156, -20.5, 156, 174, 16, GROUND_Y);
+buildGoldFence(156, -108, 156, -74.5, 3, Y_PLAZA);
 buildGoldFence(156, 174, 44, 174, 10, GROUND_Y);
 buildGoldFence(44, -20.5, 154, -20.5, 10, Y_PLAZA);
 
@@ -1522,11 +1625,11 @@ for (const bx of [62, 96, 126]) {
 for (const px of [52, 74, 84, 110, 140]) tree(gateGroup, px, -15.2, { baseY: GROUND_Y, palm: true, h: 3.2 });
 for (const bx of [48, 72, 102, 132]) bench(gateGroup, bx, -22.8, 0, Y_PLAZA + 0.05);
 
-// 温润古砖红斜坡校名石碑「四川省蓬溪中学」（坐落正门广场 Tier 1）
-const monument = new THREE.Group(); monument.position.set(156.2, Y_PLAZA, -34.5); gateGroup.add(monument);
-box(monument, 0, 0.34, 0, 3.5, 0.68, 15.8, 0xACA69C);
-box(monument, 0, 0.72, 0, 3.0, 0.16, 15.0, 0x62855C);
-const monoBody = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.6, 14.4), MAT(0xAE5545, { roughness: 0.72 }));
+// 温润古砖红斜坡校名石碑「四川省蓬溪中学」（紧接正门北侧石柱至北段围墙，零重叠严丝合缝闭环！）
+const monument = new THREE.Group(); monument.position.set(155.8, Y_PLAZA, -66.5); gateGroup.add(monument);
+box(monument, 0, 0.34, 0, 3.5, 0.68, 16.0, 0xACA69C);
+box(monument, 0, 0.72, 0, 3.0, 0.16, 15.2, 0x62855C);
+const monoBody = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.6, 14.6), MAT(0xAE5545, { roughness: 0.72 }));
 monoBody.position.set(0, 1.82, 0); monoBody.rotation.z = -0.20; monoBody.castShadow = true; monument.add(monoBody);
 const faceGroup = new THREE.Group(); faceGroup.position.set(0, 1.82, 0); faceGroup.rotation.z = -0.20;
 const np = new THREE.Mesh(
@@ -1534,13 +1637,13 @@ const np = new THREE.Mesh(
   MAT(0xFFFFFF, { map: makeSignTex(['四川省蓬溪中学'], { bg: '#AE5545', fg: '#F0D58A', font: 'bold 114px "Songti SC", "STSong", serif', cw: 1400, ch: 230 }), roughness: 0.65 })
 );
 np.position.set(0.70, 0, 0); np.rotation.y = Math.PI / 2; faceGroup.add(np); monument.add(faceGroup);
-box(monument, -1.55, 2.2, 0, 0.14, 3.6, 13.8, 0xA8C8D4, { matOpts: { transparent: true, opacity: 0.44, roughness: 0.16, metalness: 0.25 } });
+box(monument, -1.55, 2.2, 0, 0.14, 3.6, 14.2, 0xA8C8D4, { matOpts: { transparent: true, opacity: 0.44, roughness: 0.16, metalness: 0.25 } });
 for (const gz of [-5.8, -2.9, 0, 2.9, 5.8]) box(monument, -1.62, 2.2, gz, 0.28, 3.65, 0.12, 0xCFD5D8);
-for (const tz of [-29, -34.5, -40]) tree(gateGroup, 152.2, tz, { baseY: Y_PLAZA, h: 2.2, r: 1.85, leaf: 0x9C474E });
-tree(gateGroup, 151.5, -25.2, { baseY: Y_PLAZA, h: 2.8, r: 2.6, leaf: 0x527853 });
+for (const tz of [-61, -66.5, -72]) tree(gateGroup, 151.6, tz, { baseY: Y_PLAZA, h: 2.2, r: 1.85, leaf: 0x9C474E });
+tree(gateGroup, 151.0, -76.5, { baseY: Y_PLAZA, h: 2.9, r: 2.7, leaf: 0x527853 });
 
-// 门房 + 琥珀黄「接待室」门框 + 三道递减弧形百叶风帆拱肋 + 轻盈平顶伸缩门通道
-const guardHouse = new THREE.Group(); guardHouse.position.set(148.5, Y_PLAZA, -27.5); gateGroup.add(guardHouse);
+// 门房 + 琥珀黄「接待室」门框 + 三道递减弧形百叶风帆拱肋 + 严密人车分流门禁通道（紧扣南墙 z=-20.5 与北碑 z=-58.5！）
+const guardHouse = new THREE.Group(); guardHouse.position.set(151.4, Y_PLAZA, -27.5); gateGroup.add(guardHouse);
 box(guardHouse, 0, 1.85, 0, 9.2, 3.7, 13.6, 0xEFECE6, { edge: true });
 box(guardHouse, 0, 3.85, 0, 9.7, 0.34, 14.2, 0x7A7F84);
 // 朝学苑路（东侧）四组方格铝框大窗 + 琥珀黄「接待室」高框门楣
@@ -1579,9 +1682,13 @@ num289.position.set(4.68, 3.15, -6.1); num289.rotation.y = Math.PI / 2; guardHou
     box(guardHouse, 2.9, py, pz, 1.15, 0.08, 0.24, 0x9CA2A6);
   }
 });
-// 门房北侧紧接轻盈平顶门岗雨棚（行人通道）
-box(guardHouse, 1.2, 3.45, -10.2, 5.2, 0.32, 6.8, 0xE6E1D6);
-for (const px of [-1.0, 3.4]) cyl(guardHouse, px, 1.72, -13.2, 0.16, 0.18, 3.4, 0x7A7E82, { seg: 8 });
+// 门房北侧紧接轻盈平顶门岗雨棚（z = -34.3 ~ -41.5 行人刷脸通道，设 3 条不锈钢翼闸！）
+box(guardHouse, 1.4, 3.45, -10.4, 6.0, 0.32, 7.2, 0xE6E1D6);
+for (const px of [-1.2, 4.0]) cyl(guardHouse, px, 1.72, -13.8, 0.18, 0.20, 3.4, 0x7A7E82, { seg: 8 });
+for (const gz of [-8.0, -9.8, -11.6, -13.2]) {
+  box(guardHouse, 2.6, 0.56, gz, 1.35, 1.02, 0.24, 0xD2D6DA, { matOpts: { metalness: 0.55, roughness: 0.32 } });
+  box(guardHouse, 3.15, 1.16, gz, 0.18, 0.26, 0.20, 0x2F3B46);
+}
 
 // 2025–2026 改造的南校门（Tier 3 英才路口）与拓宽后的后校门（东北角）
 const southGate = new THREE.Group(); southGate.position.set(-136, Y_AUX, 128); gateGroup.add(southGate);
@@ -1594,15 +1701,32 @@ const backGate = new THREE.Group(); backGate.position.set(152, GROUND_Y, -148); 
 box(backGate, 0, 1.45, -5.2, 3.4, 2.9, 3.2, 0xEFECE6, { edge: true });
 box(backGate, 0, 0.8, 0.5, 0.35, 1.5, 8.2, 0xCFD2D6);
 
-box(gateGroup, 154.8, Y_PLAZA + 0.88, -58, 0.42, 1.75, 12, 0xCFD1D4, { matOpts: { metalness: 0.55, roughness: 0.38 } });
-const barrierArms = [];
-for (const bz of [-48, -68]) {
-  box(gateGroup, 151.5, Y_PLAZA + 0.62, bz, 0.55, 1.24, 0.55, 0xCFA04E);
-  const arm = new THREE.Group(); arm.position.set(151.5, Y_PLAZA + 1.0, bz);
-  box(arm, 0, 0, bz === -48 ? -3.0 : 3.0, 0.12, 0.14, 6.0, 0xECEAE4);
-  box(arm, 0, 0, bz === -48 ? -4.5 : 4.5, 0.13, 0.15, 1.5, 0xB85648);
-  gateGroup.add(arm); barrierArms.push(arm);
+// 主车行出入口严密门禁（z = -41.5 至 -58.5：南北石门柱 + 门禁中岛车牌识别 + 严丝合缝双道闸 + 伸缩门轨道！）
+for (const pz of [-41.6, -58.4]) {
+  box(gateGroup, 155.4, Y_PLAZA + 1.55, pz, 1.35, 3.1, 1.35, 0xD2CCC0, { edge: true });
+  box(gateGroup, 155.4, Y_PLAZA + 3.22, pz, 1.60, 0.24, 1.60, 0xE6E0D4);
 }
+// 中央安全岛 + 车牌识别立柱 + 伸缩门导轨
+box(gateGroup, 154.6, Y_PLAZA + 0.14, -50.0, 5.2, 0.28, 1.35, 0xC8C2B6);
+box(gateGroup, 155.6, Y_PLAZA + 0.88, -50.0, 0.44, 1.56, 0.50, 0x3A4552);
+box(gateGroup, 155.85, Y_PLAZA + 1.24, -50.0, 0.08, 0.48, 0.38, 0x263B4D);
+box(gateGroup, 154.8, Y_PLAZA + 0.04, -50.0, 0.18, 0.05, 16.6, 0x8F949A, { cast: false });
+// 伸缩门收合端（紧扣北门柱内侧，结构清晰合理）
+box(gateGroup, 154.8, Y_PLAZA + 0.85, -56.6, 0.42, 1.65, 2.8, 0xCFD3D8, { matOpts: { metalness: 0.58, roughness: 0.34 } });
+const barrierArms = [];
+// 进校/出校双道闸：机箱紧座中岛两侧，7.2m 警示直杆精准横跨整个双车道至南北门柱，绝不悬空留缺口！
+[
+  { bz: -49.3, dir: +1, len: 7.2 },
+  { bz: -50.7, dir: -1, len: 7.2 },
+].forEach(({ bz, dir, len }) => {
+  box(gateGroup, 153.2, Y_PLAZA + 0.62, bz, 0.56, 1.24, 0.52, 0xCFA04E);
+  const arm = new THREE.Group(); arm.position.set(153.2, Y_PLAZA + 1.02, bz);
+  box(arm, 0, 0, dir * (len * 0.5), 0.11, 0.13, len, 0xF0EEE8);
+  for (let s = 0.8; s < len - 0.3; s += 1.4) {
+    box(arm, 0, 0, dir * s, 0.13, 0.15, 0.62, 0xC64238);
+  }
+  gateGroup.add(arm); barrierArms.push({ arm, dir });
+});
 for (let pz = -68; pz <= -26; pz += 4.2) stoneBall(gateGroup, 33.5, pz, Y_PLAZA + 0.10);
 for (const [fx, fz] of [[36, -62], [36, -52], [36, -32], [36, -25], [142, -52], [142, -64]]) flowerPot(gateGroup, fx, fz, Y_PLAZA + 0.10);
 
@@ -1615,27 +1739,143 @@ sphere(gateGroup, 121.0, Y_PLAZA + 1.2, -64.2, 1.7, 0x668C5F, { sy: 0.48 });
 highMastLamp(gateGroup, 114, -67, 17.0, Y_PLAZA);
 highMastLamp(gateGroup, 44, -22, 17.0, Y_PLAZA);
 
-// 升旗台（广场西端中轴）
-const flagGroup = new THREE.Group(); flagGroup.position.set(35.5, Y_PLAZA + 0.12, -41); gateGroup.add(flagGroup);
-box(flagGroup, 0, 0.24, 0, 3.0, 0.48, 9.2, 0xDBD5C9);
+// 高清动态飘扬五星红旗 & 蓬中校旗纹理生成器（全校广场与足球场主席台两处旗杆共用，仅 2 张轻量纹理！）
+function makeFlagTex(kind = 'china') {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 170;
+  const ctx = c.getContext('2d');
+  if (kind === 'china') {
+    ctx.fillStyle = '#D22822'; ctx.fillRect(0, 0, 256, 170);
+    const drawStar = (cx, cy, r, rot = -Math.PI / 2) => {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = rot + (i * Math.PI) / 5, rr = i % 2 === 0 ? r : r * 0.39;
+        const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath(); ctx.fillStyle = '#FAD238'; ctx.fill();
+    };
+    drawStar(44, 44, 22);
+    [[84, 20, -0.35], [100, 38, 0.15], [100, 62, 0.55], [84, 80, 1.0]].forEach(([sx, sy, rt]) => drawStar(sx, sy, 7.2, rt));
+  } else {
+    ctx.fillStyle = kind === 'blue' ? '#2F5C8F' : '#F4F1E8'; ctx.fillRect(0, 0, 256, 170);
+    ctx.strokeStyle = kind === 'blue' ? '#E6CA7A' : '#244F45'; ctx.lineWidth = 6; ctx.strokeRect(10, 10, 236, 150);
+    ctx.beginPath(); ctx.arc(128, 85, 34, 0, Math.PI * 2);
+    ctx.fillStyle = kind === 'blue' ? '#244F45' : '#2F5C8F'; ctx.fill();
+    ctx.fillStyle = '#F7F1E2'; ctx.font = 'bold 26px "Songti SC", serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('蓬中', 128, 85);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const chinaFlagMat = MAT(0xFFFFFF, { map: makeFlagTex('china'), side: THREE.DoubleSide, roughness: 0.68 });
+const blueFlagMat  = MAT(0xFFFFFF, { map: makeFlagTex('blue'),  side: THREE.DoubleSide, roughness: 0.72 });
+const whiteFlagMat = MAT(0xFFFFFF, { map: makeFlagTex('white'), side: THREE.DoubleSide, roughness: 0.72 });
 const flags = [];
-[[-2.7, 11.8, 0x456F9E], [0, 14.0, 0xBF3A32], [2.7, 11.8, 0x456F9E]].forEach(([fz, fh, col]) => {
-  cyl(flagGroup, 0, fh / 2 + 0.38, fz, 0.07, 0.11, fh, 0xE2E3E4, { seg: 8, matOpts: { metalness: 0.6, roughness: 0.3 } });
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.45, 6, 2), MAT(col, { side: THREE.DoubleSide, roughness: 0.72 }));
-  fl.position.set(-1.15, fh - 0.52, fz); flagGroup.add(fl); flags.push(fl);
+function addAnimatedFlag(parent, x, y, z, w, h, mat, { dirX = -1, dirZ = 0 } = {}) {
+  const geo = new THREE.PlaneGeometry(w, h, 8, 2);
+  // 将旗杆锚点移至 x = 0，使旗面沿局部 +X 展开，方便做真实行波飘动！
+  geo.translate(w * 0.5, 0, 0);
+  const fl = new THREE.Mesh(geo, mat);
+  fl.position.set(x, y, z);
+  fl.rotation.y = Math.atan2(-dirZ, dirX);
+  parent.add(fl);
+  const basePos = new Float32Array(geo.attributes.position.array);
+  flags.push({ mesh: fl, geo, basePos, w, phase: flags.length * 1.3 });
+  return fl;
+}
+
+// 校前广场三根日常旗杆（广场西端中轴，日常迎风飘扬五星红旗与校旗）
+const flagGroup = new THREE.Group(); flagGroup.position.set(35.5, Y_PLAZA + 0.12, -41); gateGroup.add(flagGroup);
+box(flagGroup, 0, 0.24, 0, 3.2, 0.48, 9.6, 0xDBD5C9, { edge: true });
+box(flagGroup, 0, 0.52, 0, 2.4, 0.22, 8.6, 0xEAE4D8);
+[[-2.8, 12.0, blueFlagMat], [0, 14.4, chinaFlagMat], [2.8, 12.0, whiteFlagMat]].forEach(([fz, fh, fm]) => {
+  cyl(flagGroup, 0, fh / 2 + 0.52, fz, 0.06, 0.11, fh, 0xE6E8EA, { seg: 8, matOpts: { metalness: 0.62, roughness: 0.28 } });
+  sphere(flagGroup, 0, fh + 0.62, fz, 0.16, 0xE2BA4E, { matOpts: { metalness: 0.65, roughness: 0.25 } });
+  addAnimatedFlag(flagGroup, 0, fh - 0.30, fz, 2.5, 1.65, fm, { dirX: -1, dirZ: 0 });
 });
 
-function makeParkedCar(p, x, z, ry, col, baseY = Y_PLAZA + 0.12) {
+// 精细轿车 / SUV（带前风挡、侧窗、前后车灯与轮毂）+ 规范白色地面泊车位线
+function makeParkedCar(p, x, z, ry, col, baseY = Y_PLAZA + 0.12, isSuv = false) {
   const g = new THREE.Group(); g.position.set(x, baseY, z); g.rotation.y = ry; p.add(g);
-  box(g, 0, 0.65, 0, 4.2, 0.74, 1.82, col);
-  box(g, -0.25, 1.22, 0, 2.3, 0.58, 1.58, 0xD8E2EA);
-  for (const [wx, wz] of [[-1.28, 0.84], [1.28, 0.84], [-1.28, -0.84], [1.28, -0.84]]) {
-    cyl(g, wx, 0.33, wz, 0.33, 0.33, 0.22, 0x3A3D42, { rx: Math.PI / 2, seg: 10 });
+  const bh = isSuv ? 0.84 : 0.72, ch = isSuv ? 0.68 : 0.56, cl = isSuv ? 2.75 : 2.30;
+  box(g, 0, 0.28 + bh * 0.5, 0, 4.35, bh, 1.84, col);
+  box(g, isSuv ? -0.15 : -0.22, 0.28 + bh + ch * 0.46, 0, cl, ch, 1.62, col);
+  box(g, isSuv ? -0.15 : -0.22, 0.28 + bh + ch * 0.46, 0, cl + 0.04, ch * 0.72, 1.56, 0x455868);
+  box(g, 2.18, 0.58, 0.60, 0.06, 0.18, 0.34, 0xFFF2CC, { cast: false });
+  box(g, 2.18, 0.58, -0.60, 0.06, 0.18, 0.34, 0xFFF2CC, { cast: false });
+  box(g, -2.18, 0.60, 0.62, 0.06, 0.18, 0.34, 0xC83E36, { cast: false });
+  box(g, -2.18, 0.60, -0.62, 0.06, 0.18, 0.34, 0xC83E36, { cast: false });
+  for (const [wx, wz] of [[-1.32, 0.88], [1.32, 0.88], [-1.32, -0.88], [1.32, -0.88]]) {
+    cyl(g, wx, 0.34, wz, 0.34, 0.34, 0.22, 0x2F3238, { rx: Math.PI / 2, seg: 10 });
+    cyl(g, wx, 0.34, wz * 1.04, 0.17, 0.17, 0.16, 0xD2D6DA, { rx: Math.PI / 2, seg: 8, cast: false });
   }
+  // 地面白色停车位框线
+  box(g, 0, 0.02, 1.24, 4.9, 0.03, 0.10, 0xF5F3EC, { cast: false });
+  box(g, 0, 0.02, -1.24, 4.9, 0.03, 0.10, 0xF5F3EC, { cast: false });
+  box(g, -2.42, 0.02, 0, 0.10, 0.03, 2.58, 0xF5F3EC, { cast: false });
 }
-const carCols = [0xEFECE6, 0x4B5158, 0xA8574C, 0x8F98A0, 0xDFD8CE, 0x526578];
-[48, 56, 64, 72, 80, 88].forEach((px, i) => makeParkedCar(gateGroup, px, -26.2, Math.PI / 2, carCols[i % carCols.length]));
-[60, 68, 76, 84, 92].forEach((px, i) => makeParkedCar(gateGroup, px, -70.8, Math.PI / 2, carCols[(i + 2) % carCols.length]));
+const carCols = [0xF0EEE8, 0x3A4048, 0x8F98A2, 0x2F3338, 0xDFD8CE, 0x4E647A, 0x9C443C, 0xC8CDD2];
+// 校前广场规范泊车区 + 勤政楼正前通道（凤凰苑景墙北侧）+ 勤政楼东翼教职工专属停车区！
+[48, 56, 64, 72, 80, 88].forEach((px, i) => makeParkedCar(gateGroup, px, -26.2, Math.PI / 2, carCols[i % carCols.length], Y_PLAZA + 0.12, i % 3 === 1));
+[54, 60, 66, 86, 92, 98].forEach((px, i) => makeParkedCar(gateGroup, px, -78.8, Math.PI / 2, carCols[(i + 2) % carCols.length], Y_PLAZA + 0.12, i % 2 === 0));
+[-84, -89.5, -95, -100.5].forEach((pz, i) => makeParkedCar(gateGroup, 136.5, pz, Math.PI, carCols[(i + 4) % carCols.length], Y_PLAZA + 0.12, i % 2 === 1));
+
+// 精致校园自行车 & 电瓶车 + 钢构弧顶非机动车棚（勤政楼西侧/天象馆旁、正门北内坪、文昌旁与高台宿舍区共 44 辆！）
+{
+  const wheelGeo = new THREE.TorusGeometry(0.32, 0.042, 6, 12);
+  const eWheelGeo = new THREE.TorusGeometry(0.24, 0.075, 6, 12);
+  const tireMat = MAT(0x2A2D32, { roughness: 0.85 });
+  const metalMat = MAT(0xC6CCD2, { roughness: 0.35, metalness: 0.55 });
+  const seatMat = MAT(0x303338, { roughness: 0.8 });
+  const bikeCols = [0x2E628E, 0xC6483C, 0x3D8A66, 0xE6E4DC, 0xD89B3C, 0x4B525A];
+  const ebikeCols = [0xF2EFE6, 0x76A8C8, 0x3C424A, 0xC8544E, 0x7AB098, 0xE6C66A];
+  const makeBike = (parent, x, y, z, ry, col) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+    const w1 = new THREE.Mesh(wheelGeo, tireMat); w1.position.set(0, 0.34, 0.56); w1.rotation.y = Math.PI / 2; g.add(w1);
+    const w2 = new THREE.Mesh(wheelGeo, tireMat); w2.position.set(0, 0.34, -0.56); w2.rotation.y = Math.PI / 2; g.add(w2);
+    box(g, 0, 0.64, 0, 0.06, 0.06, 1.05, col, { cast: false });
+    box(g, 0, 0.56, 0.44, 0.06, 0.66, 0.06, col, { rx: -0.22, cast: false });
+    box(g, 0, 0.54, -0.28, 0.06, 0.58, 0.06, col, { rx: 0.30, cast: false });
+    box(g, 0, 0.96, 0.48, 0.54, 0.045, 0.05, 0, { mat: metalMat, cast: false });
+    box(g, 0, 0.86, -0.20, 0.16, 0.07, 0.26, 0, { mat: seatMat, cast: false });
+    box(g, 0, 0.78, 0.64, 0.28, 0.20, 0.22, 0x4E5258, { cast: false });
+  };
+  const makeEbike = (parent, x, y, z, ry, col) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+    const w1 = new THREE.Mesh(eWheelGeo, tireMat); w1.position.set(0, 0.28, 0.56); w1.rotation.y = Math.PI / 2; g.add(w1);
+    const w2 = new THREE.Mesh(eWheelGeo, tireMat); w2.position.set(0, 0.28, -0.56); w2.rotation.y = Math.PI / 2; g.add(w2);
+    box(g, 0, 0.36, 0.02, 0.36, 0.14, 0.86, 0x3A3E44, { cast: false });
+    box(g, 0, 0.68, 0.50, 0.38, 0.68, 0.26, col, { rx: -0.18, cast: false });
+    box(g, 0, 0.68, -0.26, 0.36, 0.34, 0.68, col, { cast: false });
+    box(g, 0, 0.90, -0.20, 0.34, 0.11, 0.58, 0, { mat: seatMat, cast: false });
+    box(g, 0, 1.06, 0.50, 0.62, 0.06, 0.08, 0x383C42, { cast: false });
+    box(g, 0, 0.96, 0.64, 0.16, 0.12, 0.06, 0xFFF2CC, { cast: false });
+    box(g, 0, 0.96, -0.68, 0.36, 0.30, 0.34, col, { cast: false }); // 后尾箱
+  };
+  const addBikeShed = (cx, y, cz, w, d, rotY = 0) => {
+    const sg = new THREE.Group(); sg.position.set(cx, y, cz); sg.rotation.y = rotY; campus.add(sg);
+    box(sg, 0, 0.02, 0, w, 0.04, d, 0xDDD8CE, { cast: false });
+    box(sg, 0, 0.045, d * 0.48, w, 0.03, 0.12, 0xF5F3EC, { cast: false });
+    box(sg, 0, 0.045, -d * 0.48, w, 0.03, 0.12, 0xF5F3EC, { cast: false });
+    const postMat = MAT(0x4E5864, { roughness: 0.45, metalness: 0.4 });
+    const roofMat = MAT(0x527EA2, { transparent: true, opacity: 0.66, roughness: 0.25, metalness: 0.18 });
+    for (const px of [-w * 0.46, 0, w * 0.46]) cyl(sg, px, 1.35, -d * 0.38, 0.06, 0.07, 2.7, 0, { mat: postMat, seg: 6 });
+    box(sg, 0, 2.75, 0, w + 0.6, 0.10, d + 0.8, 0, { mat: roofMat, rx: 0.14, cast: false });
+  };
+  // 1) 勤政楼西侧 / 天象馆东侧非机动车棚（10 辆电瓶车 + 6 辆自行车）
+  addBikeShed(49.5, Y_PLAZA + 0.08, -94.0, 14.5, 4.2, Math.PI / 2);
+  for (let i = 0; i < 10; i++) makeEbike(campus, 49.5, Y_PLAZA + 0.10, -87.5 - i * 1.15, Math.PI / 2, ebikeCols[i % ebikeCols.length]);
+  for (let i = 0; i < 6; i++)  makeBike(campus, 45.8, Y_PLAZA + 0.10, -88.2 - i * 1.10, Math.PI / 2, bikeCols[i % bikeCols.length]);
+  // 2) 正门门房北侧内坪教职工非机动车棚（8 辆电瓶车 + 6 辆自行车）
+  addBikeShed(135.5, Y_PLAZA + 0.08, -68.0, 15.0, 4.0, 0);
+  for (let i = 0; i < 8; i++) makeEbike(campus, 129.0 + i * 1.10, Y_PLAZA + 0.10, -68.0, 0, ebikeCols[(i + 2) % ebikeCols.length]);
+  for (let i = 0; i < 6; i++) makeBike(campus, 138.2 + i * 0.95, Y_PLAZA + 0.10, -68.0, 0, bikeCols[(i + 1) % bikeCols.length]);
+  // 3) 文昌大楼北侧 & 书案路边自行车停放区（8 辆自行车）
+  for (let i = 0; i < 4; i++) makeBike(campus, 11.5, Y_MID + 0.06, -98.5 - i * 1.1, Math.PI / 2, bikeCols[(i + 3) % bikeCols.length]);
+  for (let i = 0; i < 4; i++) makeBike(campus, -99.8, Y_AUX + 0.06, -32.0 - i * 1.1, Math.PI / 2, bikeCols[i % bikeCols.length]);
+  // 4) 沁馨苑/宿舍区高台路边电瓶车停放棚（6 辆电瓶车）
+  addBikeShed(-196.0, Y_LIFE + 0.06, -124.5, 8.6, 3.8, 0);
+  for (let i = 0; i < 6; i++) makeEbike(campus, -199.2 + i * 1.25, Y_LIFE + 0.08, -124.5, 0, ebikeCols[(i + 1) % ebikeCols.length]);
+}
 
 registerClickable(gateGroup, {
   title: '正门 · 校前广场（德才广场）',
@@ -1650,7 +1890,7 @@ registerClickable(gateGroup, {
 const adminGroup = new THREE.Group(); campus.add(adminGroup);
 const adminMat = makeFacadeMat({ floors: 5, cols: 16, wall: '#F0EDE7', win: '#6D8898', stripe: '#A85848', stripeH: 0.30, kind: 'teaching', ac: false });
 const adminArcMat = makeFacadeMat({ floors: 5, cols: 8, wall: '#F0EDE7', win: '#6D8898', stripe: '#A85848', stripeH: 0.30, kind: 'teaching', ac: false });
-const adminEndMat = MAT(0xECEAE4, { roughness: 0.84 });
+const adminEndMat = makeFacadeMat({ floors: 5, cols: 3, wall: '#ECEAE4', win: '#6D8898', stripe: '#A85848', stripeH: 0.24, kind: 'teaching', ac: false });
 
 const adminMain = new THREE.Mesh(new THREE.BoxGeometry(66, 17.2, 13.5), [adminEndMat, adminEndMat, MAT(0xDDD6C8), MAT(0xDDD6C8), adminMat, adminMat]);
 adminMain.position.set(78, Y_PLAZA + 8.6, -88); adminMain.castShadow = true; adminMain.receiveShadow = true;
@@ -1721,9 +1961,11 @@ registerClickable(adminGroup, {
   pinName: '勤政楼 · 校史馆', pinPos: [92, Y_PLAZA + 23, -86], pinColor: '#A85243', priority: 9, tier: 1,
 });
 
-// 坡脚圆形台座「天象馆」（抬升至 Y_PLAZA + 1.4 过渡至凤凰山坡脚与文昌A栋台地！）
+// 坡脚圆形台座「天象馆」（双层实心花岗岩踏坡基座稳扎 Tier 1，彻底消除悬空感！）
 const planetGroup = new THREE.Group(); planetGroup.position.set(37, Y_PLAZA + 1.4, -87.5); campus.add(planetGroup);
-cyl(planetGroup, 0, -0.7, 0, 9.2, 10.2, 1.4, 0xD2CCC0, { seg: 24 });
+cyl(planetGroup, 0, -1.1, 0, 11.2, 12.6, 2.2, 0xC6C0B4, { seg: 26 });
+cyl(planetGroup, 0, -0.35, 0, 9.6, 10.4, 0.9, 0xDAD4C8, { seg: 26 });
+addSolidStairs(planetGroup, { x: 0, z: 9.6, baseY: -1.4, width: 5.4, steps: 5, totalH: 1.4, depth: 2.8, dirX: 0, dirZ: 1, color: 0xDDD6C8 });
 // 底层两层玻璃幕墙门厅
 box(planetGroup, 0, 4.4, 0, 12.2, 8.8, 12.2, 0x5A7682, { matOpts: { roughness: 0.24, metalness: 0.28 } });
 for (const mx of [-4.2, -1.4, 1.4, 4.2]) box(planetGroup, mx, 4.4, 6.14, 0.16, 8.8, 0.12, 0xE6E2DA);
@@ -1811,15 +2053,24 @@ addSailTower(wenchangGroup, 7.6, -61, 24.0, { sideSign: bWallSign, winSide: 1 })
 addSailTower(wenchangGroup, 7.6, -15, 24.0, { sideSign: dWallSign, winSide: -1 });
 addSailTower(wenchangGroup, 7.6, +20, 23.2, { sideSign: eWallSign, winSide: -1 });
 
-// 文昌大楼正东门廊（Tier 2 = 5.40，外接下沉至校前广场 2.35 的两段式宏伟宽大石梯步！）
+// 文昌大楼正东门廊（Tier 2 = 5.40，外接下沉至校前广场 2.35 的两段式宏伟宽大石梯步，补齐门廊采光大窗与柱廊雨棚！）
 const portal = new THREE.Group(); portal.position.set(8.5, Y_MID, -38); wenchangGroup.add(portal);
 box(portal, -2, 1.45, 0, 12.0, 2.9, 36, 0xE2DBD0);
-box(portal, -2, 9.5, 0, 8.2, 11.0, 19.0, 0xEEEBE4);
+const portalWinMat = makeFacadeMat({ floors: 3, cols: 5, wall: '#EEEBE4', win: '#5E7C8E', stripe: '#C68876', stripeH: 0.16, kind: 'teaching', ac: false });
+const portalBody = new THREE.Mesh(
+  new THREE.BoxGeometry(8.2, 11.0, 19.0),
+  [portalWinMat, portalWinMat, MAT(0xDDD6C8), MAT(0xDDD6C8), MAT(0xEEEBE4), MAT(0xEEEBE4)]
+);
+portalBody.position.set(-2, 8.4, 0); portalBody.castShadow = true; portalBody.receiveShadow = true;
+portal.add(portalBody);
+// 门厅入口雨棚与 4 根迎宾立柱（精准衔接 14.2m 宽上段石梯与敞亮玻璃门厅！）
+box(portal, 3.0, 6.45, 0, 3.2, 0.36, 11.4, 0xE6E1D6);
+for (const pz of [-4.8, -1.8, 1.8, 4.8]) cyl(portal, 4.1, 4.65, pz, 0.18, 0.20, 3.4, 0xEFECE6, { seg: 8 });
 const led = new THREE.Mesh(
   new THREE.PlaneGeometry(16.8, 1.15),
   new THREE.MeshBasicMaterial({ map: makeSignTex(['读活书 · 立大志 · 成人才 · 会运用'], { bg: '#382220', fg: '#F0B67A', font: 'bold 48px "Songti SC", serif', cw: 1024, ch: 92 }) })
 );
-led.position.set(2.15, 9.6, 0); led.rotation.y = Math.PI / 2; portal.add(led);
+led.position.set(2.18, 10.6, 0); led.rotation.y = Math.PI / 2; portal.add(led);
 
 // 上段门厅石阶（5.4 → 8.3）+ 下段跨越台地大石梯步（校前广场 2.35 → 文昌台地 5.40！）
 addSolidStairs(portal, { x: 4.0, z: 0, baseY: 0, width: 14.2, steps: 10, totalH: 2.9, depth: 7.4, dirX: 1, dirZ: 0, color: 0xDDD8CE });
@@ -1898,7 +2149,7 @@ makeBlock(labGroup, { x: -158, z: +20, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floo
 makeBlock(labGroup, { x: -158, z: -26, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floors: 5, cols: 16, ...labMatStyle });
 makeBlock(labGroup, { x: -162, z: -3, w: 12, h: 15.2, d: 34, baseY: Y_AUX, floors: 4, cols: 6, wall: '#EFEBE2', win: '#6D899B', stripe: '#B87466', stripeH: 0.32 });
 
-// 灰白方盒楼梯塔（顶部「口」字方框）+ 正面外凸微弧暖黄高墙板（中部 3 格竖向窗洞）
+// 灰白方盒楼梯塔（顶部「口」字方框）+ 正面外凸微弧暖黄高墙板（底层留出门厅开口，东接带扶手入口石阶直通书案路！）
 for (const tz of [-26, 20]) {
   const yTower = new THREE.Group(); yTower.position.set(-113.5, Y_AUX, tz); labGroup.add(yTower);
   box(yTower, -0.4, 9.2, 0, 4.2, 18.4, 6.2, 0xEAE6DD, { edge: true });
@@ -1907,7 +2158,7 @@ for (const tz of [-26, 20]) {
     box(yTower, cx, 19.4, cz, 0.55, 2.2, 0.55, 0xE6E2D9);
   }
   const segs = 12, panelH = 18.6;
-  for (let s = 0; s < segs; s++) {
+  for (let s = 2; s < segs; s++) {
     const t = (s + 0.5) / segs;
     const bulge = Math.sin(t * Math.PI) * 1.35;
     const py = t * panelH;
@@ -1922,6 +2173,10 @@ for (const tz of [-26, 20]) {
     }
     box(yTower, 2.20 + bulge, py - sh / 2, 0, 0.08, 0.08, 4.98, 0x9C7C28);
   }
+  // 底层入口雨棚与双柱，与下方 4 级带扶手石阶严密对接
+  box(yTower, 2.6, 3.25, 0, 2.4, 0.30, 5.4, 0xD2AA3B);
+  for (const pz of [-2.3, 2.3]) box(yTower, 3.2, 1.65, pz, 0.36, 3.2, 0.36, 0xC8A035);
+  addSolidStairs(labGroup, { x: -110.2, z: tz, baseY: Y_AUX, width: 5.2, steps: 4, totalH: 0.72, depth: 2.2, dirX: 1, dirZ: 0, color: 0xE2DBD0, rails: true });
 }
 
 // 庭院上空双波浪雾蓝钢构连廊
@@ -1935,7 +2190,6 @@ for (let i = 0; i <= 24; i++) {
 }
 const waveMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wavePts), 36, 0.30, 8, false), MAT(0x7B91A0, { metalness: 0.32, roughness: 0.48 }));
 waveMesh.castShadow = true; waveBridge.add(waveMesh);
-addSolidStairs(labGroup, { x: -115, z: 20, baseY: Y_AUX, width: 7.5, steps: 5, totalH: 1.2, depth: 3.4, dirX: 1, dirZ: 0, color: 0xE2DBD0 });
 
 registerClickable(labGroup, {
   title: '明谦楼（实验楼）· 文杰楼（信息楼）',
@@ -1971,32 +2225,58 @@ registerClickable(yifuGroup, {
 });
 
 /* ============================================================================
-   8. 怀昔园 & 跪象池（Tier 3: Y_AUX = 9.00，含独立落位广场的孔子像与书案路雕塑）
+   8. 怀昔园 & 跪象池（1:1 呼应实拍：青石驳岸、天然叠石假山瀑布、池中锦鲤、镂空状元拱桥、芭蕉月季与青石汀步！）
    ============================================================================ */
 const gardenGroup = new THREE.Group(); gardenGroup.position.set(-134, Y_AUX, -58); campus.add(gardenGroup);
-const gardenLawn = box(gardenGroup, 0, 0.06, 0, 44, 0.12, 26, 0x7E9C6F, { cast: false });
+const gardenLawn = box(gardenGroup, 0, 0.06, 0, 48, 0.12, 30, 0x6F9360, { cast: false });
 registerGrass(gardenLawn);
-// 怀昔园跪象池：物理菲涅尔实时镜面倒影 + 夜晚水中月 + 春樱飘花 / 秋叶浮水 / 冬结清冷薄冰！
-const pondWaterMat = makeReflectWaterMat({ tint: 0x3D7A72, reflectMin: 0.32, reflectMax: 0.84, waveAmp: 0.0085, waveFreq: 0.72 });
-const pondGeo = new THREE.CircleGeometry(11.4, 32);
+// 怀昔园跪象池：立体深青灰石砌驳岸 + 实时镜面倒影 + 池中 14 条游动红白锦鲤 + 叠水瀑布涟漪！
+const pondWaterMat = makeReflectWaterMat({ tint: 0x3A6F66, reflectMin: 0.30, reflectMax: 0.84, waveAmp: 0.0085, waveFreq: 0.74 });
+const pondGeo = new THREE.CircleGeometry(11.6, 36);
 pondGeo.rotateX(-Math.PI / 2);
 const pond = new THREE.Mesh(pondGeo, pondWaterMat);
-pond.scale.set(1.35, 1, 0.72); pond.position.set(-3, 0.22, 2); gardenGroup.add(pond);
+pond.scale.set(1.36, 1, 0.74); pond.position.set(-2.5, 0.28, 2.0); gardenGroup.add(pond);
 waterReflectMeshes.push(pond);
-const pondRim = new THREE.Mesh(new THREE.RingGeometry(11.2, 12.0, 32), MAT(0xCFC9BE, { roughness: 0.88, side: THREE.DoubleSide }));
-pondRim.rotation.x = -Math.PI / 2; pondRim.scale.set(1.35, 0.72, 1); pondRim.position.set(-3, 0.16, 2); gardenGroup.add(pondRim);
-const pondIceGeo = new THREE.CircleGeometry(11.35, 28); pondIceGeo.rotateX(-Math.PI / 2);
+// 立体青石砌筑驳岸护壁（带深青石挡水壁 + 浅灰石压顶，还原实拍 px_guixiang_pond.webp 弧形石砌池岸！）
+{
+  const rimPts = 36;
+  const wallMat = MAT(0x5B6064, { roughness: 0.90 });
+  const capMat = MAT(0xCBC7BF, { roughness: 0.84 });
+  for (let i = 0; i < rimPts; i++) {
+    const a0 = (i / rimPts) * Math.PI * 2, a1 = ((i + 1) / rimPts) * Math.PI * 2;
+    const x0 = -2.5 + Math.cos(a0) * 11.7 * 1.36, z0 = 2.0 + Math.sin(a0) * 11.7 * 0.74;
+    const x1 = -2.5 + Math.cos(a1) * 11.7 * 1.36, z1 = 2.0 + Math.sin(a1) * 11.7 * 0.74;
+    const segLen = Math.hypot(x1 - x0, z1 - z0) + 0.18, ry = -Math.atan2(z1 - z0, x1 - x0);
+    box(gardenGroup, (x0 + x1) * 0.5, 0.32, (z0 + z1) * 0.5, segLen, 0.56, 0.42, 0, { ry, mat: wallMat, cast: false });
+    box(gardenGroup, (x0 + x1) * 0.5, 0.62, (z0 + z1) * 0.5, segLen + 0.04, 0.10, 0.56, 0, { ry, mat: capMat, cast: false });
+  }
+}
+const pondIceGeo = new THREE.CircleGeometry(11.5, 28); pondIceGeo.rotateX(-Math.PI / 2);
 const pondIce = new THREE.Mesh(pondIceGeo, MAT(0xDDECF6, { roughness: 0.24, metalness: 0.12, transparent: true, opacity: 0.86 }));
-pondIce.scale.set(1.35, 1, 0.72); pondIce.position.set(-3, 0.25, 2); pondIce.visible = false; gardenGroup.add(pondIce);
+pondIce.scale.set(1.36, 1, 0.74); pondIce.position.set(-2.5, 0.32, 2.0); pondIce.visible = false; gardenGroup.add(pondIce);
 const pondPads = [];
-for (let i = 0; i < 24; i++) {
-  const a = rnd() * Math.PI * 2, rad = 2 + rnd() * 6.5;
-  const px = -5 + Math.cos(a) * rad * 1.2, pz = 2.5 + Math.sin(a) * rad * 0.65;
-  const pad = cyl(gardenGroup, px, 0.25, pz, 0.82, 0.82, 0.05, 0x5E9454, { seg: 8, cast: false });
+for (let i = 0; i < 36; i++) {
+  const a = rnd() * Math.PI * 2, rad = 1.6 + rnd() * 6.8;
+  const px = -4.5 + Math.cos(a) * rad * 1.15, pz = 2.2 + Math.sin(a) * rad * 0.64;
+  const pad = cyl(gardenGroup, px, 0.31, pz, 0.72 + rnd() * 0.32, 0.72, 0.05, i % 2 === 0 ? 0x52884A : 0x629656, { seg: 9, cast: false });
   pondPads.push(pad);
   if (i % 5 === 0) {
-    const fl = sphere(gardenGroup, px, 0.40, pz, 0.24, 0xDC8A9E, { cast: false });
+    const fl = sphere(gardenGroup, px, 0.48, pz, 0.25, i % 10 === 0 ? 0xE67E96 : 0xF8D2DC, { sy: 0.78, cast: false });
     pondPads.push(fl);
+  }
+}
+// 跪象池 14 条灵动红/橙/白锦鲤（紧贴水面下悠然游弋，呼应实拍 px_guixiang_pond.webp！）
+const pondKoi = [];
+{
+  const koiCols = [0xE6482E, 0xF27D32, 0xF8F2E6, 0xDC3C28, 0xF5A438];
+  for (let i = 0; i < 14; i++) {
+    const kg = new THREE.Group();
+    const col = koiCols[i % koiCols.length];
+    sphere(kg, 0, 0, 0.12, 0.14, col, { sx: 0.72, sy: 0.55, sz: 2.35, cast: false });
+    box(kg, 0, 0, -0.28, 0.05, 0.14, 0.24, col, { cast: false });
+    kg.position.set(-4, 0.30, 2);
+    gardenGroup.add(kg);
+    pondKoi.push({ g: kg, cx: -4.2 + (i % 3) * 2.2, cz: 2.0 + ((i % 2) ? 1.0 : -0.8), rx: 2.2 + (i % 4) * 1.4, rz: 1.5 + (i % 3) * 0.9, ang: i * 0.95, spd: (i % 2 ? 1 : -1) * (0.28 + (i % 3) * 0.09) });
   }
 }
 // 跪象池春秋水面飘花/落叶微荡浮片
@@ -2004,27 +2284,25 @@ const pondFloaterItems = [];
 const fLeafGeo = new THREE.PlaneGeometry(0.55, 0.38);
 for (let i = 0; i < 22; i++) {
   const a = rnd() * Math.PI * 2, rad = 1.6 + rnd() * 7.8;
-  const fx = -3 + Math.cos(a) * rad * 1.25, fz = 2 + Math.sin(a) * rad * 0.66;
+  const fx = -2.5 + Math.cos(a) * rad * 1.25, fz = 2 + Math.sin(a) * rad * 0.66;
   const fm = new THREE.Mesh(fLeafGeo, MAT(0xF5A4BA, { side: THREE.DoubleSide, roughness: 0.85 }));
   fm.rotation.set(-Math.PI / 2, rnd() * Math.PI * 2, 0);
-  fm.position.set(fx, 0.26, fz); fm.visible = false;
+  fm.position.set(fx, 0.32, fz); fm.visible = false;
   gardenGroup.add(fm);
   pondFloaterItems.push(fm);
   waterFloaters.push({ mesh: fm, bx: fx, bz: fz, phase: i * 1.3 });
 }
 
 // 复古砖红仿老校二道门「蓬溪县立初级中學 / 求是·团结」（三段巴洛克波浪山花 + 十字镂空红砖窗！）
-const oldGate = new THREE.Group(); oldGate.position.set(16, 0, -4); oldGate.rotation.y = Math.PI / 2; gardenGroup.add(oldGate);
+const oldGate = new THREE.Group(); oldGate.position.set(16.5, 0, -4); oldGate.rotation.y = Math.PI / 2; gardenGroup.add(oldGate);
 box(oldGate, -4.6, 2.5, 0, 4.6, 5.0, 0.88, 0xA4493D);
 box(oldGate, 4.6, 2.5, 0, 4.6, 5.0, 0.88, 0xA4493D);
 box(oldGate, 0, 4.4, 0, 4.8, 2.5, 0.96, 0xA4493D);
-// 中央大圆拱 + 两侧小圆拱三段连续巴洛克波浪山花与白边线脚
 cyl(oldGate, 0, 5.65, 0, 2.35, 2.35, 0.94, 0xA4493D, { rx: Math.PI / 2, seg: 16 });
 cyl(oldGate, 0, 5.82, 0, 2.48, 2.48, 0.90, 0xF2EDE4, { rx: Math.PI / 2, seg: 16 });
 for (const ax of [-4.6, 4.6]) {
   cyl(oldGate, ax, 5.05, 0, 1.55, 1.55, 0.92, 0xA4493D, { rx: Math.PI / 2, seg: 14 });
   cyl(oldGate, ax, 5.20, 0, 1.66, 1.66, 0.88, 0xF2EDE4, { rx: Math.PI / 2, seg: 14 });
-  // 两侧红砖十字形镂空透气花格（2024 生态蓬中高清图实锤细节！）
   for (const hx of [ax - 1.55, ax + 1.55]) {
     box(oldGate, hx, 3.65, 0.45, 0.42, 0.14, 0.1, 0x2E2420);
     box(oldGate, hx, 3.65, 0.45, 0.14, 0.42, 0.1, 0x2E2420);
@@ -2037,30 +2315,57 @@ for (const [qx, qt] of [[-4.6, '求是'], [4.6, '团结']]) {
   qp.position.set(qx, 2.05, 0.46); oldGate.add(qp);
 }
 
-// 状元石拱桥（灰色单孔拱桥 + 实体青石板栏板！）
-const bridge = new THREE.Group(); bridge.position.set(5.5, 0.15, 0.5); gardenGroup.add(bridge);
-for (let i = -4; i <= 4; i++) {
-  const by = 1.68 - (i * i) * 0.092;
-  box(bridge, i * 1.15, by / 2, 0, 1.25, by, 2.8, 0xDDD8CE);
-  box(bridge, i * 1.15, by + 0.44, 1.28, 1.18, 0.84, 0.18, 0xE7E2D8);
-  box(bridge, i * 1.15, by + 0.44, -1.28, 1.18, 0.84, 0.18, 0xE7E2D8);
+// 真·镂空半圆单孔「状元石拱桥」（实拍对照 px_huaixi_water_bridge.webp：真拱洞透水影 + 弧阶桥面 + 雕花望柱青石栏！）
+const bridge = new THREE.Group(); bridge.position.set(5.2, 0.18, 0.8); gardenGroup.add(bridge);
+{
+  const archStoneMat = MAT(0xD8D4CC, { roughness: 0.88 });
+  const railStoneMat = MAT(0xE8E4DC, { roughness: 0.84 });
+  const spanHalf = 5.4, archR = 3.0;
+  // 用 Shape 挖出真实半圆镂空桥洞（桥下清晰透见跪象池水面与倒影！）
+  const bShape = new THREE.Shape();
+  bShape.moveTo(-spanHalf, 0);
+  bShape.lineTo(-archR, 0);
+  bShape.absarc(0, 0.05, archR, Math.PI, 0, true);
+  bShape.lineTo(spanHalf, 0);
+  bShape.lineTo(spanHalf, 0.42);
+  bShape.quadraticCurveTo(0, 3.85, -spanHalf, 0.42);
+  bShape.closePath();
+  const bGeo = new THREE.ExtrudeGeometry(bShape, { depth: 2.6, bevelEnabled: false });
+  bGeo.translate(0, 0, -1.3);
+  const bMesh = new THREE.Mesh(bGeo, archStoneMat);
+  bMesh.castShadow = true; bMesh.receiveShadow = true; bridge.add(bMesh);
+  // 桥面弧形踏步与两侧石望柱、镂空栏板
+  for (let i = -5; i <= 5; i++) {
+    const u = i / 5, x = u * (spanHalf - 0.35);
+    const deckY = 0.42 + (1 - u * u) * 1.72;
+    box(bridge, x, deckY + 0.08, 0, 1.02, 0.16, 2.72, 0xDFDBD2, { cast: false });
+    for (const sz of [-1.26, 1.26]) {
+      box(bridge, x, deckY + 0.62, sz, 0.22, 1.05, 0.22, 0, { mat: railStoneMat, cast: false });
+      sphere(bridge, x, deckY + 1.20, sz, 0.14, 0xEFECE4, { cast: false });
+      if (i < 5) {
+        const u2 = (i + 1) / 5, y2 = 0.42 + (1 - u2 * u2) * 1.72;
+        const tilt = Math.atan2(y2 - deckY, (spanHalf - 0.35) / 5);
+        box(bridge, x + (spanHalf - 0.35) / 10, (deckY + y2) * 0.5 + 0.56, sz, 1.04, 0.52, 0.12, 0, { mat: railStoneMat, rz: tilt, cast: false });
+      }
+    }
+  }
 }
 
-// 「书案留印」青砖灰瓦微缩老教学楼 + 池畔「凤凰磐涅」亮红双翼曲面交错金属雕塑
-const miniOld = new THREE.Group(); miniOld.position.set(-4.5, 0.15, -6.5); gardenGroup.add(miniOld);
-box(miniOld, 0, 2.35, 0, 10.4, 4.7, 5.1, 0x7D8084, { edge: true });
+// 「书案留印」青砖灰瓦微缩老教学楼 + 池中水台「凤凰磐涅」亮红双翼雕塑（精准呼应实拍！）
+const miniOld = new THREE.Group(); miniOld.position.set(-4.5, 0.15, -7.2); gardenGroup.add(miniOld);
+box(miniOld, 0, 2.35, 0, 10.4, 4.7, 5.1, 0x7A7E84, { edge: true });
 box(miniOld, 0, 2.95, 2.60, 8.0, 0.96, 0.16, 0x8F3A32);
 pitchedRoof(miniOld, 0, 4.7, 0, 11.2, 5.8, 2.0, 0x5B6066, 'x');
-// 黑色方形抛光花岗岩基座 + 亮红双翼向上交错升腾飘带（「凤凰磐涅」雕塑实景对照！）
-box(gardenGroup, 1.2, 0.72, 5.2, 2.0, 1.44, 2.0, 0x2F3236);
-const wingMat1 = MAT(0xC8332B, { roughness: 0.34, metalness: 0.24 });
-const wingMat2 = MAT(0xDC4438, { roughness: 0.34, metalness: 0.24 });
-box(gardenGroup, 0.95, 2.95, 5.25, 0.24, 3.6, 1.45, 0xC8332B, { rz: 0.28, ry: 0.38, mat: wingMat1 });
-box(gardenGroup, 1.48, 2.75, 5.05, 0.22, 3.2, 1.32, 0xDC4438, { rz: -0.26, ry: -0.45, mat: wingMat2 });
-box(gardenGroup, 1.15, 4.25, 5.15, 0.18, 1.35, 0.82, 0xDC4438, { rz: 0.08, ry: 0.2, mat: wingMat2 });
+// 池中抛光黑灰梯形花岗岩基座 + 亮红双翼交错升腾飘带（「凤凰磐涅」立于池水中，倒映水面！）
+cyl(gardenGroup, -0.8, 0.82, 4.8, 1.25, 1.55, 1.45, 0x35393E, { seg: 4, ry: Math.PI / 4 });
+const wingMat1 = MAT(0xC8332B, { roughness: 0.32, metalness: 0.26 });
+const wingMat2 = MAT(0xDC4438, { roughness: 0.32, metalness: 0.26 });
+box(gardenGroup, -1.05, 3.05, 4.85, 0.24, 3.6, 1.45, 0xC8332B, { rz: 0.28, ry: 0.38, mat: wingMat1 });
+box(gardenGroup, -0.52, 2.85, 4.65, 0.22, 3.2, 1.32, 0xDC4438, { rz: -0.26, ry: -0.45, mat: wingMat2 });
+box(gardenGroup, -0.85, 4.35, 4.75, 0.18, 1.35, 0.82, 0xDC4438, { rz: 0.08, ry: 0.2, mat: wingMat2 });
 
-// 「环溪听涛」红木双层重檐八角攒尖亭
-const pav = new THREE.Group(); pav.position.set(-15.5, 0.15, -3.5); gardenGroup.add(pav);
+// 「环溪听涛」红木双层重檐八角攒尖亭 + 亭后大片实拍同款翠绿芭蕉丛！
+const pav = new THREE.Group(); pav.position.set(-16.2, 0.15, -3.5); gardenGroup.add(pav);
 cyl(pav, 0, 0.28, 0, 3.2, 3.5, 0.56, 0xD8D2C7, { seg: 8 });
 for (let i = 0; i < 8; i++) {
   const a = (i / 8) * Math.PI * 2;
@@ -2074,6 +2379,93 @@ const pavRoof = new THREE.Mesh(new THREE.ConeGeometry(2.95, 1.55, 8), MAT(0x5056
 pavRoof.position.y = 5.25; pavRoof.castShadow = true; pav.add(pavRoof);
 addSnowMesh(pav, new THREE.ConeGeometry(3.05, 1.58, 8), 0, 5.40, 0);
 sphere(pav, 0, 6.1, 0, 0.24, 0xC6A254);
+
+// 亭后大片高大翠绿芭蕉林（呼应实拍 px_pavilion_banana.webp！）
+{
+  const bananaMat = MAT(0x4E8A42, { roughness: 0.72, side: THREE.DoubleSide });
+  [[-19.8, -6.5, 1.15], [-21.0, -3.2, 1.25], [-19.4, 0.2, 1.08], [-17.5, -8.2, 1.0], [-21.4, 1.8, 1.1]].forEach(([bx, bz, sc], bi) => {
+    const bg = new THREE.Group(); bg.position.set(bx, 0.14, bz); gardenGroup.add(bg);
+    cyl(bg, 0, 1.1 * sc, 0, 0.16 * sc, 0.22 * sc, 2.2 * sc, 0x628A48, { seg: 6, cast: false });
+    for (let li = 0; li < 7; li++) {
+      const a = (li / 7) * Math.PI * 2 + bi * 0.4;
+      const lf = new THREE.Mesh(UNIT_BOX_GEO, bananaMat);
+      lf.scale.set(2.3 * sc, 0.06, 0.72 * sc);
+      lf.position.set(Math.cos(a) * 1.1 * sc, (2.25 + (li % 2) * 0.45) * sc, Math.sin(a) * 1.1 * sc);
+      lf.rotation.set(0, -a, 0.42 - (li % 3) * 0.14);
+      bg.add(lf); registerFoliage(lf, true);
+    }
+  });
+}
+
+// 真·天然太湖叠石假山群 + 三叠飞瀑水帘 + 动态落水白浪涟漪（彻底取代 3 个圆球，呼应实拍 px_guixiang_pond.webp！）
+const waterfallRings = [];
+{
+  const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+  const rockMats = [
+    MAT(0x8D8B84, { roughness: 0.94, flatShading: true }),
+    MAT(0x747674, { roughness: 0.95, flatShading: true }),
+    MAT(0xA49E92, { roughness: 0.93, flatShading: true }),
+    MAT(0x656B66, { roughness: 0.95, flatShading: true }),
+  ];
+  const rockSpecs = [
+    // 主峰叠石群（池西畔拔水而起 4.2m，棱角分明、层峦叠嶂！）
+    [-13.2, 1.1, 5.2, 2.4, 1.9, 1.8, 0.2, 0.5, 0],
+    [-15.4, 1.6, 5.8, 2.6, 2.6, 2.1, 0.4, 1.1, 1],
+    [-14.6, 3.1, 6.2, 1.8, 2.1, 1.5, 0.1, 2.0, 2],
+    [-16.8, 1.4, 4.2, 2.1, 2.0, 1.9, -0.3, 0.8, 3],
+    [-12.0, 0.8, 6.8, 1.8, 1.3, 1.5, 0.5, 1.7, 0],
+    [-13.8, 2.4, 4.4, 1.5, 1.8, 1.4, -0.2, 2.6, 1],
+    [-11.2, 0.6, 4.4, 1.3, 0.9, 1.1, 0.3, 0.9, 2],
+    [-15.6, 0.9, 7.6, 2.2, 1.5, 1.6, -0.4, 1.4, 3],
+    [-17.6, 1.0, 6.6, 1.9, 1.6, 1.8, 0.2, 2.2, 0],
+    [-12.8, 1.9, 6.0, 1.4, 1.5, 1.3, 0.6, 0.3, 2],
+    // 池边散置景石（水中卧石与草坡石块，自然收边！）
+    [-9.4,  0.45, 7.2, 1.1, 0.68, 0.9, 0.2, 0.6, 1],
+    [-10.6, 0.42, 3.2, 0.95, 0.6, 0.85, -0.3, 1.2, 0],
+    [-15.0, 0.50, 2.5, 1.25, 0.72, 1.0, 0.1, 2.1, 3],
+    [8.6,   0.52, -5.8, 1.4, 0.85, 1.1, 0.3, 0.9, 2],
+    [-18.8, 0.65, 8.8, 1.6, 1.1, 1.4, -0.2, 1.8, 1],
+  ];
+  rockSpecs.forEach(([rx, ry, rz, sx, sy, sz, rotX, rotY, mi], idx) => {
+    const rm = new THREE.Mesh(rockGeo, rockMats[mi]);
+    rm.position.set(rx, ry, rz); rm.scale.set(sx, sy, sz); rm.rotation.set(rotX, rotY, (idx % 3) * 0.22);
+    rm.castShadow = true; rm.receiveShadow = true; gardenGroup.add(rm);
+    if (idx < 7) addSnowMesh(gardenGroup, rockGeo, rx, ry + sy * 0.48, rz, { sx: sx * 0.72, sy: sy * 0.24, sz: sz * 0.72, mat: snowSoftMat });
+  });
+  // 假山缝隙翠绿蕨草丛与青苔点缀
+  [[-13.5, 2.6, 5.2], [-15.2, 2.9, 6.4], [-12.2, 1.5, 5.8], [-16.2, 2.2, 4.6], [-14.0, 1.3, 7.1]].forEach(([fx, fy, fz]) => {
+    const fern = sphere(gardenGroup, fx, fy, fz, 0.56, 0x4E8248, { sy: 0.52, cast: false });
+    registerFoliage(fern, true);
+  });
+  // 三叠飞瀑流水柱（从假山高岩倾泻入跪象池 + 池面动态白色水花涟漪！）
+  const fallMat = MAT(0xDDF4FA, { transparent: true, opacity: 0.78, roughness: 0.15, emissive: new THREE.Color(0x9ED8E8), emissiveIntensity: 0.25 });
+  box(gardenGroup, -12.4, 1.55, 4.55, 0.68, 2.35, 0.18, 0, { mat: fallMat, ry: 0.52, rz: -0.22, cast: false });
+  box(gardenGroup, -11.9, 0.92, 4.25, 0.92, 1.25, 0.16, 0, { mat: fallMat, ry: 0.52, rz: -0.32, cast: false });
+  for (let wi = 0; wi < 2; wi++) {
+    const wr = new THREE.Mesh(
+      new THREE.RingGeometry(0.32, 0.62, 18),
+      new THREE.MeshBasicMaterial({ color: 0xF4FCFF, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+    );
+    wr.rotation.x = -Math.PI / 2; wr.position.set(-11.4, 0.33, 3.9);
+    gardenGroup.add(wr); waterfallRings.push({ mesh: wr, phase: wi * 0.5 });
+  }
+}
+// 草坪弯曲青石汀步小径（呼应实拍 px_huaixi_pano.webp！）+ 艳丽红粉月季花丛 + 池畔垂柳香樟
+for (let si = 0; si < 16; si++) {
+  const t = si / 15;
+  const sx = -16 + t * 28, sz = -10.8 + Math.sin(t * Math.PI * 1.4) * 2.4;
+  box(gardenGroup, sx, 0.14, sz, 0.95, 0.06, 0.62, 0xD4CEC2, { ry: Math.cos(t * Math.PI * 1.4) * 0.3, cast: false });
+}
+for (const [rx, rz] of [[10.5, 6.2], [7.8, 9.4], [-3.2, 11.2], [-8.5, 11.0], [11.2, -9.8], [3.5, -11.0]]) {
+  sphere(gardenGroup, rx, 0.58, rz, 1.15, 0x4E7D4B, { sy: 0.62, cast: false });
+  sphere(gardenGroup, rx + 0.3, 0.92, rz + 0.15, 0.24, 0xDC4862, { cast: false });
+  sphere(gardenGroup, rx - 0.28, 0.88, rz - 0.18, 0.22, 0xEE7A94, { cast: false });
+}
+tree(gardenGroup, 10.2, 8.2, { baseY: 0.12, willow: true, h: 2.3, r: 2.1, leaf: 0x6A9660 });
+tree(gardenGroup, -7.8, 10.4, { baseY: 0.12, willow: true, h: 2.2, r: 2.0, leaf: 0x729E68 });
+tree(gardenGroup, 13.8, -10.8, { baseY: 0.12, h: 2.5, r: 2.4, leaf: 0x527B50 });
+tree(gardenGroup, -14.2, -11.5, { baseY: 0.12, h: 2.7, r: 2.5, leaf: 0x4C764C });
+tree(gardenGroup, 1.2, -12.0, { baseY: 0.12, h: 2.2, r: 2.0, leaf: 0x5E8858 });
 
 // 孔子拱礼立像 + 米黄论语基座 + 树状月季花园（精确贴合广场北花坛 Tier 1 = Y_PLAZA，绝不悬空！）
 const confuciusG = new THREE.Group(); confuciusG.position.set(164, Y_PLAZA - Y_AUX, -14); gardenGroup.add(confuciusG);
@@ -2107,16 +2499,10 @@ const helm = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.08, 8, 16), MAT(0x63
 helm.position.set(0.36, 1.95, 0); helm.rotation.y = Math.PI / 2; futureG.add(helm);
 tree(futureG, -2.4, -2.2, { baseY: 0, h: 2.3, r: 2.4, leaf: 0xF3F1EC });
 
-for (const [rx, ry, rz, rr] of [[-13, 1.2, 5.5, 1.8], [-15.0, 1.8, 6.2, 2.1], [-11.2, 0.9, 6.7, 1.3]]) {
-  sphere(gardenGroup, rx, ry, rz, rr, 0x9C9890, { sy: 0.78 });
-}
-tree(gardenGroup, 10, 7.5, { baseY: 0.12, willow: true, h: 2.0, r: 1.8, leaf: 0x729968 });
-tree(gardenGroup, -9, 9.2, { baseY: 0.12, willow: true, h: 1.9, r: 1.7, leaf: 0x7A9F70 });
-
 registerClickable(gardenGroup, {
   title: '怀昔园 · 文化园区（百年老校记忆园）',
   filter: F.garden,
-  note: '仿老校红砖门「求是·团结」、状元桥、凤凰雕塑与重檐八角亭，连同孔子像、先贤浮雕墙与「未来在自己手中」铜雕，浓缩百年蓬中记忆。',
+  note: '仿老校红砖门「求是·团结」、镂空状元石拱桥、叠石假山飞瀑、池中锦鲤、凤凰雕塑与重檐八角亭，连同孔子像与先贤浮雕墙，浓缩百年蓬中记忆。',
   pinName: '怀昔园 · 文化园区', pinPos: [-134, Y_AUX + 11, -58], pinColor: '#A4493D', priority: 9, tier: 1,
 });
 
@@ -2176,7 +2562,8 @@ function makeDormBuilding(parent, x, z, w, d, ry = 0, nameText = null) {
   return dg;
 }
 
-makeDormBuilding(lifeGroup, -222, -96, 46, 16, 0.22, '文凰居');
+// 文凰居整体稳落 Tier 4 高台内侧（四角距草坡边缘留足 4m+ 坚实平台，彻底杜绝悬空！）
+makeDormBuilding(lifeGroup, -232, -102, 44, 15.5, 0.20, '文凰居');
 makeDormBuilding(lifeGroup, -244, -12, 82, 16.5, Math.PI / 2, '栖梧居');
 box(lifeGroup, -228, Y_LIFE + 0.08, -12, 14, 0.14, 58, 0x8EA87C, { cast: false });
 for (let gz = -36; gz <= 12; gz += 12) box(lifeGroup, -228 + Math.sin(gz * 0.12) * 3.5, Y_LIFE + 0.16, gz, 2.6, 0.06, 11.5, 0xDDD6C8, { cast: false });
@@ -2184,9 +2571,11 @@ for (let gz = -36; gz <= 12; gz += 12) box(lifeGroup, -228 + Math.sin(gz * 0.12)
 // 西北角高台「超市」
 makeBlock(lifeGroup, { x: -246, z: 44, w: 20, h: 7.4, d: 15, baseY: Y_LIFE, floors: 2, cols: 5, wall: '#F0EBE2', win: '#637F91', stripe: '#C6886C', stripeH: 0.20 });
 
-// 文凤居（坐落 Tier 4 南缘高台，下望 2025 新综合楼）
+// 文凤居（坐落 Tier 4 南缘高台，下望 2025 新综合楼，石梯顶底设清晰石板步道直通宿舍单元门与英才路！）
 makeDormBuilding(lifeGroup, -216, 73, 66, 16.5, 0.22, '文凤居');
-addSolidStairs(lifeGroup, { x: -206, z: 92, baseY: Y_AUX, width: 8.5, steps: 16, totalH: Y_LIFE - Y_AUX, depth: 8.0, dirX: 0, dirZ: 1, color: 0xDDD6C8 });
+addSolidStairs(lifeGroup, { x: -206, z: 94, baseY: Y_AUX, width: 8.5, steps: 16, totalH: Y_LIFE - Y_AUX, depth: 8.0, dirX: 0, dirZ: 1, color: 0xDDD6C8 });
+box(lifeGroup, -206, Y_LIFE + 0.05, 88.5, 8.6, 0.10, 12.0, 0xE2DBD0, { cast: false });
+box(lifeGroup, -206, Y_AUX + 0.05, 106, 8.6, 0.10, 10.0, 0xE2DBD0, { cast: false });
 
 // 2025 建成投用「新建综合楼（9407.55㎡）」——坐落 Tier 3（9.00）原「怡园」地块，背倚文凤居高台！
 const zhl = new THREE.Group(); zhl.position.set(-168, Y_AUX, 108); lifeGroup.add(zhl);
@@ -2226,7 +2615,7 @@ for (const gz of [43, 133]) {
   box(sportsGroup, 105, GROUND_Y + 1.5, gz, 0.22, 2.8, 0.22, 0xF5F4F0);
   box(sportsGroup, 100, GROUND_Y + 2.85, gz, 10.2, 0.22, 0.22, 0xF5F4F0);
 }
-addSolidStairs(sportsGroup, { x: 98, z: -2.6, baseY: GROUND_Y, width: 68, steps: 5, totalH: 1.5, depth: 5.8, dirX: 0, dirZ: 1, color: 0xDDD6C8 });
+addSolidStairs(sportsGroup, { x: 98, z: -2.6, baseY: GROUND_Y, width: 68, steps: 5, totalH: 1.5, depth: 5.8, dirX: 0, dirZ: 1, color: 0xDDD6C8, rails: false });
 
 // 2026 雾霾湖蓝 + 麦穗暖黄分段露天看台 + 端庄花岗岩五环主席台（柔和莫兰迪质感！）
 const stand = new THREE.Group(); stand.position.set(40, GROUND_Y, 88); sportsGroup.add(stand);
@@ -2239,17 +2628,23 @@ box(stand, 0.8, 1.25, 0, 8.6, 2.5, 22, 0xDDD8CE, { edge: true });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.08, 8, 20), MAT(rc, { roughness: 0.45, metalness: 0.25 }));
   ring.position.set(5.18, ry, rz); ring.rotation.y = Math.PI / 2; stand.add(ring);
 });
-addSolidStairs(stand, { x: 1.2, z: -11.0, baseY: 0, width: 3.4, steps: 6, totalH: 2.45, depth: 3.2, dirX: 0, dirZ: -1, color: 0xA46256 });
-addSolidStairs(stand, { x: 1.2, z: 11.0, baseY: 0, width: 3.4, steps: 6, totalH: 2.45, depth: 3.2, dirX: 0, dirZ: 1, color: 0xA46256 });
+addSolidStairs(stand, { x: 1.2, z: -11.0, baseY: 0, width: 3.4, steps: 6, totalH: 2.45, depth: 3.2, dirX: 0, dirZ: -1, color: 0xA46256, rails: false });
+addSolidStairs(stand, { x: 1.2, z: 11.0, baseY: 0, width: 3.4, steps: 6, totalH: 2.45, depth: 3.2, dirX: 0, dirZ: 1, color: 0xA46256, rails: false });
 const stageWall = new THREE.Mesh(
   new THREE.PlaneGeometry(17.6, 4.0),
   MAT(0xFFFFFF, { map: makeSignTex(['四川省蓬溪中学 · 主运动场', '更快 · 更高 · 更强 · 更团结'], { bg: '#3E5E82', fg: '#F5EFE2', border: '#D4B46A', font: 'bold 48px "Songti SC", serif', cw: 900, ch: 200 }) })
 );
 stageWall.position.set(-2.6, 4.5, 0); stageWall.rotation.y = Math.PI / 2; stand.add(stageWall);
-for (const [fz, fh, col] of [[-2.4, 10.2, 0x4E7299], [0, 11.8, 0xB84038], [2.4, 10.2, 0xEFECE4]]) {
-  cyl(stand, -2.0, 2.5 + fh / 2, fz, 0.06, 0.09, fh, 0xE2E2E0, { seg: 6 });
-  box(stand, -2.0, 2.5 + fh - 0.65, fz + 0.85, 0.05, 1.1, 1.65, col, { cast: false });
-}
+// 足球场主席台三根大旗杆（实拍 px_track_2026 实锤：全校周一升旗仪式、集会与出征在此举行！）
+const trackChinaFlagTopY = 2.5 + 13.6 - 0.82;
+const trackChinaFlagBotY = 2.5 + 4.4;
+let trackChinaFlag = null;
+[[-2.8, 11.6, blueFlagMat], [0, 13.6, chinaFlagMat], [2.8, 11.6, whiteFlagMat]].forEach(([fz, fh, fm], fi) => {
+  cyl(stand, -2.0, 2.5 + fh / 2, fz, 0.06, 0.10, fh, 0xE6E8EA, { seg: 8, matOpts: { metalness: 0.62, roughness: 0.28 } });
+  sphere(stand, -2.0, 2.5 + fh + 0.14, fz, 0.16, 0xE2BA4E, { matOpts: { metalness: 0.65, roughness: 0.25 } });
+  const fl = addAnimatedFlag(stand, -2.0, 2.5 + fh - 0.82, fz, 2.6, 1.72, fm, { dirX: 0, dirZ: 1 });
+  if (fi === 1) trackChinaFlag = fl;
+});
 const standSegs = [
   [-52, 16, 0xD4B364], [-34, 16, 0x5A83A8], [-19, 10, 0xD4B364],
   [19, 10, 0x5A83A8], [34, 16, 0xD4B364], [52, 16, 0x5A83A8],
@@ -2388,6 +2783,11 @@ gymSign.position.set(30.9, 16.05, 0); gymSign.rotation.y = Math.PI / 2; gym.add(
 
 addSolidStairs(gym, { x: -16, z: 43, baseY: 0, width: 11, steps: 9, totalH: 3.4, depth: 7.4, dirX: 0, dirZ: 1, color: 0xC6C2BA });
 addSolidStairs(gym, { x: 16, z: 43, baseY: 0, width: 11, steps: 9, totalH: 3.4, depth: 7.4, dirX: 0, dirZ: 1, color: 0xC6C2BA });
+// 体育馆左右两座大楼梯顶部各配现代入口挑檐雨棚与透明玻璃门廊（与实景入口玻璃大门严密对应，绝不再通向实心墙！）
+for (const gx of [-16, 16]) {
+  box(gym, gx, 6.85, 39.2, 8.8, 0.34, 4.2, 0xDCE0E4);
+  for (const px of [gx - 3.8, gx + 3.8]) cyl(gym, px, 5.0, 40.9, 0.16, 0.18, 3.6, 0x8A9096, { seg: 8 });
+}
 box(gym, 0, 0.34, 55, 42, 0.68, 8, 0xE6E0D6);
 for (let sx = -18; sx <= 18; sx += 4.5) stoneBall(gym, sx, 58, 0.68);
 box(gym, 22, 0.38, 53, 11, 0.52, 4.2, 0xC89652);
@@ -2488,7 +2888,7 @@ applyWaterSeason = (season) => {
   [-202, -112, -34, -18],// 文杰楼
   [-192, -118, -98, -81],// 逸夫楼
   [-190, -130, -146, -122], // 沁馨苑食堂
-  [-248, -198, -108, -84],  // 文凰居
+  [-256, -208, -115, -89],  // 文凰居（已整体稳落 Tier 4 高台）
   [-254, -234, -55, 31],    // 栖梧居
   [-250, -182, 63, 83],     // 文凤居
   [-196, -140, 98, 118],    // 2025 新综合楼
@@ -2498,20 +2898,24 @@ applyWaterSeason = (season) => {
   [-152, -122, -65, -47],   // 跪象池水域
 ].forEach((b) => addWalkCollider(...b));
 
-// 全校 28 处 56 扇 1:1 贴合双扇外推活动窗（平时微敞透气，雷雨大风呼呼向外拍打绝不穿墙，冬雪近乎闭合！）
+// 全校 24 处 48 扇 1:1 像素级对齐双扇外推活动窗（与立面贴图色调完全融合、精准对齐长短轴列数、彻底清除错位怪窗！）
 {
-  const wFrameMat = MAT(0xF0ECE2, { roughness: 0.48 });
-  const wHoleMat = MAT(0x18222C, { roughness: 0.92 });
-  const wTopGlassMat = MAT(0x467498, { roughness: 0.14, metalness: 0.25 });
-  const wPaneMat = MAT(0x5282A8, { roughness: 0.12, metalness: 0.28, transparent: true, opacity: 0.84, side: THREE.DoubleSide });
+  const wFrameMat = MAT(0xECE8DF, { roughness: 0.56 });
+  const wHoleMat = MAT(0x233442, { roughness: 0.88 });
+  const wTopGlassMat = MAT(0x527285, { roughness: 0.18, metalness: 0.20 });
+  const wPaneMat = MAT(0x5E7E91, { roughness: 0.16, metalness: 0.22, transparent: true, opacity: 0.80, side: THREE.DoubleSide });
   const addAlignedSwingWin = ({ x, z, baseY, w, h, d, floors, cols, stripeH = 0.26 }, face, floorFromBottom, colIdx, primarySide = 'left', phase = 0, keepWinterCrack = false) => {
     const isEnd = face === 'east' || face === 'west';
-    const faceCols = isEnd ? Math.max(2, Math.round(cols * (d / w))) : cols;
+    const isLongZ = d > w * 1.15;
+    const faceCols = isEnd
+      ? (isLongZ ? cols : Math.max(2, Math.min(12, Math.round(cols * (d / w)))))
+      : (isLongZ ? Math.max(2, Math.min(12, Math.round(cols * (w / d)))) : cols);
     const faceSpan = isEnd ? d : w;
     const W = 512, H = 256, fh = H / floors, cw = W / faceCols;
-    const px = 4.5, pyTop = 5.5, pyBot = stripeH ? fh * stripeH + 2.5 : 6.5;
+    const px = Math.min(4.2, Math.max(1.2, cw * 0.12));
+    const pyTop = 5.5, pyBot = stripeH ? fh * stripeH + 2.5 : 6.5;
     const fTop = floors - 1 - floorFromBottom;
-    const wx = colIdx * cw + px, ww = cw - px * 2;
+    const wx = colIdx * cw + px, ww = Math.max(3, cw - px * 2);
     const wy = fTop * fh + pyTop, wh = Math.max(8, fh - pyTop - pyBot);
     const uC = (wx + ww * 0.5) / W, vC = 1 - (wy + wh * 0.5) / H;
     const winW = faceSpan * (ww / W), winH = h * (wh / H), cy = baseY + h * vC;
@@ -2523,41 +2927,43 @@ applyWaterSeason = (season) => {
     else                       { cx = x - w * 0.5;  cz = z + d * offU; rotY = -Math.PI / 2; }
 
     const base = new THREE.Group(); base.position.set(cx, cy, cz); base.rotation.y = rotY;
-    const fT = 0.075, topBandH = winH * 0.25, mainH = winH - topBandH;
+    const fT = 0.065, topBandH = winH * 0.24, mainH = winH - topBandH;
     const mainCY = -topBandH * 0.5, topCY = winH * 0.5 - topBandH * 0.5, barY = winH * 0.5 - topBandH;
-    box(base, 0, mainCY, 0.03, winW - fT, mainH - fT * 0.6, 0.02, 0, { mat: wHoleMat, cast: false });
-    box(base, 0, topCY, 0.032, winW - fT, Math.max(0.10, topBandH - fT), 0.02, 0, { mat: wTopGlassMat, cast: false });
-    box(base, 0, winH * 0.5 - fT * 0.5, 0.05, winW, fT, 0.08, 0, { mat: wFrameMat, cast: false });
-    box(base, 0, -winH * 0.5 + fT * 0.5, 0.05, winW, fT, 0.08, 0, { mat: wFrameMat, cast: false });
-    box(base, -winW * 0.5 + fT * 0.5, 0, 0.05, fT, winH, 0.08, 0, { mat: wFrameMat, cast: false });
-    box(base,  winW * 0.5 - fT * 0.5, 0, 0.05, fT, winH, 0.08, 0, { mat: wFrameMat, cast: false });
-    box(base, 0, barY, 0.055, winW, fT * 0.85, 0.08, 0, { mat: wFrameMat, cast: false });
+    box(base, 0, mainCY, 0.028, winW - fT, mainH - fT * 0.6, 0.02, 0, { mat: wHoleMat, cast: false });
+    box(base, 0, topCY, 0.030, winW - fT, Math.max(0.10, topBandH - fT), 0.02, 0, { mat: wTopGlassMat, cast: false });
+    box(base, 0, winH * 0.5 - fT * 0.5, 0.048, winW, fT, 0.07, 0, { mat: wFrameMat, cast: false });
+    box(base, 0, -winH * 0.5 + fT * 0.5, 0.048, winW, fT, 0.07, 0, { mat: wFrameMat, cast: false });
+    box(base, -winW * 0.5 + fT * 0.5, 0, 0.048, fT, winH, 0.07, 0, { mat: wFrameMat, cast: false });
+    box(base,  winW * 0.5 - fT * 0.5, 0, 0.048, fT, winH, 0.07, 0, { mat: wFrameMat, cast: false });
+    box(base, 0, barY, 0.052, winW, fT * 0.85, 0.07, 0, { mat: wFrameMat, cast: false });
 
-    const sashW = (winW - fT * 1.4) * 0.5, sashH = mainH - fT * 0.8, bT = 0.06;
+    const sashW = (winW - fT * 1.4) * 0.5, sashH = mainH - fT * 0.8, bT = 0.052;
     const buildLeaf = (isLeft) => {
       const piv = new THREE.Group();
       const hingeX = isLeft ? -(winW * 0.5 - fT * 0.7) : (winW * 0.5 - fT * 0.7), dirX = isLeft ? 1 : -1;
-      piv.position.set(hingeX, mainCY, 0.065);
+      piv.position.set(hingeX, mainCY, 0.062);
       const scx = dirX * (sashW * 0.5);
-      box(piv, scx,  sashH * 0.5 - bT * 0.5, 0, sashW, bT, 0.06, 0, { mat: wFrameMat, cast: false });
-      box(piv, scx, -sashH * 0.5 + bT * 0.5, 0, sashW, bT, 0.06, 0, { mat: wFrameMat, cast: false });
-      box(piv, dirX * (bT * 0.5), 0, 0, bT, sashH, 0.06, 0, { mat: wFrameMat, cast: false });
-      box(piv, dirX * (sashW - bT * 0.5), 0, 0, bT, sashH, 0.06, 0, { mat: wFrameMat, cast: false });
-      box(piv, scx, 0, 0, Math.max(0.20, sashW - bT * 1.7), Math.max(0.36, sashH - bT * 1.7), 0.025, 0, { mat: wPaneMat, cast: false });
+      box(piv, scx,  sashH * 0.5 - bT * 0.5, 0, sashW, bT, 0.05, 0, { mat: wFrameMat, cast: false });
+      box(piv, scx, -sashH * 0.5 + bT * 0.5, 0, sashW, bT, 0.05, 0, { mat: wFrameMat, cast: false });
+      box(piv, dirX * (bT * 0.5), 0, 0, bT, sashH, 0.05, 0, { mat: wFrameMat, cast: false });
+      box(piv, dirX * (sashW - bT * 0.5), 0, 0, bT, sashH, 0.05, 0, { mat: wFrameMat, cast: false });
+      box(piv, scx, 0, 0, Math.max(0.20, sashW - bT * 1.7), Math.max(0.36, sashH - bT * 1.7), 0.024, 0, { mat: wPaneMat, cast: false });
       base.add(piv); return piv;
     };
     const pivL = buildLeaf(true), pivR = buildLeaf(false);
     campus.add(base);
     const isPrimL = primarySide === 'left';
     openWindows.push(
-      { piv: pivL, openDir: -1, phase, restAngle: isPrimL ? 0.82 : 0.30, gustSpeed: 5.0 + (phase % 4) * 1.25, keepWinterCrack: keepWinterCrack && isPrimL },
-      { piv: pivR, openDir:  1, phase: phase + 0.8, restAngle: !isPrimL ? 0.82 : 0.28, gustSpeed: 5.4 + ((phase + 1) % 4) * 1.2, keepWinterCrack: keepWinterCrack && !isPrimL }
+      { piv: pivL, openDir: -1, phase, restAngle: isPrimL ? 0.65 : 0.24, gustSpeed: 5.0 + (phase % 4) * 1.25, keepWinterCrack: keepWinterCrack && isPrimL },
+      { piv: pivR, openDir:  1, phase: phase + 0.8, restAngle: !isPrimL ? 0.65 : 0.22, gustSpeed: 5.4 + ((phase + 1) % 4) * 1.2, keepWinterCrack: keepWinterCrack && !isPrimL }
     );
   };
   const spAdmin = { x: 78, z: -88, baseY: Y_PLAZA, w: 66, h: 17.2, d: 13.5, floors: 5, cols: 16, stripeH: 0.30 };
-  [[1, 3], [2, 6], [3, 10], [2, 13], [4, 4]].forEach(([fl, c], i) => addAlignedSwingWin(spAdmin, 'south', fl, c, i % 2 ? 'right' : 'left', i * 0.7, i === 0));
+  // 避开 x=83 的竖向玻璃幕墙柱（col 9），严丝合缝贴齐两侧教室窗格！
+  [[1, 3], [2, 6], [3, 12], [2, 14], [4, 4]].forEach(([fl, c], i) => addAlignedSwingWin(spAdmin, 'south', fl, c, i % 2 ? 'right' : 'left', i * 0.7, i === 0));
   const spWcE = { x: 1.0, z: -36, baseY: Y_MID, w: 11.2, h: 13.4, d: 126, floors: 4, cols: 22, stripeH: 0.18 };
-  [[1, 3], [2, 7], [1, 14], [2, 18], [3, 10]].forEach(([fl, c], i) => addAlignedSwingWin(spWcE, 'east', fl, c, i % 2 ? 'left' : 'right', i * 0.9, i === 1));
+  // 避开正中门廊（col 9–12），精准对齐文昌前廊东面真实教室窗格！
+  [[1, 2], [2, 5], [1, 15], [2, 18], [3, 19]].forEach(([fl, c], i) => addAlignedSwingWin(spWcE, 'east', fl, c, i % 2 ? 'left' : 'right', i * 0.9, i === 1));
   const spWcB = { x: -34, z: -64, baseY: Y_MID, w: 66, h: 17.8, d: 12.6, floors: 5, cols: 14, stripeH: 0.24 };
   const spWcD = { x: -34, z: -12, baseY: Y_MID, w: 66, h: 17.8, d: 12.6, floors: 5, cols: 14, stripeH: 0.24 };
   const spWc5 = { x: -34, z: 20,  baseY: Y_MID, w: 68, h: 17.8, d: 12.8, floors: 5, cols: 14, stripeH: 0.24 };
@@ -2567,8 +2973,6 @@ applyWaterSeason = (season) => {
   const spYf = { x: -166, z: -90, baseY: Y_AUX, w: 50, h: 17.5, d: 14, floors: 5, cols: 10, stripeH: 0.22 };
   const spZhl = { x: -168, z: 108, baseY: Y_AUX, w: 54, h: 18.2, d: 18, floors: 5, cols: 12, stripeH: 0.18 };
   [[spMq, 1, 4], [spMq, 3, 11], [spWj, 2, 6], [spWj, 3, 12], [spYf, 2, 3], [spYf, 3, 7], [spZhl, 1, 3], [spZhl, 2, 8]].forEach(([sp, fl, c], i) => addAlignedSwingWin(sp, 'south', fl, c, i % 2 ? 'left' : 'right', i * 0.85, i === 2));
-  const spQiwu = { x: -244, z: -12, baseY: Y_LIFE, w: 16.5, h: 20.2, d: 82, floors: 6, cols: 16, stripeH: 0.14 };
-  [[2, 3], [4, 7], [3, 11], [5, 13]].forEach(([fl, c], i) => addAlignedSwingWin(spQiwu, 'east', fl, c, i % 2 ? 'right' : 'left', i * 1.0));
 }
 
 // 全校 11 处主楼入口银框微敞双开玻璃大门 + 亮堂门厅/食堂明档内景（漫步走近礼貌提示室内暂未开放！）
@@ -2626,16 +3030,18 @@ applyWaterSeason = (season) => {
     buildingDoors.push({ x, z, name, msg });
   };
   addRealisticDoor({ x: 76,   y: Y_PLAZA + 0.12, z: -81.1, rotY: 0,           w: 5.2, h: 3.1, name: '勤政楼 · 校史馆', msg: '🚪 已到勤政楼一楼校史陈列馆大门！室内展厅暂未开放，点下方可看校史馆实拍照片～' });
-  addRealisticDoor({ x: 10.8, y: Y_MID + 2.95,   z: -38.0, rotY: Math.PI / 2, w: 6.2, h: 3.3, name: '文昌大楼门厅',   msg: '🚪 已到文昌大楼正门大厅！室内教室暂未开放漫步，点下方可翻看文昌课堂实拍～' });
-  addRealisticDoor({ x: -115, y: Y_AUX + 0.12,   z: 20.0,  rotY: Math.PI / 2, w: 4.2, h: 2.9, name: '明谦楼实验楼',   msg: '🚪 已到明谦楼（实验楼）大门口！室内实验室暂未开放，点下方可看实验楼实拍～' });
-  addRealisticDoor({ x: -115, y: Y_AUX + 0.12,   z: -26.0, rotY: Math.PI / 2, w: 4.2, h: 2.9, name: '文杰楼信息楼',   msg: '🚪 已到文杰楼（信息楼）大门口！室内暂未开放，点下方可看信息楼实拍～' });
+  addRealisticDoor({ x: 10.68,y: Y_MID + 2.92,   z: -38.0, rotY: Math.PI / 2, w: 6.2, h: 3.3, name: '文昌大楼门厅',   msg: '🚪 已到文昌大楼正门大厅！室内教室暂未开放漫步，点下方可翻看文昌课堂实拍～' });
+  addRealisticDoor({ x: -111.4, y: Y_AUX + 0.72, z: 20.0,  rotY: Math.PI / 2, w: 4.0, h: 2.8, name: '明谦楼实验楼',   msg: '🚪 已到明谦楼（实验楼）大门口！室内实验室暂未开放，点下方可看实验楼实拍～' });
+  addRealisticDoor({ x: -111.4, y: Y_AUX + 0.72, z: -26.0, rotY: Math.PI / 2, w: 4.0, h: 2.8, name: '文杰楼信息楼',   msg: '🚪 已到文杰楼（信息楼）大门口！室内暂未开放，点下方可看信息楼实拍～' });
   addRealisticDoor({ x: -127.5, y: Y_AUX + 0.12, z: -81.4, rotY: 0,           w: 4.6, h: 3.0, name: '逸夫楼艺术中心', msg: '🚪 已到逸夫楼艺术教学中心玻璃门厅！室内暂未开放，点下方可看实拍～' });
   addRealisticDoor({ x: -156, y: Y_LIFE + 0.12,  z: -122.8,rotY: 0,           w: 6.0, h: 3.2, name: '沁馨苑食堂',     msg: '🚪 已到高台沁馨苑食堂大门！里面打菜窗口热气腾腾，目前暂不支持进室内干饭～', style: 'canteen' });
-  addRealisticDoor({ x: -220, y: Y_LIFE + 0.12,  z: -87.4, rotY: 0.22,        w: 4.2, h: 2.8, name: '文凰居公寓',     msg: '🚪 已到文凰居学生公寓门厅！宿管阿姨值班中，暂不支持进宿舍室内～' });
+  addRealisticDoor({ x: -230, y: Y_LIFE + 0.12,  z: -93.8, rotY: 0.20,        w: 4.2, h: 2.8, name: '文凰居公寓',     msg: '🚪 已到文凰居学生公寓门厅！宿管阿姨值班中，暂不支持进宿舍室内～' });
   addRealisticDoor({ x: -235.5, y: Y_LIFE + 0.12,z: -12.0, rotY: Math.PI / 2, w: 4.4, h: 2.8, name: '栖梧居公寓',     msg: '🚪 已到栖梧居学生公寓大门！暂不支持进寝室室内，点下方可看生活区实拍～' });
   addRealisticDoor({ x: -214, y: Y_LIFE + 0.12,  z: 81.6,  rotY: 0.22,        w: 4.2, h: 2.8, name: '文凤居公寓',     msg: '🚪 已到文凤居学生公寓大门！暂不支持进宿舍室内～' });
   addRealisticDoor({ x: -168, y: Y_AUX + 0.12,   z: 117.2, rotY: 0,           w: 5.2, h: 3.1, name: '2025 新综合楼',  msg: '🚪 已到 2025 新建综合楼正门雨棚下！目前仅开放室外校园漫步～' });
-  addRealisticDoor({ x: -4.0, y: Y_MID + 3.25,   z: 158.0, rotY: 0,           w: 5.8, h: 3.2, name: '多功能体育馆',   msg: '🚪 已到马鞍波浪体育馆正大门！室内实木篮球场暂未开放，点下方可看体育馆内景实拍～' });
+  addRealisticDoor({ x: -20.0, y: Y_MID + 3.22,  z: 161.2, rotY: 0,           w: 5.4, h: 3.1, name: '体育馆西侧主入口', msg: '🚪 已到多功能体育馆西侧主入口玻璃大厅！室内球馆暂未开放～' });
+  addRealisticDoor({ x: -4.0,  y: Y_MID + 3.22,  z: 161.2, rotY: 0,           w: 5.8, h: 3.2, name: '多功能体育馆',   msg: '🚪 已到马鞍波浪体育馆正大门！室内实木篮球场暂未开放，点下方可看体育馆内景实拍～' });
+  addRealisticDoor({ x: 12.0,  y: Y_MID + 3.22,  z: 161.2, rotY: 0,           w: 5.4, h: 3.1, name: '体育馆东侧主入口', msg: '🚪 已到多功能体育馆东侧主入口玻璃大厅！室内球馆暂未开放～' });
 }
 
 registerClickable(sportsGroup, {
@@ -2646,34 +3052,84 @@ registerClickable(sportsGroup, {
 });
 
 /* ============================================================================
-   11. 120+ 棵全校林荫乔木（自动贴合四级台地高程）、木质长凳与夜间路灯
+   11. 全校 300+ 棵生态园林乔木 + 多层绿篱灌木丛（对照校方航拍/全景实拍 2.5 倍加密！）、长凳与夜间路灯
    ============================================================================ */
 const treeSpots = [
-  // 跪象路（东段）涂白林荫行道树
-  [25, -14], [25, 2], [25, 18], [25, 34], [25, 50], [33, 70], [33, 92], [33, 114], [33, 136],
+  // 校前广场与田径场之间的浓密林荫花带（1:1 呼应 px_gate_pano / px_qinzheng_roof！）
+  [44, -15.5], [58, -15.5], [68, -15.5], [90, -15.5], [104, -15.5], [118, -15.5], [132, -15.5], [148, -15.5],
+  [42, -21.5], [136, -21.5], [146, -21.5],
+  // 勤政楼东翼旁、凤凰苑景墙前后与天象馆坡脚茂密香樟棕榈（呼应 px_front_pano_hd / px_qinzheng_2022！）
+  [136, -68], [144, -76], [146, -86], [142, -98], [134, -104], [122, -104], [104, -70.5], [58, -70.5],
+  [45, -75], [27, -78], [26, -96], [42, -102], [68, -101], [94, -101],
+  // 文昌大楼大石梯左右迎宾大香樟 + 跪象路（东段）双排林荫（呼应 px_wenchang_front！）
+  [26, -50], [26, -46], [26, -30], [26, -26], [30, -56], [30, -24],
+  [25, -14], [25, 2], [25, 18], [25, 34], [25, 50],
+  // 看台左右两翼与体育馆四周茂密高大乔木林（呼应 px_track_2026，留清主席台旗杆背后视野！）
+  [33, 18], [33, 28], [46, 16], [56, 16], [33, 66], [33, 114], [33, 136],
+  [38, 152], [44, 164], [30, 168], [14, 174], [-22, 174], [-40, 168], [-44, 146], [-44, 96], [-44, 72],
   // 书案路双排浓密林荫道（Tier 3）
-  [-92, -94], [-92, -74], [-92, -54], [-92, -34], [-92, -14], [-92, 6], [-92, 26], [-92, 44],
-  [-103, -82], [-103, -62], [-103, -42], [-103, -22], [-103, -2], [-103, 18], [-103, 38],
-  // 文昌大楼 A–E 四大庭院（Tier 2）
-  [-56, -78], [-38, -78], [-20, -78], [-54, -51], [-36, -51], [-18, -51],
-  [-54, -25], [-36, -25], [-18, -25], [-56, 4], [-38, 4], [-20, 4],
-  // 明谦/文杰庭院苍翠大树（Tier 3）
-  [-192, -3], [-178, -10], [-178, 5], [-146, -11], [-146, 6], [-134, -3],
-  // 环溪路与生活区棕榈香樟林荫（Tier 4 / Tier 3）
-  [-210, -92], [-210, -68], [-210, -44], [-210, -20], [-210, 4], [-210, 28], [-210, 52],
-  [-184, -116], [-130, -116], [-106, -108],
+  [-92, -104], [-92, -94], [-92, -74], [-92, -54], [-92, -34], [-92, -14], [-92, 6], [-92, 26], [-92, 44],
+  [-103, -98], [-103, -82], [-103, -62], [-103, -42], [-103, -22], [-103, -2], [-103, 18], [-103, 38],
+  // 文昌大楼 A–E 四大庭院浓绿树冠（Tier 2）
+  [-58, -78], [-44, -78], [-30, -78], [-16, -78],
+  [-58, -51], [-44, -51], [-30, -51], [-16, -51],
+  [-58, -25], [-44, -25], [-30, -25], [-16, -25],
+  [-58, 4], [-44, 4], [-30, 4], [-16, 4], [-58, 36], [-36, 38], [-14, 38],
+  // 明谦/文杰庭院与逸夫楼周边苍翠大树（Tier 3）
+  [-192, -3], [-182, -10], [-182, 5], [-168, -10], [-168, 5], [-146, -11], [-146, 6], [-134, -3],
+  [-194, -44], [-194, -68], [-194, -90], [-174, -104], [-148, -104], [-118, -96],
+  // 篮球场、2025 新综合楼与露天泳池四周林荫带
+  [-130, 74], [-130, 96], [-130, 118], [-56, 76], [-56, 102], [-56, 126],
+  [-136, 152], [-136, 174], [-112, 184], [-84, 184], [-56, 180], [-56, 150],
+  [-198, 92], [-198, 122], [-174, 130], [-148, 130],
+  // 环溪路与生活区棕榈香樟林荫（Tier 4 / 呼应 px_canteen_side & px_dorm_girls！）
+  [-210, -104], [-210, -84], [-210, -64], [-210, -44], [-210, -20], [-210, 4], [-210, 28], [-210, 52],
+  [-228, -74], [-228, -50], [-228, -24], [-228, 6], [-228, 32], [-228, 54],
+  [-194, -118], [-176, -118], [-134, -118], [-122, -124], [-122, -142], [-198, -138], [-106, -108],
   [-176, 56], [-150, 56], [-124, 56], [-98, 56], [-72, 56], [-44, 56], [-18, 56],
-  // 校园西界高台林带（Tier 4）
-  [-260, -68], [-260, -32], [-260, 4], [-260, 40], [-252, 86], [-234, 118],
-  // 文星路沿线行道树（Tier 0）
-  [-130, 196], [-96, 196], [-62, 196], [-28, 196], [8, 196], [42, 196], [76, 196], [110, 196], [142, 196],
+  // 校园西界高台林带与切坡绿化（Tier 4）
+  [-262, -96], [-262, -68], [-262, -32], [-262, 4], [-262, 40], [-256, 86], [-234, 118],
+  [-242, 88], [-192, 88], [-178, 72],
+  // 操场东缘围墙内侧 + 文星路沿线双排行道树（Tier 0）
+  [151, 10], [151, 42], [151, 74], [151, 106], [151, 138], [151, 166],
+  [-130, 196], [-106, 196], [-82, 196], [-58, 196], [-34, 196], [-10, 196], [14, 196], [38, 196], [62, 196], [86, 196], [110, 196], [134, 196], [154, 196],
 ];
+// 用 InstancedMesh 批量绘制园内新增绿化灌木球（150 丛立体修剪灌木球沿花坛、坡坎、操场与楼前分布，0 额外纹理！）
+{
+  const bushSpots = [];
+  // 广场与田径场之间阶梯双层绿篱灌木球
+  for (let x = 44; x <= 148; x += 6.5) { if (x > 79 && x < 113) continue; bushSpots.push([x, -16.8, GROUND_Y + 0.5, 1.35]); bushSpots.push([x, -19.2, Y_PLAZA + 0.5, 1.15]); }
+  // 沁馨苑南坡、栖梧居东坡、文凤居南坡、书案路坡坎修剪绿篱
+  for (let x = -196; x <= -122; x += 8.5) { if (x > -165 && x < -147) continue; bushSpots.push([x, -110.5, Y_AUX + 2.1, 1.45]); }
+  for (let z = -104; z <= 48; z += 10.5) bushSpots.push([-200.5, z, Y_AUX + 2.0, 1.4]);
+  for (let z = -104; z <= 48; z += 11.5) bushSpots.push([-84.8, z, Y_MID + 1.5, 1.3]);
+  // 勤政楼凤凰苑景墙两侧、文昌石梯两侧、体育馆基座脚、篮球场/泳池周边灌木球
+  for (let x = 48; x <= 112; x += 8) bushSpots.push([x, -72.8, Y_PLAZA + 0.4, 1.1]);
+  for (const [bx, bz] of [[24, -52], [24, -24], [32, 34], [32, 144], [-52, 82], [-52, 118], [-128, 146], [-128, 174], [-72, 180], [-192, 108], [-144, 108]]) {
+    bushSpots.push([bx, bz, getTerrainY(bx, bz) + 0.45, 1.35]);
+  }
+  const bushIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x557F50, leafMatOpts), bushSpots.length);
+  const bSnowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, bushSpots.length);
+  const bdm = new THREE.Object3D();
+  const bPal = [new THREE.Color(0x4C7948), new THREE.Color(0x5C8955), new THREE.Color(0x69955E)];
+  bushSpots.forEach(([bx, bz, by, sc], idx) => {
+    bdm.position.set(bx, by, bz); bdm.rotation.set(0, idx * 0.8, 0); bdm.scale.set(sc * 1.18, sc * 0.62, sc * 1.18); bdm.updateMatrix();
+    bushIM.setMatrixAt(idx, bdm.matrix); bushIM.setColorAt(idx, bPal[idx % bPal.length]);
+    bdm.position.set(bx, by + sc * 0.36, bz); bdm.scale.set(sc * 1.05, sc * 0.34, sc * 1.05); bdm.updateMatrix();
+    bSnowIM.setMatrixAt(idx, bdm.matrix);
+  });
+  bushIM.instanceMatrix.needsUpdate = true; if (bushIM.instanceColor) bushIM.instanceColor.needsUpdate = true;
+  bSnowIM.instanceMatrix.needsUpdate = true; bSnowIM.visible = false;
+  campus.add(bushIM, bSnowIM);
+  registerFoliage(bushIM, true);
+  snowMeshes.push(bSnowIM);
+}
 treeSpots.forEach(([tx, tz], i) => tree(campus, tx, tz, {
   baseY: getTerrainY(tx, tz),
   whitewash: tx === 25 || tx === -92,
-  h: 2.2 + (i % 3) * 0.42, r: 1.9 + (i % 4) * 0.28,
-  pine: i % 9 === 0, palm: i % 13 === 5,
-  blossom: i % 15 === 3 ? 0xD996A6 : null,
+  h: 2.3 + (i % 3) * 0.48, r: 2.05 + (i % 4) * 0.32,
+  pine: i % 8 === 0, palm: i % 11 === 5,
+  blossom: i % 14 === 3 ? 0xD996A6 : null,
 }));
 for (const bz of [-68, -42, -16, 12]) bench(campus, -91.5, bz, Math.PI / 2, Y_AUX + 0.05);
 
@@ -2964,35 +3420,121 @@ soccerForm.forEach((f, i) => {
 });
 const soccerMatch = { bx: SOCCER_CX, bz: SOCCER_CZ, by: GROUND_Y + 0.42, vx: 0, vz: 0, vy: 0, mode: 'dribble', carrier: 4, dribbleT: 1.8, dribbleAng: 0, kickCool: 0 };
 
-// 盛夏露天标准泳池 6 泳道畅游人群 + 双圆戏水池 + 东岸红衣救生老师（春/秋/冬/雨/夜自动撤场！）
+// 周一足球场庄严升旗仪式群组（实拍实锤在 400 米足球场三根旗杆下举行！周一 07:00–09:05 自动列队，其余时段解散踢球）
+const mondayCeremonyGroup = new THREE.Group(); campus.add(mondayCeremonyGroup);
+let flagRaiseElapsed = 0;
+{
+  // 主席台上 2 位值周发言老师 + 旗台前 3 位英姿挺拔国旗护卫队礼兵
+  const speaker1 = makeTeacherPerson(0x2F465E, 'male');
+  speaker1.position.set(41.8, GROUND_Y + 2.54, 88.0); speaker1.rotation.y = Math.PI / 2; speaker1.userData.staticPose = true;
+  const speaker2 = makeTeacherPerson(0x8C4A52, 'female');
+  speaker2.position.set(41.2, GROUND_Y + 2.54, 84.8); speaker2.rotation.y = Math.PI / 2; speaker2.userData.staticPose = true;
+  mondayCeremonyGroup.add(speaker1, speaker2);
+  [-1.8, 0, 1.8].forEach((gz) => {
+    const guard = makeStudent(0x2B4C74, 0xC44D36, false, 1.0);
+    guard.position.set(48.8, GROUND_Y + 0.22, 88 + gz); guard.rotation.y = -Math.PI / 2; guard.userData.staticPose = true;
+    mondayCeremonyGroup.add(guard);
+  });
+  // 足球场草坪 4 个蓬中蓝白校服学生方阵（共 64 名肃立面向主席台三旗杆，InstancedMesh 极省性能不卡手机！）
+  const formationPts = [];
+  const blocks = [
+    { x0: 76, z0: 66 }, { x0: 96, z0: 66 },
+    { x0: 76, z0: 94 }, { x0: 96, z0: 94 },
+  ];
+  blocks.forEach(({ x0, z0 }) => {
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      formationPts.push([x0 + c * 3.1, z0 + r * 3.2]);
+    }
+  });
+  const nS = formationPts.length;
+  const bodyIM = new THREE.InstancedMesh(UNIT_BOX_GEO, MAT(0x3D6D9E, { roughness: 0.85 }), nS);
+  const chestIM = new THREE.InstancedMesh(UNIT_BOX_GEO, MAT(0xF2F0EA, { roughness: 0.85 }), nS);
+  const legIM  = new THREE.InstancedMesh(UNIT_BOX_GEO, MAT(0x2D3A4A, { roughness: 0.88 }), nS);
+  const headIM = new THREE.InstancedMesh(UNIT_SPHERE_GEO, skinToneMat, nS);
+  const hairIM = new THREE.InstancedMesh(UNIT_SPHERE_GEO, MAT(0x242220, { roughness: 0.88 }), nS);
+  const fdm = new THREE.Object3D();
+  formationPts.forEach(([px, pz], idx) => {
+    const by = GROUND_Y + 0.20;
+    fdm.rotation.set(0, -Math.PI / 2, 0);
+    fdm.position.set(px, by + 0.36, pz); fdm.scale.set(0.32, 0.72, 0.24); fdm.updateMatrix(); legIM.setMatrixAt(idx, fdm.matrix);
+    fdm.position.set(px, by + 1.02, pz); fdm.scale.set(0.42, 0.62, 0.26); fdm.updateMatrix(); bodyIM.setMatrixAt(idx, fdm.matrix);
+    fdm.position.set(px - 0.14, by + 1.12, pz); fdm.scale.set(0.18, 0.26, 0.24); fdm.updateMatrix(); chestIM.setMatrixAt(idx, fdm.matrix);
+    fdm.position.set(px, by + 1.54, pz); fdm.scale.set(0.19, 0.21, 0.19); fdm.updateMatrix(); headIM.setMatrixAt(idx, fdm.matrix);
+    fdm.position.set(px + 0.03, by + 1.62, pz); fdm.scale.set(0.20, 0.15, 0.20); fdm.updateMatrix(); hairIM.setMatrixAt(idx, fdm.matrix);
+  });
+  [bodyIM, chestIM, legIM, headIM, hairIM].forEach((im) => { im.instanceMatrix.needsUpdate = true; im.castShadow = false; mondayCeremonyGroup.add(im); });
+  // 4 位方阵前站立带队班主任
+  [[71.5, 71], [91.5, 71], [71.5, 99], [91.5, 99]].forEach(([tx, tz], i) => {
+    const tc = makeTeacherPerson(i % 2 ? 0x4E6478 : 0x7A4E48, i % 2 ? 'female' : 'male');
+    tc.position.set(tx, GROUND_Y + 0.20, tz); tc.rotation.y = -Math.PI / 2; tc.userData.staticPose = true;
+    mondayCeremonyGroup.add(tc);
+  });
+}
+
+// 盛夏露天标准泳池热火朝天畅游（6 条泳道 + 5 条红白浮标泳道线 + 6 座出发跳台 + 10 名划水踢浪泳者 + 5 名戏水泳圈 + 遮阳伞热身同学与救生老师！）
 const swimGroup = new THREE.Group(); campus.add(swimGroup);
 const swimmers = [];
 const swimCapCols = [0xE65A4F, 0xF2C249, 0x4592C4, 0x56B07A, 0xD96B96, 0x8C6CC4];
+// 5 条红白相间立体泳道浮标线 + 北岸 6 座专业白蓝出发跳台
+for (let l = 1; l <= 5; l++) {
+  const lx = -108 - 14 + (28 / 6) * l;
+  for (let z = 144.2; z <= 175.8; z += 1.6) {
+    box(swimGroup, lx, Y_POOL + 0.34, z, 0.14, 0.12, 1.15, ((Math.round(z) + l) % 2 === 0) ? 0xE24E42 : 0xFAF8F3, { cast: false });
+  }
+}
 for (let lane = 0; lane < 6; lane++) {
+  const lx = -108 - 14 + (lane + 0.5) * (28 / 6);
+  box(swimGroup, lx, Y_POOL + 0.54, 142.3, 0.88, 0.62, 0.88, 0xEFECE6);
+  box(swimGroup, lx, Y_POOL + 0.86, 142.3, 0.92, 0.08, 0.92, 0x3D7DA6, { rx: 0.14, cast: false });
+}
+// 10 名标准泳池游泳者（含真实交替划水双臂 + 踢水双腿 + 动态白色椭圆浪花！）
+for (let si = 0; si < 10; si++) {
+  const lane = si % 6;
   const sg = new THREE.Group();
-  const lx = -108 - 11.5 + (lane + 0.5) * (23 / 6);
-  sphere(sg, 0, 0.14, 0.36, 0.17, 0xF2CCA6, { cast: false });
-  sphere(sg, 0, 0.21, 0.34, 0.175, swimCapCols[lane], { sy: 0.72, cast: false });
-  box(sg, 0, 0.08, -0.10, 0.34, 0.16, 0.78, swimCapCols[(lane + 2) % 6], { cast: false });
-  const splash = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.66, 16), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.58, side: THREE.DoubleSide }));
-  splash.rotation.x = -Math.PI / 2; splash.position.set(0, 0.05, -0.35); sg.add(splash);
-  sg.position.set(lx, Y_POOL + 0.30, 146 + lane * 4.2);
+  const lx = -108 - 14 + (lane + 0.5) * (28 / 6) + (si >= 6 ? 0.55 : -0.35);
+  const suitCol = swimCapCols[(si + 2) % 6];
+  sphere(sg, 0, 0.18, 0.44, 0.19, 0xF2CCA6, { cast: false });
+  sphere(sg, 0, 0.26, 0.42, 0.195, swimCapCols[si % 6], { sy: 0.72, cast: false });
+  box(sg, 0, 0.10, -0.06, 0.38, 0.18, 0.84, suitCol, { cast: false });
+  // 左右划水手臂（绕肩部前伸轮转划水！）
+  const armL = new THREE.Group(); armL.position.set(-0.26, 0.16, 0.24);
+  box(armL, 0, 0, 0.26, 0.11, 0.11, 0.56, 0xF2CCA6, { cast: false }); sg.add(armL);
+  const armR = new THREE.Group(); armR.position.set(0.26, 0.16, 0.24);
+  box(armR, 0, 0, 0.26, 0.11, 0.11, 0.56, 0xF2CCA6, { cast: false }); sg.add(armR);
+  // 左右踢水小腿
+  const legL = box(sg, -0.11, 0.08, -0.66, 0.11, 0.10, 0.46, 0xF2CCA6, { cast: false });
+  const legR = box(sg,  0.11, 0.08, -0.66, 0.11, 0.10, 0.46, 0xF2CCA6, { cast: false });
+  const splash = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.82, 16), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.66, side: THREE.DoubleSide }));
+  splash.rotation.x = -Math.PI / 2; splash.position.set(0, 0.06, -0.58); sg.add(splash);
+  const startZ = 146 + ((si * 3.1) % 24);
+  sg.position.set(lx, Y_POOL + 0.32, startZ);
   swimGroup.add(sg);
-  swimmers.push({ g: sg, splash, lx, z: 146 + lane * 4.2, dir: lane % 2 === 0 ? 1 : -1, spd: 2.2 + (lane % 3) * 0.45, phase: lane * 1.1 });
+  swimmers.push({ g: sg, armL, armR, legL, legR, splash, lx, z: startZ, dir: si % 2 === 0 ? 1 : -1, spd: 2.3 + (si % 3) * 0.48, phase: si * 0.95 });
 }
 const ringSwimmers = [];
-[[-78, 154, 3.2, 0xF28496], [-78, 154, -2.6, 0x58B4D8], [-67, 166, 2.0, 0xF2C654]].forEach(([cx, cz, off, col], i) => {
+[[-78, 154, 3.6, 0xF2728C], [-78, 154, -3.0, 0x4EAED6], [-78, 154, 1.4, 0x72C27A], [-67, 166, 2.5, 0xF4C246], [-67, 166, -2.0, 0xE87A52]].forEach(([cx, cz, off, col], i) => {
   const rg = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.14, 8, 16), MAT(col, { roughness: 0.4 }));
-  ring.rotation.x = Math.PI / 2; ring.position.y = 0.08; rg.add(ring);
-  sphere(rg, 0, 0.26, 0, 0.17, 0xF2CCA6, { cast: false });
-  sphere(rg, 0, 0.33, 0, 0.175, swimCapCols[(i + 3) % 6], { sy: 0.7, cast: false });
-  rg.position.set(cx + off, Y_POOL + 0.32, cz);
-  swimGroup.add(rg); ringSwimmers.push({ g: rg, cx, cz, rad: Math.abs(off), ang: i * 2.1 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.16, 8, 16), MAT(col, { roughness: 0.36 }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.10; rg.add(ring);
+  sphere(rg, 0, 0.30, 0, 0.19, 0xF2CCA6, { cast: false });
+  sphere(rg, 0, 0.38, 0, 0.195, swimCapCols[(i + 3) % 6], { sy: 0.72, cast: false });
+  rg.position.set(cx + off, Y_POOL + 0.33, cz);
+  swimGroup.add(rg); ringSwimmers.push({ g: rg, cx, cz, rad: Math.abs(off), ang: i * 1.4 });
 });
+// 泳池东岸红衣救生老师 + 2 把遮阳伞 + 2 位岸边热身同学
 const lifeguard = makeTeacherPerson(0xC83E37, 'male');
-lifeguard.position.set(-91.5, Y_POOL + 0.24, 160); lifeguard.rotation.y = -Math.PI / 2;
+lifeguard.position.set(-91.5, Y_POOL + 0.24, 160); lifeguard.rotation.y = -Math.PI / 2; lifeguard.userData.staticPose = true;
 swimGroup.add(lifeguard);
+[[-90.5, 148, 0x3D82B2], [-90.5, 171, 0xD85E48]].forEach(([ux, uz, uc]) => {
+  cyl(swimGroup, ux, Y_POOL + 1.55, uz, 0.05, 0.06, 2.7, 0xE6E4DC, { seg: 6 });
+  const top = new THREE.Mesh(new THREE.ConeGeometry(2.1, 0.72, 10), MAT(uc, { roughness: 0.72, side: THREE.DoubleSide }));
+  top.position.set(ux, Y_POOL + 2.95, uz); top.castShadow = true; swimGroup.add(top);
+});
+[[-92.2, 152], [-92.2, 167]].forEach(([px, pz], i) => {
+  const st = makeStudent(i === 0 ? 0x4592C4 : 0xE65A4F, 0xF2C249, i === 1, 0.94);
+  st.position.set(px, Y_POOL + 0.24, pz); st.rotation.y = -Math.PI / 2; st.userData.staticPose = true;
+  swimGroup.add(st);
+});
 
 // 室外 4 片篮球场错峰打球学子 + 抛物线投篮篮球 + 书案路长凳看书学子
 const bballPlayers = [];
@@ -3873,15 +4415,19 @@ if ($('#walkNearby')) {
 window.addEventListener('keydown', (e) => {
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-  if (e.code === 'KeyM' && $('#view-campus').classList.contains('active')) { setMapOpen(!mapOpen); return; }
-  if (e.code === 'KeyP' && $('#view-campus').classList.contains('active')) { checkPhotoStampUnlock(); if (window.__pengxiOpenPostcard) window.__pengxiOpenPostcard(true); return; }
-  if (!walkOn) return;
-  if (e.code === 'KeyV') { setWalkViewMode(!walkThirdPerson); return; }
-  if (e.code === 'Escape') { setWalk(false); return; }
+  if ($('#lightbox')?.classList.contains('open')) return;
+  const inCampus = $('#view-campus').classList.contains('active');
+  if (!inCampus) return;
+  if (e.code === 'KeyM') { setMapOpen(!mapOpen); return; }
+  if (e.code === 'KeyP') { checkPhotoStampUnlock(); if (window.__pengxiOpenPostcard) window.__pengxiOpenPostcard(true); return; }
+  if (walkOn && e.code === 'KeyV') { setWalkViewMode(!walkThirdPerson); return; }
+  if (walkOn && e.code === 'Escape') { setWalk(false); return; }
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyQ', 'KeyE'].includes(e.code)) {
     walkKeys[e.code] = true;
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-      walkTarget = null; walkMarker.visible = false; e.preventDefault();
+      if (walkOn) { walkTarget = null; walkMarker.visible = false; }
+      else { if (tourOn) setTour(false, true); if (fpvOn) setFpv(false); }
+      e.preventDefault();
     }
   }
 });
@@ -3902,33 +4448,36 @@ const periodEls = [];
 PERIODS.forEach((p) => {
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'period-btn';
   btn.innerHTML = `<span class="pr-fill"></span><span class="pr-name">${esc(p.name)}</span><span class="pr-range">${esc(p.range)}</span>`;
-  btn.addEventListener('click', () => { simMin = p.start + 6; lastClockStr = ''; updateClockUI(simMin); });
+  btn.addEventListener('click', () => { simMin = p.start + 6; if (p.start <= 480) flagRaiseElapsed = 0; lastClockStr = ''; updateClockUI(simMin); });
   $('#periodBar').appendChild(btn);
   periodEls.push({ ...p, btn, fill: btn.querySelector('.pr-fill') });
 });
 
 function shortStatus(m) {
   if (simDay === 6) return '周末静谧';
+  if (simDay === 1 && m >= 420 && m <= 545 && weatherMode !== 'rain' && weatherMode !== 'snow') return '足球场升旗仪式';
   if (simDay === 5 && m >= 945 && m <= 1080) return '回家专车发车';
   if (simDay === 7 && m >= 880 && m <= 1120) return '周日返校高峰';
   for (const p of PERIODS) if (m >= p.start && m < p.end) return p.name;
   return '静谧校园';
 }
 
+// 9 站电影航拍级拉远完整建筑巡游（距每栋建筑 90~290m 经典 45° 构图，零怼脸、零穿墙、弧线顺滑转场！）
 const TOUR_STOPS = [
-  { name: '全景俯瞰 · 凤凰山与学苑路', desc: '依山逐级展开的立体校园，点击建筑看实拍', tgt: [-16, 10, -14], from: [274, 152, 148], to: [208, 142, 232], dur: 6.5 },
-  { name: '学苑路 289 号正门 · 德才广场', desc: '红砂岩校名碑、风帆门房与月假回家专车', tgt: [108, Y_PLAZA + 4, -46], from: [224, 52, -10], to: [204, 44, -90], dur: 7.5 },
-  { name: '勤政楼 · 天象馆', desc: '五层红砖弧楼、校史馆主馆与银白穹顶', tgt: [72, Y_PLAZA + 10, -86], from: [120, 50, 14], to: [32, 48, 8], dur: 7.5 },
-  { name: '文昌大楼 A–E 栋', desc: '五栋连廊教学楼与门前宽阔石梯步', tgt: [-10, Y_MID + 12, -36], from: [92, 50, 4], to: [88, 58, -96], dur: 8.0 },
-  { name: '明谦楼 · 文杰楼', desc: '实验与信息双翼楼、明黄楼梯塔与波浪天桥', tgt: [-144, Y_AUX + 10, -3], from: [-64, 52, 54], to: [-72, 50, -54], dur: 7.5 },
-  { name: '怀昔园 · 文化园区', desc: '红砖老校门、状元桥、凤凰雕塑与八角亭', tgt: [-134, Y_AUX + 4, -58], from: [-90, 36, -24], to: [-104, 33, -84], dur: 7.5 },
-  { name: '沁馨苑 · 学生公寓 · 新综合楼', desc: '高台食堂长梯步、坡上宿舍区与新综合楼', tgt: [-174, Y_LIFE + 8, 42], from: [-82, 68, 178], to: [-175, 66, -42], dur: 7.5 },
-  { name: '400米田径场 · 蓝黄看台', desc: '鲜红跑道、五环主席台与看台背后高台', tgt: [68, Y_MID + 5, 92], from: [212, 56, 122], to: [152, 66, 198], dur: 7.5 },
-  { name: '多功能体育馆 · 球场泳池', desc: '流线波浪大馆、室外篮球场与游泳池', tgt: [-14, Y_MID + 12, 122], from: [128, 46, 166], to: [-76, 60, 212], dur: 7.5 },
+  { name: '全景俯瞰 · 凤凰山与学苑路', desc: '背靠连绵凤凰山、依山逐级展开的四级立体校园全景', tgt: [-18, 12, -12], from: [285, 165, 158], to: [232, 156, 224], dur: 9.0 },
+  { name: '学苑路 289 号正门 · 德才广场', desc: '风帆拱肋门房、红砂岩校名碑、闭环门禁与校前广场', tgt: [108, Y_PLAZA + 6, -48], from: [248, 68, 16], to: [236, 62, -98], dur: 8.5 },
+  { name: '勤政楼 · 校史馆 · 天象馆', desc: '背倚凤凰山密林的五层红砖弧楼、楼前车位与银白穹顶', tgt: [74, Y_PLAZA + 10, -86], from: [156, 66, 22], to: [34, 68, 28], dur: 8.5 },
+  { name: '文昌大楼 A–E 栋', desc: '五栋连廊教学群、宏伟石梯步、钢拱与全排教室大窗', tgt: [-16, Y_MID + 12, -36], from: [118, 72, 24], to: [108, 76, -98], dur: 9.0 },
+  { name: '怀昔园 · 文化园区', desc: '仿老校红砖门、镂空状元拱桥、叠石假山飞瀑与池中锦鲤', tgt: [-134, Y_AUX + 5, -58], from: [-68, 52, -8], to: [-84, 54, -108], dur: 8.5 },
+  { name: '明谦楼 · 文杰楼 · 逸夫楼', desc: '实验与信息双翼楼、明黄楼梯塔、波浪天桥与艺术中心', tgt: [-156, Y_AUX + 12, -26], from: [-56, 74, 56], to: [-64, 72, -104], dur: 8.5 },
+  { name: '沁馨苑 · 高台公寓 · 新综合楼', desc: '稳坐高台的食堂与三栋宿舍、切坡绿荫与 2025 新综合楼', tgt: [-194, Y_LIFE + 10, -24], from: [-68, 96, 138], to: [-88, 92, -158], dur: 9.0 },
+  { name: '400米田径场 · 周一升旗广场', desc: '鲜红跑道、蓝黄看台、五环主席台与周一升旗方阵 / 足球赛', tgt: [84, GROUND_Y + 6, 88], from: [232, 74, 152], to: [198, 72, 12], dur: 8.5 },
+  { name: '波浪体育馆 · 篮球场 · 盛夏泳池', desc: '马鞍波浪大馆、双侧入口门厅、室外篮球场与露天泳池畅游', tgt: [-48, Y_MID + 10, 130], from: [76, 76, 256], to: [-138, 74, 248], dur: 9.0 },
 ];
 
 const _tStartPos = DEFAULT_CAM.clone(), _tStartTgt = DEFAULT_TGT.clone();
-const _tFrom = new THREE.Vector3(), _tTo = new THREE.Vector3(), _tTgt = new THREE.Vector3();
+const _tFrom = new THREE.Vector3(), _tTo = new THREE.Vector3(), _tTgt = new THREE.Vector3(), _tMid = new THREE.Vector3();
+let tourFlyDur = 0;
 function updateTourBar() {
   const btn = $('#tourBtn'), el = $('#tourText');
   if (btn) { btn.classList.toggle('active', tourOn); btn.textContent = tourOn ? '自动导览' : '开启导览'; }
@@ -3939,23 +4488,31 @@ function updateTourBar() {
       ? ` · 四季光影 ${seasonShowcaseStep + 1}/${SHOWCASE_SEQ.length}（${SHOWCASE_TITLES[SHOWCASE_SEQ[seasonShowcaseStep]]}）` : '';
     el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length} · ${esc(s.name)}${esc(showBadge)}</strong> — ${esc(s.desc)}`;
   } else if (walkOn) {
-    el.innerHTML = `<strong>四级台地自由漫步中</strong> · 左下摇杆或 WASD 顺坡漫步，拖动环视，靠近建筑随时看实拍`;
+    el.innerHTML = `<strong>四级台地自由漫步中</strong> · 左下摇杆或方向键/WASD 顺坡漫步，拖动环视，靠近建筑随时看实拍`;
   } else if (fpvOn) {
     el.innerHTML = `<strong>第一视角跟拍中</strong> · 拖动画面可随时退出并自由环视`;
   } else {
-    el.innerHTML = `<strong>自由操控中</strong> · 左下摇杆水平移镜头 / 拖动旋转 / 滚轮缩放 / 点「🚶 漫步」爬坡逛台地`;
+    el.innerHTML = `<strong>自由操控中</strong> · 左下摇杆或方向键平移 / 拖动旋转 / 滚轮缩放 / 点「🚶 漫步」爬坡逛台地`;
   }
 }
 function goTourStop(idx, start = true) {
   tourIdx = (idx + TOUR_STOPS.length) % TOUR_STOPS.length; tourElapsed = 0;
   _tStartPos.copy(camera.position); _tStartTgt.copy(controls.target);
+  const s = TOUR_STOPS[tourIdx];
+  const d0 = _tStartPos.distanceTo(toWorld(...s.from));
+  tourFlyDur = d0 < 3.0 ? 0 : Math.min(2.8, Math.max(1.8, d0 / 110));
   if (start) { if (walkOn) setWalk(false); if (fpvOn) setFpv(false); tourOn = true; tourWasUserPaused = false; }
   updateTourBar();
 }
 function setTour(on, byUser = false) {
   tourOn = on;
   if (!on) { tourWasUserPaused = byUser; if (byUser && seasonShowcaseOn) stopSeasonShowcase(); }
-  if (on) { if (walkOn) setWalk(false); if (fpvOn) setFpv(false); tourElapsed = 0; _tStartPos.copy(camera.position); _tStartTgt.copy(controls.target); }
+  if (on) {
+    if (walkOn) setWalk(false); if (fpvOn) setFpv(false);
+    tourElapsed = 0; _tStartPos.copy(camera.position); _tStartTgt.copy(controls.target);
+    const d0 = _tStartPos.distanceTo(toWorld(...TOUR_STOPS[tourIdx].from));
+    tourFlyDur = d0 < 3.0 ? 0 : Math.min(2.8, Math.max(1.8, d0 / 110));
+  }
   updateTourBar();
 }
 function setFpv(on) {
@@ -4261,7 +4818,9 @@ function updateClockUI(m) {
 
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  if (!walkOn) camera.fov = camera.aspect < 0.85 ? 46 : 34;
+  camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
 
@@ -4280,6 +4839,8 @@ window.__pengxiDebug = {
   getWalkState: () => ({ walkOn, walkThirdPerson, x: Number(walkPos.x.toFixed(2)), y: Number(walkCurY.toFixed(2)), z: Number(walkPos.z.toFixed(2)), nearby: walkNearbyRef?.title || null }),
   setMapOpen: (on) => setMapOpen(on),
   setNavGoal: (name, x, z) => setActiveNav(name ? { name, x, z } : null),
+  goTour: (idx) => { goTourStop(idx, true); tourElapsed = tourFlyDur + 0.5; },
+  getTourInfo: () => ({ tourOn, tourIdx, name: TOUR_STOPS[tourIdx]?.name }),
   unlockStamp: () => checkPhotoStampUnlock(),
   getSoccerState: () => ({ ball: [Number(soccerMatch.bx.toFixed(2)), Number(soccerMatch.bz.toFixed(2))], mode: soccerMatch.mode, carrier: soccerMatch.carrier, players: soccerPlayers.length }),
   setPins: (v) => { pinsVisible = v; $('#pinsBtn').classList.toggle('active', v); if (!v) pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); },
@@ -4422,8 +4983,51 @@ function animate(now) {
     }
   }
 
-  flags.forEach((fl, fi) => { fl.rotation.y = Math.sin(now * 0.0028 + fi) * (isRain ? 0.32 : 0.14); });
-  // 56 扇 1:1 贴合双扇外推窗动画（雷雨大风呼呼向外拍打绝不穿墙，冬雪近乎闭合）
+  // 怀昔园 14 条锦鲤悠然游弋 + 假山三叠飞瀑白浪涟漪（冬雪冰封自动隐藏）
+  {
+    const secT = now * 0.001, waterOpen = !isSnow;
+    for (let i = 0; i < pondKoi.length; i++) {
+      const k = pondKoi[i]; k.g.visible = waterOpen; if (!waterOpen) continue;
+      if (dtSim > 0) k.ang += k.spd * dtSim;
+      const nx = k.cx + Math.cos(k.ang) * k.rx, nz = k.cz + Math.sin(k.ang) * k.rz;
+      const vx = -Math.sin(k.ang) * k.rx * k.spd, vz = Math.cos(k.ang) * k.rz * k.spd;
+      k.g.position.set(nx, 0.30, nz); k.g.rotation.y = Math.atan2(vx, vz) + Math.sin(secT * 8 + i) * 0.14;
+    }
+    for (let i = 0; i < waterfallRings.length; i++) {
+      const wr = waterfallRings[i]; wr.mesh.visible = waterOpen; if (!waterOpen) continue;
+      const p = (secT * 0.95 + wr.phase) % 1;
+      const sc = 0.65 + p * 2.1;
+      wr.mesh.scale.set(sc, sc, 1); wr.mesh.material.opacity = (1 - p) * 0.62;
+    }
+  }
+
+  // 全校两处 6 面五星红旗与校旗真实行波迎风飘扬 + 周一足球场庄严升旗仪式！
+  {
+    const secT = now * 0.001;
+    const waveSpd = isRain ? 6.8 : 4.2, waveAmp = isRain ? 0.24 : 0.12;
+    for (let fi = 0; fi < flags.length; fi++) {
+      const fl = flags[fi], pos = fl.geo.attributes.position, bp = fl.basePos;
+      for (let vi = 0; vi < pos.count; vi++) {
+        const bx = bp[vi * 3], by = bp[vi * 3 + 1];
+        const ratio = Math.max(0, bx / fl.w);
+        const dz = Math.sin(secT * waveSpd - ratio * 4.2 + fl.phase + by * 0.35) * waveAmp * ratio;
+        pos.setZ(vi, dz);
+      }
+      pos.needsUpdate = true;
+    }
+    const showMondayCeremony = simDay === 1 && simMin >= 420 && simMin <= 545 && !isRain && !isSnow;
+    mondayCeremonyGroup.visible = showMondayCeremony;
+    if (trackChinaFlag) {
+      if (showMondayCeremony) {
+        if (!paused) flagRaiseElapsed = (flagRaiseElapsed + dt) % 24;
+        const rk = clamp01(flagRaiseElapsed / 16); // 16 秒庄严匀速升至杆顶，顶部飘扬 8 秒后重演
+        trackChinaFlag.position.y = trackChinaFlagBotY + (trackChinaFlagTopY - trackChinaFlagBotY) * rk;
+      } else {
+        trackChinaFlag.position.y = trackChinaFlagTopY;
+      }
+    }
+  }
+  // 48 扇 1:1 像素级对齐双扇外推活动窗动画（雷雨大风呼呼向外拍打绝不穿墙，冬雪近乎闭合）
   {
     const secT = now * 0.001;
     for (let i = 0; i < openWindows.length; i++) {
@@ -4451,9 +5055,9 @@ function animate(now) {
     c.mesh.position.set(c.lane, 0.52, c.z); c.mesh.rotation.y = c.dir > 0 ? 0 : Math.PI;
   }
 
-  // 400米标准田径场 16 人迷你 7v7 足球赛 AI（晴/春/秋活跃对阵，雨/夜收场，冬雪留 3 位棉服赏雪同学！）
+  // 400米标准田径场 16 人迷你 7v7 足球赛 AI（周一早升旗期间礼让暂停，晴/春/秋活跃对阵，冬雪留 3 位棉服赏雪同学！）
   {
-    const playSoccer = !isRain && !isSnow && !isNight && simDay !== 6;
+    const playSoccer = !isRain && !isSnow && !isNight && simDay !== 6 && !mondayCeremonyGroup.visible;
     soccerBall.visible = playSoccer;
     if (playSoccer && dtSim > 0) {
       const sm = soccerMatch, stepDt = Math.min(0.06, dtSim);
@@ -4536,24 +5140,31 @@ function animate(now) {
     }
   }
 
-  // 盛夏露天标准泳池畅游人群 + 双圆戏水池（仅盛夏晴天 09:00–19:00 出现）
+  // 盛夏露天标准泳池热火朝天畅游 + 双圆戏水池（盛夏全天白天 07:00–19:30 立即可见，双臂轮转划水 + 踢水白浪！）
   {
-    const swimActive = weatherMode === 'sunny' && !isNight && simMin >= 540 && simMin <= 1140;
+    const swimActive = weatherMode === 'sunny' && !isNight && simMin >= 420 && simMin <= 1170;
     swimGroup.visible = swimActive;
     if (swimActive && dtSim > 0) {
       const secT = now * 0.001;
       swimmers.forEach((sw) => {
         sw.z += sw.dir * sw.spd * dtSim;
-        if (sw.z > 174) { sw.z = 174; sw.dir = -1; }
-        if (sw.z < 146) { sw.z = 146; sw.dir = 1; }
-        sw.g.position.set(sw.lx, Y_POOL + 0.30 + Math.sin(secT * 6 + sw.phase) * 0.04, sw.z);
+        if (sw.z > 174.5) { sw.z = 174.5; sw.dir = -1; }
+        if (sw.z < 145.5) { sw.z = 145.5; sw.dir = 1; }
+        sw.g.position.set(sw.lx, Y_POOL + 0.32 + Math.sin(secT * 6.5 + sw.phase) * 0.04, sw.z);
         sw.g.rotation.y = sw.dir > 0 ? 0 : Math.PI;
-        const sc = 0.8 + ((secT * 1.5 + sw.phase) % 1) * 0.7;
-        sw.splash.scale.set(sc, sc, 1); sw.splash.material.opacity = 0.55 * (1 - ((secT * 1.5 + sw.phase) % 1));
+        // 真实自由泳双臂交替划水 + 双腿拍水！
+        const stroke = secT * 6.2 + sw.phase;
+        if (sw.armL) sw.armL.rotation.x = Math.sin(stroke) * 1.15;
+        if (sw.armR) sw.armR.rotation.x = Math.sin(stroke + Math.PI) * 1.15;
+        if (sw.legL) sw.legL.position.y = 0.08 + Math.sin(stroke * 2.2) * 0.06;
+        if (sw.legR) sw.legR.position.y = 0.08 - Math.sin(stroke * 2.2) * 0.06;
+        const p = (secT * 1.6 + sw.phase) % 1;
+        const sc = 0.78 + p * 0.85;
+        sw.splash.scale.set(sc, sc, 1); sw.splash.material.opacity = 0.62 * (1 - p);
       });
       ringSwimmers.forEach((rs) => {
-        rs.ang += 0.35 * dtSim;
-        rs.g.position.set(rs.cx + Math.cos(rs.ang) * rs.rad, Y_POOL + 0.32 + Math.sin(secT * 2.5 + rs.ang) * 0.04, rs.cz + Math.sin(rs.ang) * rs.rad);
+        rs.ang += 0.36 * dtSim;
+        rs.g.position.set(rs.cx + Math.cos(rs.ang) * rs.rad, Y_POOL + 0.33 + Math.sin(secT * 2.8 + rs.ang) * 0.045, rs.cz + Math.sin(rs.ang) * rs.rad);
       });
     }
   }
@@ -4578,8 +5189,11 @@ function animate(now) {
   const showFridayBus = simDay === 5 && simMin >= 945 && simMin <= 1080;
   fridayBuses.forEach((b) => { b.visible = showFridayBus; });
   const gateOpen = showFridayBus || (simMin >= 435 && simMin <= 485) || (simDay === 7 && simMin >= 880 && simMin <= 1120);
-  const armTarget = gateOpen ? -Math.PI * 0.46 : 0;
-  barrierArms.forEach((a) => { a.rotation.x += (armTarget - a.rotation.x) * Math.min(1, dt * 4); });
+  const armTarget = gateOpen ? Math.PI * 0.44 : 0;
+  barrierArms.forEach(({ arm, dir }) => {
+    const tgt = -dir * armTarget;
+    arm.rotation.x += (tgt - arm.rotation.x) * Math.min(1, dt * 4);
+  });
 
   const activeWalk = simDay === 6 ? 6 : (isSnow ? 10 : walkers.length);
   walkers.forEach((w, i) => {
@@ -4803,17 +5417,28 @@ function animate(now) {
       setNearbyNpc(bestNpc);
     }
   } else if (tourOn && !fpvOn) {
+    // 电影感连续两段无跳帧巡游：先经二次贝塞尔抬高弧线顺滑转场（绝不穿楼撞山），再按独立 0→1 进度平稳赏景！
     tourElapsed += dt;
-    const s = TOUR_STOPS[tourIdx], t = clamp01(tourElapsed / s.dur);
-    const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const s = TOUR_STOPS[tourIdx];
     _tFrom.copy(toWorld(...s.from)); _tTo.copy(toWorld(...s.to)); _tTgt.copy(toWorld(...s.tgt));
-    if (t < 0.25) {
-      const k = t / 0.25;
-      camera.position.lerpVectors(_tStartPos, _tFrom, k * k * (3 - 2 * k));
-      controls.target.lerpVectors(_tStartTgt, _tTgt, k * k * (3 - 2 * k));
+    if (tourFlyDur > 0 && tourElapsed < tourFlyDur) {
+      const k = smoothStep01(tourElapsed / tourFlyDur);
+      _tMid.addVectors(_tStartPos, _tFrom).multiplyScalar(0.5);
+      _tMid.y = Math.max(_tStartPos.y, _tFrom.y) + 22;
+      const ik = 1 - k;
+      camera.position.set(
+        ik * ik * _tStartPos.x + 2 * ik * k * _tMid.x + k * k * _tFrom.x,
+        ik * ik * _tStartPos.y + 2 * ik * k * _tMid.y + k * k * _tFrom.y,
+        ik * ik * _tStartPos.z + 2 * ik * k * _tMid.z + k * k * _tFrom.z
+      );
+      controls.target.lerpVectors(_tStartTgt, _tTgt, k);
     } else {
-      camera.position.lerpVectors(_tFrom, _tTo, e); controls.target.copy(_tTgt);
+      const viewDur = Math.max(1.0, s.dur - tourFlyDur);
+      const u = smoothStep01((tourElapsed - tourFlyDur) / viewDur);
+      camera.position.lerpVectors(_tFrom, _tTo, u);
+      controls.target.copy(_tTgt);
     }
+    camera.lookAt(controls.target);
     if (tourElapsed >= s.dur) goTourStop(tourIdx + 1, true);
   } else if (fpvOn) {
     const hero = walkers[0], wp = new THREE.Vector3(); hero.mesh.getWorldPosition(wp);
@@ -4821,19 +5446,24 @@ function animate(now) {
     camera.position.lerp(wp.clone().add(new THREE.Vector3(0, 3.2, 0)).sub(fwd.clone().multiplyScalar(8.5)), 0.08);
     controls.target.lerp(wp.clone().add(new THREE.Vector3(0, 1.5, 0)).add(fwd.clone().multiplyScalar(8)), 0.1);
   } else {
-    // 全局全景模式虚拟小摇杆：按当前镜头朝向纯水平前后左右平移（高度纹丝不动，速度随焦距自适应）
+    // 全局全景模式虚拟小摇杆 + 电脑方向键/WASD：上推前进、下拉后退，推左校园左移、推右校园右移（按用户直觉校准！）
+    const fKey = (walkKeys.KeyW || walkKeys.ArrowUp ? 1 : 0) - (walkKeys.KeyS || walkKeys.ArrowDown ? 1 : 0);
+    const rKey = (walkKeys.KeyD || walkKeys.ArrowRight ? 1 : 0) - (walkKeys.KeyA || walkKeys.ArrowLeft ? 1 : 0);
     const joyMag = walkJoy.active ? Math.hypot(walkJoy.x, walkJoy.y) : 0;
-    if (joyMag > 0.08) {
+    const inX = joyMag > 0.08 ? walkJoy.x : rKey;
+    const inY = joyMag > 0.08 ? walkJoy.y : fKey;
+    if (Math.hypot(inX, inY) > 0.08) {
       _joyFwd.set(controls.target.x - camera.position.x, 0, controls.target.z - camera.position.z);
       if (_joyFwd.lengthSq() < 1e-4) { camera.getWorldDirection(_joyFwd); _joyFwd.y = 0; }
       _joyFwd.normalize();
       _joyRight.set(-_joyFwd.z, 0, _joyFwd.x);
       const dist = camera.position.distanceTo(controls.target);
       const moveSpd = Math.max(22, Math.min(180, dist * 0.65));
-      const dx = (_joyFwd.x * walkJoy.y + _joyRight.x * walkJoy.x) * moveSpd * dt;
-      const dz = (_joyFwd.z * walkJoy.y + _joyRight.z * walkJoy.x) * moveSpd * dt;
-      const nextTx = Math.max(-240, Math.min(200, controls.target.x + dx));
-      const nextTz = Math.max(-200, Math.min(220, controls.target.z + dz));
+      // 左右按用户习惯取反：推右(inX>0)校园画面向右滑，推左(inX<0)校园画面向左滑；上推前进、下拉后退保持不变！
+      const dx = (_joyFwd.x * inY - _joyRight.x * inX) * moveSpd * dt;
+      const dz = (_joyFwd.z * inY - _joyRight.z * inX) * moveSpd * dt;
+      const nextTx = Math.max(-250, Math.min(210, controls.target.x + dx));
+      const nextTz = Math.max(-210, Math.min(230, controls.target.z + dz));
       const adx = nextTx - controls.target.x, adz = nextTz - controls.target.z;
       controls.target.x = nextTx; controls.target.z = nextTz;
       camera.position.x += adx; camera.position.z += adz;
