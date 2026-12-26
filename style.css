@@ -1,13 +1,13 @@
 @font-face {
   font-family: "PengxiSerif";
-  src: url("./fonts/pengxi-serif-sb.woff?v=15") format("woff");
+  src: url("./fonts/pengxi-serif-sb.woff?v=16") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "PengxiWenKai";
-  src: url("./fonts/pengxi-wenkai.woff?v=15") format("woff");
+  src: url("./fonts/pengxi-wenkai.woff?v=16") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -291,7 +291,7 @@ body[data-theme="dark"] .weather-group button.w-rain { color: #A9C2D6; }
   position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
   max-width: calc(100% - 24px); text-align: center; white-space: normal; line-height: 1.4;
   padding: 6px 14px; border-radius: 16px; background: rgba(196, 77, 54, 0.94); color: #FFFDF8;
-  font-size: 12px; font-weight: 600; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); z-index: 18;
+  font-size: 12px; font-weight: 600; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); z-index: 22;
 }
 .walk-hud-bottom { display: flex; flex-direction: column; align-items: center; gap: 7px; max-width: 98%; }
 .walk-bottom-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -313,6 +313,100 @@ body[data-theme="dark"] .weather-group button.w-rain { color: #A9C2D6; }
 }
 .walk-spots button:hover { background: rgba(255, 255, 255, 0.16); }
 .walk-spots button.active { background: #FFFDF8; color: #244F45; font-weight: 700; }
+
+/* 左上角全模式通用 2D 小地图、故事路线、摄影集章与回忆人物卡片 */
+.global-map-btn {
+  position: absolute; left: 12px; top: 12px; z-index: 17;
+  border: 1px solid rgba(255, 250, 240, 0.34); background: rgba(24, 34, 34, 0.74);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #FFFDF8;
+  padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+.global-map-btn:hover { background: rgba(36, 79, 69, 0.90); }
+.global-map-btn.active { background: #244F45; border-color: rgba(255, 245, 224, 0.52); }
+.walk-minimap-box {
+  pointer-events: auto; position: absolute; left: 12px; top: 48px; width: 228px; padding: 8px;
+  border-radius: 14px; background: rgba(24, 30, 32, 0.88);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 248, 232, 0.24); color: #FAF6EE;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34); z-index: 18;
+}
+#walkMinimap { display: block; width: 212px; height: 196px; border-radius: 9px; background: #1C272B; cursor: pointer; }
+.walk-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: 12px; }
+.walk-panel-sub { font-size: 10.5px; color: rgba(245, 238, 222, 0.72); margin-right: auto; }
+.walk-panel-x {
+  border: none; background: rgba(255, 255, 255, 0.14); color: #FAF6EE;
+  width: 22px; height: 22px; border-radius: 50%; font-size: 11px; line-height: 1; padding: 0;
+}
+.walk-map-selbar { margin-top: 6px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 11px; }
+.walk-map-selbar[hidden] { display: none !important; }
+.walk-map-selbar span { font-weight: 600; color: #FFE19C; margin-right: auto; }
+.walk-act-btn {
+  border: none; background: #E5B952; color: #211C14; padding: 3.5px 9px;
+  border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.walk-act-btn.alt { background: #3A7C6B; color: #FFFDF8; }
+.walk-side-panel {
+  pointer-events: auto; position: absolute; right: 12px; top: 52px; width: 282px;
+  max-height: calc(100% - 122px); overflow-y: auto; padding: 10px 12px; border-radius: 14px;
+  background: rgba(250, 245, 234, 0.96); color: #26221D;
+  border: 1px solid rgba(196, 77, 54, 0.28); box-shadow: 0 12px 30px rgba(24, 20, 14, 0.28); z-index: 18;
+}
+.walk-side-panel .walk-panel-x { background: rgba(36, 79, 69, 0.12); color: #244F45; }
+.walk-panel-note { margin: 0 0 8px; font-size: 11px; color: #6B645A; line-height: 1.5; }
+.walk-route-tabs { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.walk-route-tabs button {
+  text-align: left; border: 1px solid #DFD6C5; background: #FFFDF8; color: #2B2722;
+  padding: 6px 9px; border-radius: 9px; font-size: 11.5px; font-weight: 600;
+}
+.walk-route-tabs button.active { background: #244F45; color: #FFFDF8; border-color: #244F45; }
+.walk-route-desc { margin: 0 0 6px; font-size: 11.5px; color: #5B544A; line-height: 1.5; font-family: var(--font-kai); }
+.walk-route-steps { margin: 0 0 8px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.walk-route-steps li {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 6px 8px; border-radius: 9px; background: #FFFDF8; border: 1px solid #E5DDD0; font-size: 11.5px;
+}
+.walk-route-steps li.done { border-color: rgba(196, 77, 54, 0.44); background: rgba(241, 220, 214, 0.42); }
+.walk-route-steps li.cur { border-color: #C98B2B; box-shadow: 0 0 0 2px rgba(229, 185, 82, 0.26); }
+.walk-route-steps li strong { display: block; color: #24211D; }
+.walk-route-steps li small { display: block; color: #6F685E; font-size: 10.5px; line-height: 1.4; }
+.walk-step-go {
+  border: 1px solid rgba(36, 79, 69, 0.26); background: #F6F2EA; color: #244F45;
+  padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; flex-shrink: 0;
+}
+.walk-route-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.walk-stamp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.walk-stamp-card {
+  border: 1px dashed #CFC6B5; background: #FFFDF8; border-radius: 10px; padding: 7px 6px;
+  text-align: center; display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.walk-stamp-card.got { border: 1.5px solid rgba(196, 77, 54, 0.58); background: rgba(241, 220, 214, 0.36); }
+.walk-stamp-card strong { font-size: 11.5px; color: #26221D; }
+.walk-stamp-card small { font-size: 9.5px; color: #787065; }
+.walk-stamp-seal {
+  width: 38px; height: 38px; border-radius: 50%; border: 2px solid #BFB7A8; color: #9A9285;
+  font-family: var(--font-serif); font-size: 11px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; transform: rotate(-8deg);
+}
+.walk-stamp-card.got .walk-stamp-seal { border-color: #C44D36; color: #C44D36; background: rgba(196, 77, 54, 0.08); }
+.walk-npc-modal {
+  pointer-events: auto; position: absolute; left: 50%; bottom: 102px; transform: translateX(-50%);
+  width: min(368px, 92%); padding: 11px 13px; border-radius: 14px;
+  background: rgba(252, 247, 238, 0.97); color: #26221D;
+  border: 1.5px solid rgba(36, 79, 69, 0.36); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28); z-index: 18;
+}
+.walk-npc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 13px; color: #244F45; }
+.walk-npc-head .walk-panel-x { background: rgba(36, 79, 69, 0.12); color: #244F45; }
+.walk-npc-modal p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.65; font-family: var(--font-kai); }
+.walk-npc-foot { display: flex; justify-content: flex-end; gap: 6px; }
+.walk-nav-banner {
+  pointer-events: auto; border: 1px solid rgba(255, 224, 146, 0.55); background: rgba(184, 126, 28, 0.92);
+  color: #FFFDF8; padding: 4.5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+}
+.walk-npc-pill {
+  pointer-events: auto; border: 1px solid rgba(255, 240, 210, 0.44); background: rgba(196, 77, 54, 0.92);
+  color: #FFFDF8; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+}
 
 .walk-joystick {
   position: absolute; left: 16px; bottom: 24px; width: 88px; height: 88px;
@@ -754,8 +848,14 @@ body[data-theme="dark"] .weather-btn.blossom { background: rgba(215, 142, 161, 0
   .tb-row1 .btn-snap { order: 3; }
   .tb-row1 .btn-reset { order: 7; }
   .walk-hud { padding: 8px 8px 10px; }
-  .walk-hud-top { font-size: 10.5px; padding: 4px 6px 4px 9px; gap: 5px; }
+  .walk-hud-top { font-size: 10.5px; padding: 4px 6px 4px 9px; gap: 5px; margin-left: 58px; }
   .walk-hint { display: none; }
+  .walk-mini-btn { padding: 3px 7px; font-size: 10.5px; }
+  .global-map-btn { left: 8px; top: 8px; padding: 4px 9px; font-size: 11px; }
+  .walk-minimap-box { left: 8px; top: 42px; width: 186px; padding: 6px; }
+  .walk-minimap-box .walk-panel-sub { display: none; }
+  #walkMinimap { width: 174px; height: 160px; }
+  .walk-side-panel { right: 8px; left: 8px; width: auto; top: 48px; max-height: 58%; }
   .walk-spots { border-radius: 14px; gap: 3px; padding: 4px; }
   .walk-spots button { padding: 4px 8px; font-size: 11px; }
   .walk-joystick { left: 10px; bottom: 20px; width: 76px; height: 76px; }

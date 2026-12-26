@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=15" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff?v=15" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=16" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=16" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=16">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -121,17 +121,65 @@
         <canvas id="gl"></canvas>
         <div id="danmuLayer" aria-hidden="true"></div>
         <div id="pinsLayer" aria-hidden="true"></div>
+        <!-- 左上角全模式通用蓬溪四级台地 2D 小地图（快捷键 M） -->
+        <button id="globalMapBtn" type="button" class="global-map-btn" title="展开/收起蓬溪四级台地小地图（快捷键 M）">🗺 地图</button>
+        <div id="walkMinimapBox" class="walk-minimap-box" hidden>
+          <div class="walk-panel-head">
+            <strong>蓬中台地小地图</strong>
+            <span class="walk-panel-sub">点建筑金线导航</span>
+            <button id="walkMapClose" type="button" class="walk-panel-x" aria-label="收起小地图">✕</button>
+          </div>
+          <canvas id="walkMinimap" width="212" height="196"></canvas>
+          <div id="walkMapSelBar" class="walk-map-selbar" hidden>
+            <span id="walkMapSelName">选择建筑</span>
+            <button id="walkMapNavBtn" type="button" class="walk-act-btn">🧭 金线导航</button>
+            <button id="walkMapTpBtn" type="button" class="walk-act-btn alt">⚡ 前往</button>
+          </div>
+        </div>
         <div id="walkHud" class="walk-hud" aria-hidden="true">
           <div class="walk-hud-top">
             <span id="walkHintText" class="walk-hint">左下摇杆 / WASD 顺坡漫步 · 拖动环视 · 轻点路面自动走</span>
             <div class="walk-top-btns">
-              <button id="walkViewBtn" type="button" class="walk-mini-btn active" title="切换稍微拉高的肩后背影视角或纯人眼第一视角（快捷键 V）">👁 第一视角</button>
+              <button id="walkViewBtn" type="button" class="walk-mini-btn active" title="切换肩后背影视角或纯第一视角（快捷键 V）">👁 第一视角</button>
+              <button id="walkRouteBtn" type="button" class="walk-mini-btn" title="开启蓬溪中学怀旧故事路线打卡">🧭 路线</button>
+              <button id="walkStampBtn" type="button" class="walk-mini-btn" title="查看 6 枚蓬中地标摄影红章（快捷键 P 拍照集章）">🏅 0/6</button>
               <button id="walkExitBtn" type="button" class="walk-exit-btn">退出</button>
             </div>
           </div>
+          <!-- 右侧折叠式 3 条蓬溪故事路线面板 -->
+          <div id="walkRoutePanel" class="walk-side-panel" hidden>
+            <div class="walk-panel-head">
+              <strong>🧭 重走蓬中故事路线</strong>
+              <button id="walkRouteClose" type="button" class="walk-panel-x" aria-label="关闭路线面板">✕</button>
+            </div>
+            <div id="walkRouteTabs" class="walk-route-tabs"></div>
+            <div id="walkRouteBody" class="walk-route-body"></div>
+          </div>
+          <!-- 右侧折叠式 6 枚蓬中地标摄影集章图鉴 -->
+          <div id="walkStampPanel" class="walk-side-panel" hidden>
+            <div class="walk-panel-head">
+              <strong>🏅 蓬中摄影集章（<span id="walkStampCount">0</span>/6）</strong>
+              <button id="walkStampClose" type="button" class="walk-panel-x" aria-label="关闭集章图鉴">✕</button>
+            </div>
+            <p class="walk-panel-note">逛校园时对准地标点「📷 拍照」或按 P 键即可解锁朱砂红章并印上明信片；点未集印章可开启贴坡金线导航。</p>
+            <div id="walkStampGrid" class="walk-stamp-grid"></div>
+          </div>
           <div id="walkToast" class="walk-toast" hidden></div>
+          <!-- 走近 6 处蓬中回忆人物时浮现的校园往事小卡片 -->
+          <div id="walkNpcModal" class="walk-npc-modal" hidden>
+            <div class="walk-npc-head">
+              <strong id="walkNpcTitle">正门老保安</strong>
+              <button id="walkNpcClose" type="button" class="walk-panel-x" aria-label="关闭回忆卡片">✕</button>
+            </div>
+            <p id="walkNpcText"></p>
+            <div class="walk-npc-foot">
+              <button id="walkNpcPhotoBtn" type="button" class="walk-act-btn">📷 看这里实拍</button>
+            </div>
+          </div>
           <div class="walk-hud-bottom">
             <div class="walk-bottom-pills">
+              <button id="walkNavBanner" type="button" class="walk-nav-banner" hidden>🧭 导航中：<span id="walkNavTarget"></span>（点击取消）</button>
+              <button id="walkNpcPill" type="button" class="walk-npc-pill" hidden>💬 <span id="walkNpcPillName"></span> · 听听往事</button>
               <button id="walkNearby" type="button" class="walk-nearby" hidden>📍 <span id="walkNearbyName"></span> · 看实拍 →</button>
             </div>
             <div id="walkSpots" class="walk-spots" role="group" aria-label="蓬中台地漫步快捷传送">
@@ -414,6 +462,6 @@
   <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 ningjingDetyz 第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=15"></script>
+<script type="module" src="app.js?v=16"></script>
 </body>
 </html>
