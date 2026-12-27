@@ -195,7 +195,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=22').then((r) => r.json()).then((data) => {
+fetch('data.json?v=23').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -548,6 +548,7 @@ function getUnitCylGeo(seg) {
 const snowMeshes = [];
 const foliageItems = [];
 const blossomNodes = [];
+const blossomInstancedMeshes = [];
 const grassItems = [];
 const winterTwigGroups = [];
 const swayTrees = [];
@@ -644,6 +645,9 @@ function applySeasonTheme(mode) {
       const k = season === 'spring' ? 1.18 : 1.0;
       b.mesh.scale.set(b.baseScale.x * k, b.baseScale.y * k, b.baseScale.z * k);
     }
+  }
+  for (const bm of blossomInstancedMeshes) {
+    bm.visible = season === 'spring' || season === 'summer';
   }
   for (const g of grassItems) {
     g.mesh.material = season === 'summer' ? g.summerMat : grassSeasonMats[season];
@@ -1524,50 +1528,88 @@ function getHillHeight(lx, lz) {
   hillMeshes.push({ mesh: hillMesh, summerMat: hillSumMat, tier: 1 });
 }
 
-// 凤凰山主峰 + 西肩岭 + 北麓/西麓绵延山脉 460 棵浓密苍翠山林（自动避开山顶八角亭与登山石阶小径，零穿模！）
+// 凤凰山主峰 + 西肩岭 + 北麓/西麓绵延山脉 1,050+ 棵苍翠林海与山脚林下灌木（0 新增纹理，自动避开八角亭、登山石阶与后校门，零穿模！）
 const hillPathPts = [];
 for (let s = 0; s < 22; s++) {
   const sx = 54 + Math.sin(s * 0.36) * 3.8, sz = -104 - s * 2.15;
   hillPathPts.push([sx, sz]);
 }
+let hillTreeCount = 0;
+let hillShrubCount = 0;
 {
   const hillTrees = [];
+  const hillShrubs = [];
   const zones = [
     // [xMin, xMax, zMin, zMax, count]
-    [-60, 126, -225, -108, 200], // 凤凰山主峰与西肩岭（勤政楼/天象馆/文昌A正后方密林）
-    [-265, -62, -238, -152, 130], // 北麓山脉（沁馨苑与文凰居背后）
-    [-358, -268, -165, 125, 130], // 西麓连绵丘陵（栖梧/文凤居西侧）
+    [-66, 134, -228, -104, 460],  // 凤凰山主峰与西肩岭（勤政楼/天象馆/文昌A正后方连绵密林）
+    [-276, -62, -245, -150, 290], // 北麓山脉（沁馨苑与文凰居背后苍翠山岭）
+    [-368, -264, -172, 148, 300], // 西麓连绵丘陵（栖梧/文凤居与新综合楼西侧青峦）
   ];
   zones.forEach(([x0, x1, z0, z1, cnt]) => {
     for (let i = 0; i < cnt; i++) {
       const tx = x0 + rnd() * (x1 - x0), tz = z0 + rnd() * (z1 - z0);
-      if (Math.hypot(tx - 54, tz - (-152)) < 7.2) continue; // 给山顶八角亭留出平台
-      if (hillPathPts.some(([px, pz]) => Math.hypot(tx - px, tz - pz) < 3.4)) continue; // 避开林间登山石阶小径
+      if (tx > 124 && tz > -126) continue; // 避开东北角后校门通道与学苑路东缘
+      if (tx > 26 && tx < 134 && tz > -106) continue; // 避开勤政楼与天象馆北墙贴近区
+      if (Math.hypot(tx - 54, tz - (-152)) < 7.6) continue; // 给山顶八角亭留出平台
+      if (hillPathPts.some(([px, pz]) => Math.hypot(tx - px, tz - pz) < 3.6)) continue; // 避开林间登山石阶小径
       const ty = getHillHeight(tx, tz);
-      if (ty < 3.6) continue;
-      hillTrees.push({ tx, tz, ty, sc: 0.88 + rnd() * 0.82, ever: (i % 5 !== 0), pine: (i % 3 === 0), rot: rnd() * Math.PI * 2 });
+      if (ty < 2.8) continue;
+      hillTrees.push({ tx, tz, ty, sc: 0.94 + rnd() * 0.94, ever: (i % 5 !== 0), pine: (i % 3 === 0), rot: rnd() * Math.PI * 2 });
     }
   });
+  // 山脚林下灌木层（填补凤凰山坡脚与北/西麓过渡空白，让建筑背后绿意饱满！）
+  const footZones = [
+    [-62, 124, -142, -104, 90],
+    [-264, -64, -176, -150, 45],
+    [-294, -264, -148, 128, 45],
+  ];
+  footZones.forEach(([x0, x1, z0, z1, cnt]) => {
+    for (let i = 0; i < cnt; i++) {
+      const sx = x0 + rnd() * (x1 - x0), sz = z0 + rnd() * (z1 - z0);
+      if (sx > 122 && sz > -124) continue;
+      if (sx > 28 && sx < 132 && sz > -104) continue;
+      if (hillPathPts.some(([px, pz]) => Math.hypot(sx - px, sz - pz) < 3.4)) continue;
+      const sy = getHillHeight(sx, sz);
+      if (sy < 2.4 || sy > 17.5) continue;
+      hillShrubs.push({ sx, sz, sy, sc: 1.25 + rnd() * 0.95, rot: rnd() * Math.PI * 2 });
+    }
+  });
+  hillTreeCount = hillTrees.length;
+  hillShrubCount = hillShrubs.length;
+
   const dm = new THREE.Object3D();
-  const trunkIM = new THREE.InstancedMesh(getUnitCylGeo(6), MAT(0x664F3C, { roughness: 0.92 }), hillTrees.length);
+  const trunkIM = new THREE.InstancedMesh(getUnitCylGeo(6), MAT(0x69513E, { roughness: 0.92 }), Math.max(1, hillTrees.length));
   const everCount = hillTrees.filter((t) => t.ever).length;
   const decCount = hillTrees.length - everCount;
-  const everIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x527850, leafMatOpts), Math.max(1, everCount));
-  const decIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x6C9062, leafMatOpts), Math.max(1, decCount));
+  // 明润层次树冠材质 + 柔亮微调 instanceColor（四季切换清透鲜亮、告别深色相乘发黑！）
+  const everIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x5E8558, leafMatOpts), Math.max(1, everCount));
+  const everSubIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x6D9464, leafMatOpts), Math.max(1, everCount));
+  const decIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x7AA06B, leafMatOpts), Math.max(1, decCount));
   const snowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, Math.max(1, everCount));
-  const cPal = [new THREE.Color(0x466D49), new THREE.Color(0x567E54), new THREE.Color(0x648C5E), new THREE.Color(0x3E6444), new THREE.Color(0x749664)];
+  const hillBushIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x668E5E, leafMatOpts), Math.max(1, hillShrubs.length));
+  const hillBushSnowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, Math.max(1, hillShrubs.length));
+  const cPal = [
+    new THREE.Color(0xFFFFFF), new THREE.Color(0xEDF5E8), new THREE.Color(0xE1ECE0),
+    new THREE.Color(0xD5E5D2), new THREE.Color(0xF5F8EC),
+  ];
   let ei = 0, di = 0;
   hillTrees.forEach((t, idx) => {
-    const th = (2.2 + (idx % 3) * 0.5) * t.sc, cr = (2.35 + (idx % 4) * 0.32) * t.sc;
-    dm.position.set(t.tx, t.ty + th * 0.42 - 0.35, t.tz); dm.rotation.set(0, t.rot, 0); dm.scale.set(0.22 * t.sc, th, 0.22 * t.sc); dm.updateMatrix();
+    const th = (2.1 + (idx % 3) * 0.48) * t.sc, cr = (2.75 + (idx % 4) * 0.38) * t.sc;
+    dm.position.set(t.tx, t.ty + th * 0.40 - 0.55, t.tz); dm.rotation.set(0, t.rot, 0); dm.scale.set(0.24 * t.sc, th + 0.4, 0.24 * t.sc); dm.updateMatrix();
     trunkIM.setMatrixAt(idx, dm.matrix);
-    dm.position.set(t.tx, t.ty + th * 0.85 + cr * 0.46 - 0.35, t.tz);
+    dm.position.set(t.tx, t.ty + th * 0.78 + cr * 0.42 - 0.45, t.tz);
     dm.rotation.set((idx % 5) * 0.12, t.rot, ((idx * 3) % 5) * 0.08);
-    dm.scale.set(cr, cr * (t.pine ? 1.18 : 0.86), cr); dm.updateMatrix();
+    dm.scale.set(cr, cr * (t.pine ? 1.15 : 0.84), cr); dm.updateMatrix();
     if (t.ever) {
       everIM.setMatrixAt(ei, dm.matrix); everIM.setColorAt(ei, cPal[idx % cPal.length]);
-      dm.position.set(t.tx, t.ty + th * 0.85 + cr * 0.82 - 0.35, t.tz); dm.rotation.set(0, t.rot, 0);
-      dm.scale.set(cr * 0.96, cr * 0.48, cr * 0.96); dm.updateMatrix();
+      // 侧偏副冠簇让山林彼此搭接成郁郁葱葱林海
+      const ang = t.rot + 1.2;
+      dm.position.set(t.tx + Math.cos(ang) * cr * 0.44, t.ty + th * 0.68 + cr * 0.28 - 0.45, t.tz + Math.sin(ang) * cr * 0.44);
+      dm.rotation.set(0.15, t.rot + 0.9, 0.1);
+      dm.scale.set(cr * 0.72, cr * 0.62, cr * 0.72); dm.updateMatrix();
+      everSubIM.setMatrixAt(ei, dm.matrix); everSubIM.setColorAt(ei, cPal[(idx + 1) % cPal.length]);
+      dm.position.set(t.tx, t.ty + th * 0.78 + cr * 0.78 - 0.45, t.tz); dm.rotation.set(0, t.rot, 0);
+      dm.scale.set(cr * 0.96, cr * 0.46, cr * 0.96); dm.updateMatrix();
       snowIM.setMatrixAt(ei, dm.matrix);
       ei++;
     } else {
@@ -1575,12 +1617,24 @@ for (let s = 0; s < 22; s++) {
       di++;
     }
   });
-  [trunkIM, everIM, decIM, snowIM].forEach((im) => { im.instanceMatrix.needsUpdate = true; im.receiveShadow = true; im.castShadow = false; phoenixHill.add(im); });
-  if (everIM.instanceColor) everIM.instanceColor.needsUpdate = true;
-  if (decIM.instanceColor) decIM.instanceColor.needsUpdate = true;
+  hillShrubs.forEach((b, idx) => {
+    dm.position.set(b.sx, b.sy + b.sc * 0.22 - 0.25, b.sz); dm.rotation.set(0, b.rot, 0);
+    dm.scale.set(b.sc * 1.35, b.sc * 0.68, b.sc * 1.35); dm.updateMatrix();
+    hillBushIM.setMatrixAt(idx, dm.matrix); hillBushIM.setColorAt(idx, cPal[idx % cPal.length]);
+    dm.position.set(b.sx, b.sy + b.sc * 0.56 - 0.25, b.sz); dm.rotation.set(0, b.rot, 0);
+    dm.scale.set(b.sc * 1.15, b.sc * 0.34, b.sc * 1.15); dm.updateMatrix();
+    hillBushSnowIM.setMatrixAt(idx, dm.matrix);
+  });
+  [trunkIM, everIM, everSubIM, decIM, snowIM, hillBushIM, hillBushSnowIM].forEach((im) => {
+    im.instanceMatrix.needsUpdate = true; im.receiveShadow = true; im.castShadow = false; phoenixHill.add(im);
+  });
+  [everIM, everSubIM, decIM, hillBushIM].forEach((im) => { if (im.instanceColor) im.instanceColor.needsUpdate = true; });
   registerFoliage(everIM, true);
+  registerFoliage(everSubIM, true);
   registerFoliage(decIM, false);
+  registerFoliage(hillBushIM, true);
   snowIM.visible = false; snowMeshes.push(snowIM);
+  hillBushSnowIM.visible = false; snowMeshes.push(hillBushSnowIM);
 }
 // 凤凰山顶优雅八角亭（精准稳坐连续凤凰山主峰峰顶 + 林间登山石阶！）
 const peakY = getHillHeight(54, -152);
@@ -1620,11 +1674,11 @@ box(campus, 192, 0.36, 15, 5, 0.6, 620, 0xDFD9CE, { cast: false });
 for (let z = -250; z <= 270; z += 18) box(campus, 178, 0.52, z, 0.35, 0.04, 7.5, 0xF2EFE6, { cast: false });
 box(campus, -20, 0.25, 214, 620, 0.5, 24, 0, { mat: asphaltMat, cast: false });
 for (let x = -270; x <= 250; x += 20) box(campus, x, 0.52, 214, 8, 0.04, 0.35, 0xF2EFE6, { cast: false });
-for (let z = -170; z <= 185; z += 18) {
+for (let z = -172; z <= 188; z += 11.5) {
   if (z > -84 && z < -14) continue; // 避开正门前坪菱形斜坡与门房入口
   if (z > -120 && z < -102) continue; // 避开东北角后校门通道
-  tree(campus, 161.5, z, { whitewash: true, h: 2.3, r: 1.9 });
-  tree(campus, 193.5, z, { whitewash: true, h: 2.3, r: 2.0 });
+  tree(campus, 161.2, z, { whitewash: true, h: 2.55, r: 2.35 });
+  tree(campus, 193.5, z, { whitewash: true, h: 2.55, r: 2.45 });
 }
 
 /* ============================================================================
@@ -3247,10 +3301,10 @@ const treeSpots = [
   for (const [bx, bz] of [[24, -52], [24, -24], [32, 36], [32, 144], [-52, 82], [-52, 118], [-128, 146], [-128, 174], [-72, 180], [-192, 108], [-144, 108]]) {
     bushSpots.push([bx, bz, getTerrainY(bx, bz) + 0.42, 1.3]);
   }
-  const bushIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x557F50, leafMatOpts), bushSpots.length);
+  const bushIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x5F8957, leafMatOpts), bushSpots.length);
   const bSnowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, bushSpots.length);
   const bdm = new THREE.Object3D();
-  const bPal = [new THREE.Color(0x4C7948), new THREE.Color(0x5C8955), new THREE.Color(0x69955E)];
+  const bPal = [new THREE.Color(0xFFFFFF), new THREE.Color(0xECF4E6), new THREE.Color(0xDDEBD9)];
   bushSpots.forEach(([bx, bz, by, sc], idx) => {
     bdm.position.set(bx, by, bz); bdm.rotation.set(0, idx * 0.8, 0); bdm.scale.set(sc * 1.18, sc * 0.62, sc * 1.18); bdm.updateMatrix();
     bushIM.setMatrixAt(idx, bdm.matrix); bushIM.setColorAt(idx, bPal[idx % bPal.length]);
@@ -3270,6 +3324,370 @@ treeSpots.forEach(([tx, tz], i) => tree(campus, tx, tz, {
   pine: i % 8 === 0, palm: i % 11 === 5,
   blossom: i % 14 === 3 ? 0xD996A6 : null,
 }));
+
+// v23 全校 5 大区域精准加密绿化系统（InstancedMesh 0 新增纹理 + 程序化全区安全避让：0 穿楼 / 0 占道 / 0 遮标语 / 0 悬空！）
+const campusGreenAudit = { extraTrees: [], extraBushes: [], blossomClusters: 0, hillTrees: hillTreeCount, hillShrubs: hillShrubCount };
+{
+  // 全校严格禁植区（校内道路、广场中轴、球场、泳池、施工区、标志标语视锥、步行步道）
+  const extraNoGreenBoxes = [
+    // 10 条平道路（外扩半宽精准清出路面）
+    [12, 22, -101, 45],       // 跪象路东段
+    [-100, -90, -111, 63],    // 书案路
+    [-166, -90, 53, 63],      // 跪象路南西段
+    [-171, -161, 41, 59],     // 跪象路转三苑引道
+    [-214, -118, -122.8, -114.2], // 环溪路北高段（食堂门前）
+    [-217, -207, -103, 59],   // 环溪路西高段（三苑门前）
+    [-213.5, -203.5, 37, 47], // 三苑坡道顶部汇入段
+    [-68, 22, -115.6, -106.8],// 跪象路北环
+    [-46.5, -36.5, 66, 178],  // 文体路
+    [-141, -131, 61, 135],    // 英才路
+    // 超市、正门前坪、校前广场主区、停车位与标语视锥
+    [-257, -235, 35.5, 52.5], // 西北角超市
+    [143, 175, -80, -18],     // 正门、拱肋门房、翼闸、校名碑与前坪
+    [34, 152, -71, -21],      // 校前广场硬质主铺装与停车区
+    [130, 152, -92, -68],     // 勤政楼东弧墙「仁爱/自主/创新」标语正面与东停车区
+    [46, 114, -81, -72],      // 凤凰苑文化景墙与勤政楼主门前
+    [3, 14, -96, 26],         // 文昌大楼东排帆船塔标语正前
+    [18, 34, -50, -26],       // 文昌中轴大石梯与迎宾广场
+    [55, 69, -22, -13],       // 西校训牌正前
+    [121, 135, -22, -13],     // 东校训牌正前
+    [78, 114, -22, 8],        // 32m 下操场大石阶与北入口通道
+    // 操场、球场、泳池、体育馆门厅广场、新综合楼前坪、怀昔园核心、宿舍步道与后/南校门
+    [44, 149.2, 2, 172],      // 400m 田径场全区（保留东围墙内侧 x=150..154.5 绿带）
+    [-127.5, -55.5, 73.5, 126.5], // 室外 4 片篮球场
+    [-128.5, -59.5, 138.5, 181.5],// 露天泳池与双圆戏水池铺装平台
+    [-32, 24, 164, 187],      // 体育馆南入口三座大楼梯与入口广场
+    [-197, -139, 113, 133],   // 2025 新综合楼前广场
+    [-158, -118, -74, -34],   // 怀昔园内部园林与状元桥水域核心
+    [31, 47, -69, -51],       // 孔子像月季花坛核心
+    [-108, -100, -45, -19],   // 先贤高浮雕墙与舵轮雕塑
+    [-79, -69, 41, 51],       // 西南小环岛
+    [-235, -216, -16, -8],    // 栖梧居正门横通步道
+    [-234, -228.5, -44, 20],  // 栖梧居沿楼纵向人行步道
+    [-222, -198, 80, 96],     // 文凤居大门前石板通道
+    [130, 166, -122, -102],   // 东北角后校门通道
+    [-145, -127, 175, 205],   // 南校门通道
+    [119.5, 150.0, -11.0, 8.2], // 操场北角施工修缮车队全区（额外安全余量）
+    // 沁馨苑门前石梯与广场
+    [-166, -146, -122, -101], // 沁馨苑红砖长梯顶底落脚区
+    [-170, -154, -20, 14],    // 明谦/文杰中庭连廊
+  ];
+
+  const isSafeGreen = (x, z, pad = 2.0, minTreeGap = 3.2) => {
+    if (x < -267 || x > 155 || z < -158 || z > 199) return false;
+    // 1) 全校建筑/设施 walkColliders（向外留足安全净距）
+    for (let i = 0; i < walkColliders.length; i++) {
+      const c = walkColliders[i];
+      if (x >= c.minX - pad && x <= c.maxX + pad && z >= c.minZ - pad && z <= c.maxZ + pad) return false;
+    }
+    // 2) 全校平道路、球场、广场、施工区、标语正前与步道禁植盒
+    for (let i = 0; i < extraNoGreenBoxes.length; i++) {
+      const b = extraNoGreenBoxes[i];
+      if (x >= b[0] - pad * 0.65 && x <= b[1] + pad * 0.65 && z >= b[2] - pad * 0.65 && z <= b[3] + pad * 0.65) return false;
+    }
+    // 3) 全部 16 条斜坡道与大石梯（按半宽 + 安全余量避让）
+    for (let i = 0; i < WALK_RAMPS.length; i++) {
+      const r = WALK_RAMPS[i];
+      const dx = r.x1 - r.x0, dz = r.z1 - r.z0;
+      const lenSq = dx * dx + dz * dz;
+      if (lenSq < 0.01) continue;
+      const t = ((x - r.x0) * dx + (z - r.z0) * dz) / lenSq;
+      if (t >= -0.08 && t <= 1.08) {
+        const px = r.x0 + dx * clamp01(t), pz = r.z0 + dz * clamp01(t);
+        if (Math.hypot(x - px, z - pz) <= r.hw + pad * 0.75) return false;
+      }
+    }
+    // 4) 避免与原有 treeSpots 树干重叠扎堆
+    if (minTreeGap > 0) {
+      for (let i = 0; i < treeSpots.length; i++) {
+        if (Math.hypot(x - treeSpots[i][0], z - treeSpots[i][1]) < minTreeGap) return false;
+      }
+    }
+    return true;
+  };
+
+  const extraTrees = [];
+  const extraBushes = [];
+  const extraBlossoms = [];
+  const tryAddTree = (x, z, opts = {}) => {
+    const pad = opts.pad ?? 2.1;
+    const gap = opts.gap ?? 3.4;
+    if (!isSafeGreen(x, z, pad, gap)) return false;
+    for (let i = 0; i < extraTrees.length; i++) {
+      if (Math.hypot(x - extraTrees[i].x, z - extraTrees[i].z) < gap) return false;
+    }
+    const y = getWalkGroundY(x, z);
+    extraTrees.push({
+      x, z, y,
+      sc: opts.sc ?? (0.90 + rnd() * 0.42),
+      ever: opts.ever !== undefined ? opts.ever : (extraTrees.length % 4 !== 0),
+      blossom: Boolean(opts.blossom),
+      rot: rnd() * Math.PI * 2,
+      zone: opts.zone || 'campus',
+    });
+    return true;
+  };
+  const tryAddBush = (x, z, opts = {}) => {
+    const pad = opts.pad ?? 1.05;
+    const gap = opts.gap ?? 1.9;
+    if (!isSafeGreen(x, z, pad, 0)) return false;
+    for (let i = 0; i < extraBushes.length; i++) {
+      if (Math.hypot(x - extraBushes[i].x, z - extraBushes[i].z) < gap) return false;
+    }
+    const y = getWalkGroundY(x, z);
+    extraBushes.push({
+      x, z, y,
+      sc: opts.sc ?? (0.95 + rnd() * 0.55),
+      flower: Boolean(opts.flower),
+      rot: rnd() * Math.PI * 2,
+      zone: opts.zone || 'campus',
+    });
+    return true;
+  };
+
+  // --- 区域 2：沁馨苑南坡、三苑宿舍前后、环溪路林带与明谦/文杰/逸夫周边（卫星图最茂密森林区） ---
+  // 2A) 沁馨苑南大草坡与两侧平台（严避中间 14m 红砖长梯）
+  for (let x = -201; x <= -122; x += 6.2) {
+    tryAddTree(x + (rnd() - 0.5) * 1.4, -107.6 + (rnd() - 0.5) * 1.4, { sc: 0.78 + rnd() * 0.28, pad: 1.6, gap: 4.5, blossom: x % 3 === 0, zone: 'canteen_slope' });
+    tryAddBush(x, -111.5, { sc: 1.15 + rnd() * 0.4, flower: true, zone: 'canteen_slope' });
+    tryAddBush(x + 2.8, -108.4, { sc: 1.05 + rnd() * 0.35, zone: 'canteen_slope' });
+  }
+  // 沁馨苑东西翼与北后绿带
+  for (const [x, z] of [[-196, -130], [-198, -142], [-192, -149], [-174, -152], [-152, -152], [-134, -151], [-124, -138], [-124, -127]]) {
+    tryAddTree(x, z, { sc: 1.05 + rnd() * 0.32, zone: 'canteen' });
+  }
+  // 2B) 三苑宿舍（文凰/栖梧/文凤居）西/北/间浓荫林带 + 栖梧居门前绿带 + 东/南大草坡
+  for (let z = -124; z <= 88; z += 7.5) {
+    tryAddTree(-263 + (rnd() - 0.5) * 3.0, z, { sc: 1.05 + rnd() * 0.45, pad: 1.6, gap: 4.6, zone: 'dorm_west' });
+    tryAddBush(-260 + (rnd() - 0.5) * 2.5, z + 3.2, { sc: 1.2 + rnd() * 0.45, zone: 'dorm_west' });
+  }
+  // 文凰居南侧/北侧与文凰-栖梧楼间林带
+  for (let x = -254; x <= -206; x += 7.0) {
+    tryAddTree(x, -120 + (rnd() - 0.5) * 2.5, { sc: 1.0 + rnd() * 0.36, pad: 1.6, zone: 'dorm_north' });
+    tryAddTree(x, -76 + (rnd() - 0.5) * 6.0, { sc: 0.96 + rnd() * 0.38, pad: 1.6, zone: 'dorm_between' });
+    tryAddTree(x, -64 + (rnd() - 0.5) * 4.5, { sc: 0.92 + rnd() * 0.34, pad: 1.6, blossom: true, zone: 'dorm_between' });
+    tryAddBush(x + 2, -70 + (rnd() - 0.5) * 5.0, { sc: 1.1 + rnd() * 0.4, flower: true, zone: 'dorm_between' });
+  }
+  // 栖梧居门前长条绿带（自动避开中间横纵步道）与东侧大草坡
+  for (let z = -44; z <= 22; z += 5.8) {
+    tryAddTree(-224.2 + (rnd() - 0.5) * 2.2, z, { sc: 0.88 + rnd() * 0.32, pad: 1.4, gap: 4.0, blossom: Math.abs(z) < 26, zone: 'qiwu_front' });
+    tryAddBush(-221.0, z + 2.4, { sc: 1.0 + rnd() * 0.35, flower: true, zone: 'qiwu_front' });
+  }
+  for (let z = -102; z <= 34; z += 6.2) {
+    tryAddTree(-201.4 + (rnd() - 0.5) * 1.8, z, { sc: 0.82 + rnd() * 0.30, pad: 1.4, gap: 4.6, zone: 'dorm_east_slope' });
+    tryAddBush(-199.8, z + 2.8, { sc: 1.05 + rnd() * 0.4, zone: 'dorm_east_slope' });
+  }
+  // 文凤居北侧/东侧/南侧三面大草坡与楼周绿带（避文凤石梯与三苑坡道）
+  for (let x = -232; x <= -178; x += 6.5) {
+    tryAddTree(x, 56.8 + (rnd() - 0.5) * 1.8, { sc: 0.84 + rnd() * 0.30, pad: 1.5, gap: 4.4, zone: 'wenfeng_slope' });
+    tryAddBush(x + 2.5, 52.4, { sc: 1.05 + rnd() * 0.35, flower: true, zone: 'wenfeng_slope' });
+    tryAddTree(x, 96.8 + (rnd() - 0.5) * 1.6, { sc: 0.82 + rnd() * 0.28, pad: 1.5, gap: 4.5, zone: 'wenfeng_south' });
+    tryAddBush(x + 2.2, 99.6, { sc: 1.1 + rnd() * 0.35, flower: true, zone: 'wenfeng_south' });
+  }
+  for (let z = 58; z <= 92; z += 6.4) {
+    tryAddTree(-173.4, z, { sc: 0.82 + rnd() * 0.28, pad: 1.4, gap: 4.2, zone: 'wenfeng_east' });
+    tryAddBush(-172.0, z + 2.6, { sc: 1.0 + rnd() * 0.35, zone: 'wenfeng_east' });
+  }
+  // 2C) 明谦/文杰中庭、文杰/逸夫间（怀昔园西侧大绿地）与书案路西侧林带
+  for (let x = -196; x <= -116; x += 8.2) {
+    tryAddTree(x, -11.5 + (rnd() - 0.5) * 2.4, { sc: 0.88 + rnd() * 0.30, pad: 1.6, gap: 4.5, blossom: x < -170, zone: 'lab_court' });
+    tryAddTree(x, 5.5 + (rnd() - 0.5) * 2.4, { sc: 0.88 + rnd() * 0.30, pad: 1.6, gap: 4.5, zone: 'lab_court' });
+    tryAddBush(x + 3.2, -3.0 + (rnd() - 0.5) * 4.0, { sc: 0.95 + rnd() * 0.35, flower: true, zone: 'lab_court' });
+  }
+  for (let x = -197; x <= -162; x += 7.5) {
+    for (let z = -76; z <= -40; z += 8.5) {
+      tryAddTree(x + (rnd() - 0.5) * 2.2, z + (rnd() - 0.5) * 2.2, { sc: 0.96 + rnd() * 0.38, pad: 1.7, gap: 4.8, blossom: (x + z) % 3 === 0, zone: 'west_woods' });
+      tryAddBush(x + 3.0, z + 3.0, { sc: 1.05 + rnd() * 0.4, zone: 'west_woods' });
+    }
+  }
+  for (let x = -196; x <= -112; x += 8.0) {
+    tryAddTree(x, -104.5 + (rnd() - 0.5) * 2.0, { sc: 0.94 + rnd() * 0.34, pad: 1.6, zone: 'yifu_north' });
+    tryAddTree(x, 38.5 + (rnd() - 0.5) * 5.0, { sc: 0.94 + rnd() * 0.35, pad: 1.6, zone: 'mingqian_south' });
+    tryAddBush(x + 3.0, 44.5, { sc: 1.05 + rnd() * 0.35, flower: true, zone: 'mingqian_south' });
+  }
+
+  // --- 区域 3：文昌大楼 A–E 栋庭院、文昌东前浓荫带与书案路东侧坡坎 ---
+  for (const cz of [-78, -51, -25, 2, 7, 36, 44]) {
+    for (let x = -64; x <= -10; x += 6.8) {
+      tryAddTree(x + (rnd() - 0.5) * 1.4, cz + (rnd() - 0.5) * 2.2, { sc: 0.80 + rnd() * 0.28, pad: 1.5, gap: 4.2, blossom: cz === -51 || cz === 36, zone: 'wenchang_court' });
+      tryAddBush(x + 2.8, cz + (rnd() - 0.5) * 2.6, { sc: 0.85 + rnd() * 0.32, flower: true, zone: 'wenchang_court' });
+    }
+  }
+  // 文昌东前坡脚迎宾林荫（严避大石梯与帆船塔正面）
+  for (let z = -102; z <= 48; z += 6.2) {
+    tryAddTree(26.5 + (rnd() - 0.5) * 2.4, z, { sc: 0.98 + rnd() * 0.34, pad: 1.6, gap: 4.2, zone: 'wenchang_front' });
+    tryAddBush(24.5, z + 2.6, { sc: 0.98 + rnd() * 0.32, zone: 'wenchang_front' });
+  }
+  // 书案路东侧草坡护坎（避开 3 座石阶与南北坡道）
+  for (let z = -102; z <= 48; z += 6.0) {
+    tryAddTree(-84.5 + (rnd() - 0.5) * 1.4, z, { sc: 0.80 + rnd() * 0.28, pad: 1.5, gap: 4.5, zone: 'shuan_slope' });
+    tryAddBush(-85.6, z + 2.5, { sc: 1.0 + rnd() * 0.35, zone: 'shuan_slope' });
+  }
+
+  // --- 区域 4：正门内外、勤政楼东/北坡脚与操场北/东/南绿带（严避施工车队与标语！） ---
+  // 操场北侧西翼缓冲绿带（看台北侧与广场南侧交界）+ 东围墙内侧浓荫
+  for (let x = 34; x <= 75; x += 6.5) {
+    tryAddTree(x, -9.5 + (rnd() - 0.5) * 3.5, { sc: 0.94 + rnd() * 0.34, pad: 1.6, gap: 4.2, zone: 'track_north_west' });
+    tryAddBush(x + 2.5, -13.5, { sc: 1.0 + rnd() * 0.35, flower: true, zone: 'track_north_west' });
+  }
+  for (let z = 16; z <= 170; z += 10.5) {
+    tryAddTree(151.8 + (rnd() - 0.5) * 1.0, z, { sc: 0.98 + rnd() * 0.34, pad: 1.4, gap: 4.2, zone: 'track_east' });
+    tryAddBush(153.2, z + 4.5, { sc: 1.0 + rnd() * 0.35, zone: 'track_east' });
+  }
+  // 勤政楼北坡脚、天象馆西/南绿地与正门北内侧花木带
+  for (let x = 32; x <= 122; x += 7.5) {
+    tryAddTree(x, -100.5 + (rnd() - 0.5) * 2.2, { sc: 1.02 + rnd() * 0.35, pad: 1.6, zone: 'admin_north' });
+    tryAddBush(x + 3.0, -98.5, { sc: 1.05 + rnd() * 0.35, zone: 'admin_north' });
+  }
+  for (let z = -100; z <= -74; z += 6.5) {
+    tryAddTree(146.5 + (rnd() - 0.5) * 2.0, z, { sc: 0.95 + rnd() * 0.32, pad: 1.6, blossom: true, zone: 'gate_north' });
+  }
+  // 文星路南围墙双排浓荫林带
+  for (let x = -126; x <= 152; x += 10.5) {
+    tryAddTree(x, 195.8 + (rnd() - 0.5) * 1.0, { sc: 0.98 + rnd() * 0.35, pad: 1.6, gap: 4.4, zone: 'wenxing_south' });
+    tryAddTree(x + 4.5, 179.5 + (rnd() - 0.5) * 1.5, { sc: 0.92 + rnd() * 0.32, pad: 1.6, gap: 4.6, zone: 'wenxing_inner' });
+    tryAddBush(x + 2.5, 192.5, { sc: 1.0 + rnd() * 0.35, zone: 'wenxing_south' });
+  }
+
+  // --- 区域 5：体育馆、室外篮球场、露天泳池与 2025 新综合楼四周绿带 ---
+  // 体育馆北侧、东西翼与南广场两翼
+  for (let x = -36; x <= 30; x += 7.2) {
+    tryAddTree(x, 68.5 + (rnd() - 0.5) * 2.4, { sc: 0.96 + rnd() * 0.36, pad: 1.6, gap: 4.4, zone: 'gym_north' });
+    tryAddBush(x + 3.0, 72.8, { sc: 1.05 + rnd() * 0.35, zone: 'gym_north' });
+  }
+  for (let z = 74; z <= 176; z += 8.5) {
+    tryAddTree(31.2, z, { sc: 0.92 + rnd() * 0.32, pad: 1.4, gap: 4.4, zone: 'gym_east' });
+    tryAddTree(-47.5, z, { sc: 0.88 + rnd() * 0.30, pad: 1.4, gap: 4.4, zone: 'gym_west' });
+  }
+  for (const [x, z] of [[-42, 174], [-35, 178], [28, 172], [32, 178], [-28, 180], [26, 166]]) {
+    tryAddTree(x, z, { sc: 0.96 + rnd() * 0.32, pad: 1.5, zone: 'gym_south' });
+  }
+  // 4 片室外篮球场四周浓荫包边（北沿/东沿/西沿/南沿）
+  for (let x = -128; x <= -54; x += 7.2) {
+    tryAddTree(x, 67.2 + (rnd() - 0.5) * 1.4, { sc: 0.90 + rnd() * 0.30, pad: 1.4, gap: 4.2, zone: 'bball_north' });
+    tryAddTree(x, 132.2 + (rnd() - 0.5) * 1.4, { sc: 0.88 + rnd() * 0.28, pad: 1.4, gap: 4.2, zone: 'bball_south' });
+    tryAddBush(x + 3.0, 69.8, { sc: 0.95 + rnd() * 0.32, zone: 'bball_north' });
+    tryAddBush(x + 3.0, 130.0, { sc: 0.95 + rnd() * 0.32, zone: 'bball_south' });
+  }
+  for (let z = 74; z <= 126; z += 7.5) {
+    tryAddTree(-52.4, z, { sc: 0.88 + rnd() * 0.28, pad: 1.3, gap: 4.0, zone: 'bball_east' });
+    tryAddTree(-129.6, z, { sc: 0.88 + rnd() * 0.28, pad: 1.3, gap: 4.0, zone: 'bball_west' });
+  }
+  // 露天泳池四周 + 南侧跌落草坡
+  for (let x = -128; x <= -54; x += 7.5) {
+    tryAddTree(x, 188.5 + (rnd() - 0.5) * 2.2, { sc: 0.88 + rnd() * 0.32, pad: 1.4, gap: 4.2, zone: 'pool_south' });
+    tryAddBush(x + 3.2, 184.5, { sc: 1.05 + rnd() * 0.35, flower: true, zone: 'pool_south' });
+  }
+  for (let z = 142; z <= 182; z += 8.0) {
+    tryAddTree(-54.8, z, { sc: 0.90 + rnd() * 0.30, pad: 1.3, gap: 4.2, zone: 'pool_east' });
+    tryAddTree(-129.2, z, { sc: 0.86 + rnd() * 0.28, pad: 1.3, gap: 4.2, zone: 'pool_west' });
+  }
+  // 2025 新综合楼西翼托台 + 南侧 10.5m 跌落大草坡（消灭西南角光秃大片！）
+  for (let x = -228; x <= -144; x += 6.4) {
+    tryAddTree(x + (rnd() - 0.5) * 1.5, 141.5 + (rnd() - 0.5) * 2.2, { sc: 0.88 + rnd() * 0.36, pad: 1.5, gap: 4.3, blossom: x % 3 === 0, zone: 'zhl_south_slope' });
+    tryAddBush(x + 2.5, 138.6, { sc: 1.15 + rnd() * 0.4, flower: true, zone: 'zhl_south_slope' });
+    tryAddBush(x + 1.5, 144.2, { sc: 1.1 + rnd() * 0.4, zone: 'zhl_south_slope' });
+  }
+  for (let z = 104; z <= 134; z += 7.2) {
+    tryAddTree(-214 + (rnd() - 0.5) * 8.0, z, { sc: 0.96 + rnd() * 0.34, pad: 1.5, gap: 4.4, zone: 'zhl_west' });
+    tryAddTree(-226 + (rnd() - 0.5) * 4.0, z, { sc: 1.02 + rnd() * 0.36, pad: 1.5, gap: 4.4, zone: 'zhl_west' });
+    tryAddBush(-218 + (rnd() - 0.5) * 6.0, z + 3.0, { sc: 1.1 + rnd() * 0.35, zone: 'zhl_west' });
+  }
+
+  // 批量 InstancedMesh 渲染（0 新增纹理、仅 6 个 draw call、完整四季联动 + 冬雪覆冠！）
+  const dm = new THREE.Object3D();
+  const cPal = [
+    new THREE.Color(0xFFFFFF), new THREE.Color(0xF0F7EA),
+    new THREE.Color(0xE4EFE0), new THREE.Color(0xDAE8D5), new THREE.Color(0xF5F8EC),
+  ];
+  const everList = extraTrees.filter((t) => t.ever);
+  const decList = extraTrees.filter((t) => !t.ever);
+  extraTrees.forEach((t) => { if (t.blossom) extraBlossoms.push({ x: t.x, y: t.y, z: t.z, sc: t.sc, isTree: true, rot: t.rot }); });
+  extraBushes.forEach((b) => { if (b.flower) extraBlossoms.push({ x: b.x, y: b.y, z: b.z, sc: b.sc, isTree: false, rot: b.rot }); });
+
+  if (extraTrees.length > 0) {
+    const tTrunkIM = new THREE.InstancedMesh(getUnitCylGeo(6), MAT(0x6D5542, { roughness: 0.92 }), extraTrees.length);
+    const tEverIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x5E8558, leafMatOpts), Math.max(1, everList.length));
+    const tEverSubIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x6F9566, leafMatOpts), Math.max(1, everList.length));
+    const tDecIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x7BA16C, leafMatOpts), Math.max(1, decList.length));
+    const tSnowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, Math.max(1, everList.length));
+    let ei = 0, di = 0;
+    extraTrees.forEach((t, idx) => {
+      const th = (2.15 + (idx % 3) * 0.42) * t.sc;
+      const cr = (2.10 + (idx % 4) * 0.26) * t.sc;
+      dm.position.set(t.x, t.y + th * 0.44 - 0.35, t.z); dm.rotation.set(0, t.rot, 0);
+      dm.scale.set(0.19 * t.sc, th + 0.55, 0.19 * t.sc); dm.updateMatrix();
+      tTrunkIM.setMatrixAt(idx, dm.matrix);
+
+      dm.position.set(t.x, t.y + th * 0.88 + cr * 0.56 - 0.25, t.z);
+      dm.rotation.set((idx % 5) * 0.1, t.rot, ((idx * 3) % 5) * 0.08);
+      dm.scale.set(cr, cr * 0.84, cr); dm.updateMatrix();
+      if (t.ever) {
+        tEverIM.setMatrixAt(ei, dm.matrix); tEverIM.setColorAt(ei, cPal[idx % cPal.length]);
+        const ang = t.rot + 1.4;
+        dm.position.set(t.x + Math.cos(ang) * cr * 0.42, t.y + th * 0.82 + cr * 0.38 - 0.25, t.z + Math.sin(ang) * cr * 0.42);
+        dm.rotation.set(0.12, t.rot + 0.7, 0.1);
+        dm.scale.set(cr * 0.68, cr * 0.60, cr * 0.68); dm.updateMatrix();
+        tEverSubIM.setMatrixAt(ei, dm.matrix); tEverSubIM.setColorAt(ei, cPal[(idx + 1) % cPal.length]);
+        dm.position.set(t.x, t.y + th * 0.88 + cr * 0.88 - 0.25, t.z); dm.rotation.set(0, t.rot, 0);
+        dm.scale.set(cr * 0.96, cr * 0.46, cr * 0.96); dm.updateMatrix();
+        tSnowIM.setMatrixAt(ei, dm.matrix);
+        ei++;
+      } else {
+        tDecIM.setMatrixAt(di, dm.matrix); tDecIM.setColorAt(di, cPal[(idx + 2) % cPal.length]);
+        di++;
+      }
+    });
+    [tTrunkIM, tEverIM, tEverSubIM, tDecIM, tSnowIM].forEach((im) => {
+      im.instanceMatrix.needsUpdate = true; im.receiveShadow = true; im.castShadow = false; campus.add(im);
+    });
+    [tEverIM, tEverSubIM, tDecIM].forEach((im) => { if (im.instanceColor) im.instanceColor.needsUpdate = true; });
+    registerFoliage(tEverIM, true);
+    registerFoliage(tEverSubIM, true);
+    registerFoliage(tDecIM, false);
+    tSnowIM.visible = false; snowMeshes.push(tSnowIM);
+  }
+
+  if (extraBushes.length > 0) {
+    const ebIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x638D59, leafMatOpts), extraBushes.length);
+    const ebSnowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, extraBushes.length);
+    extraBushes.forEach((b, idx) => {
+      dm.position.set(b.x, b.y + b.sc * 0.24 - 0.18, b.z); dm.rotation.set(0, b.rot, 0);
+      dm.scale.set(b.sc * 1.24, b.sc * 0.60, b.sc * 1.24); dm.updateMatrix();
+      ebIM.setMatrixAt(idx, dm.matrix); ebIM.setColorAt(idx, cPal[idx % cPal.length]);
+      dm.position.set(b.x, b.y + b.sc * 0.52 - 0.18, b.z); dm.rotation.set(0, b.rot, 0);
+      dm.scale.set(b.sc * 1.08, b.sc * 0.30, b.sc * 1.08); dm.updateMatrix();
+      ebSnowIM.setMatrixAt(idx, dm.matrix);
+    });
+    ebIM.instanceMatrix.needsUpdate = true; if (ebIM.instanceColor) ebIM.instanceColor.needsUpdate = true;
+    ebSnowIM.instanceMatrix.needsUpdate = true; ebSnowIM.visible = false;
+    ebIM.receiveShadow = true; ebSnowIM.receiveShadow = true;
+    campus.add(ebIM, ebSnowIM);
+    registerFoliage(ebIM, true);
+    snowMeshes.push(ebSnowIM);
+  }
+
+  if (extraBlossoms.length > 0) {
+    const fIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0xE2A4B4, { roughness: 0.85 }), extraBlossoms.length);
+    const fPal = [new THREE.Color(0xFFFFFF), new THREE.Color(0xF8E4EC), new THREE.Color(0xFFEFF3)];
+    extraBlossoms.forEach((fl, idx) => {
+      const py = fl.isTree ? (fl.y + (2.2 * fl.sc) + 1.55 * fl.sc) : (fl.y + fl.sc * 0.52);
+      const fs = fl.isTree ? (0.92 * fl.sc) : (0.48 * fl.sc);
+      dm.position.set(fl.x + Math.cos(fl.rot) * fs * 0.45, py, fl.z + Math.sin(fl.rot) * fs * 0.45);
+      dm.rotation.set(0.2, fl.rot, 0.1);
+      dm.scale.set(fs, fs * 0.72, fs); dm.updateMatrix();
+      fIM.setMatrixAt(idx, dm.matrix); fIM.setColorAt(idx, fPal[idx % fPal.length]);
+    });
+    fIM.instanceMatrix.needsUpdate = true; if (fIM.instanceColor) fIM.instanceColor.needsUpdate = true;
+    fIM.castShadow = false; fIM.receiveShadow = true;
+    campus.add(fIM);
+    blossomInstancedMeshes.push(fIM);
+  }
+
+  campusGreenAudit.extraTrees = extraTrees.map((t) => [Number(t.x.toFixed(1)), Number(t.y.toFixed(2)), Number(t.z.toFixed(1)), t.zone]);
+  campusGreenAudit.extraBushes = extraBushes.map((b) => [Number(b.x.toFixed(1)), Number(b.y.toFixed(2)), Number(b.z.toFixed(1)), b.zone]);
+  campusGreenAudit.blossomClusters = extraBlossoms.length;
+}
 // 书案路西侧绿带长凳（移出车行道至 x=-101.6，避开先贤墙与雕塑！）
 for (const bz of [-74, -52, -16, 8]) bench(campus, -101.6, bz, Math.PI / 2, Y_AUX + 0.05);
 
@@ -5519,9 +5937,13 @@ window.__pengxiDebug = {
     snowMeshes: snowMeshes.length, foliageItems: foliageItems.length, walkColliders: walkColliders.length,
     openWindows: openWindows.length, buildingDoors: buildingDoors.length,
     walkingPeople: walkingPeople.length, stamps: unlockedStamps.size, mapOpen,
+    hillTrees: campusGreenAudit.hillTrees, hillShrubs: campusGreenAudit.hillShrubs,
+    extraTrees: campusGreenAudit.extraTrees.length, extraBushes: campusGreenAudit.extraBushes.length,
+    blossomClusters: campusGreenAudit.blossomClusters,
     glGeos: renderer.info.memory.geometries, glTexs: renderer.info.memory.textures,
     glCalls: renderer.info.render.calls, isMobile: IS_MOBILE, weatherMode, seasonShowcaseOn, walkOn, simDay, simMin,
   }),
+  auditGreenery: () => campusGreenAudit,
 };
 
 let lastNow = performance.now(), animMs = 0;
@@ -6451,7 +6873,7 @@ requestAnimationFrame(animate);
   updateBgmUI();
 }
 
-/* ---------- 页脚胡光老师抖音号一键复制 ---------- */
+/* ---------- 页脚抖音号一键复制 ---------- */
 {
   const dyBtn = $('#copyDouyinBtn');
   if (dyBtn) {
@@ -6756,7 +7178,7 @@ requestAnimationFrame(animate);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#24211D';
     ctx.font = '600 19px "PengxiSerif", serif';
-    ctx.fillText('蓬溪中学胡光老师制作', 840, 1090);
+    ctx.fillText('宁静De太阳族制作', 840, 1090);
     ctx.fillStyle = '#6F685E';
     ctx.font = '400 17px -apple-system, "PingFang SC", sans-serif';
     ctx.fillText('抖音号：ningjingDetyz', 840, 1132);
