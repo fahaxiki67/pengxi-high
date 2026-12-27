@@ -195,7 +195,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=20').then((r) => r.json()).then((data) => {
+fetch('data.json?v=21').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -672,19 +672,20 @@ const WALK_RAMPS = [
   { x0: 96,  z0: -13.0, y0: GROUND_Y, x1: 96, z1: -18.2, y1: Y_PLAZA, hw: 17.5 }, // 校前广场下操场宽石阶
   { x0: 31.8,z0: -38, y0: Y_PLAZA,  x1: 21.5,z1: -38, y1: Y_MID,   hw: 11.0 },   // 文昌大门前跨台地宏伟石梯步
   { x0: 46,  z0: -112,y0: Y_PLAZA,  x1: 20,  z1: -112,y1: Y_MID,   hw: 5.5 },    // 跪象路东北坡道（广场→文昌北）
-  { x0: -84, z0: -112,y0: Y_MID,    x1: -102,z1: -112,y1: Y_AUX,   hw: 5.5 },    // 跪象路转书案路北坡道
-  { x0: -102,z0: -112,y0: Y_AUX,    x1: -126,z1: -116,y1: Y_LIFE,  hw: 5.4 },    // 环溪路北段上坡进食堂
+  { x0: -68, z0: -112,y0: Y_MID,    x1: -88, z1: -112,y1: Y_AUX,   hw: 5.5 },    // 跪象路转书案路北坡道（零活埋！）
+  { x0: -94, z0: -112,y0: Y_AUX,    x1: -118,z1: -116,y1: Y_LIFE,  hw: 5.4 },    // 环溪路北段上坡进食堂（零活埋！）
   { x0: -46, z0: 58,  y0: Y_MID,    x1: -94, z1: 58,  y1: Y_AUX,   hw: 5.8 },    // 跪象路南段爬坡（体育馆北→书案路）
-  { x0: -192,z0: 56,  y0: Y_AUX,    x1: -212,z1: 34,  y1: Y_LIFE,  hw: 5.6 },    // 环溪路西南段上坡进宿舍区
+  { x0: -166,z0: 42,  y0: Y_AUX,    x1: -204,z1: 42,  y1: Y_LIFE,  hw: 4.6 },    // 环溪路西南段上坡进三苑宿舍区（严齐路面半宽零溢盖！）
   { x0: 54,  z0: 16,  y0: GROUND_Y, x1: 21,  z1: 16,  y1: Y_MID,   hw: 5.6 },    // 体育馆/文昌南侧机动车上坡道（位于看台北端外侧不穿模！）
-  { x0: 36,  z0: 184, y0: GROUND_Y, x1: 16,  z1: 174, y1: Y_MID,   hw: 6.0 },    // 体育馆南侧引道（文星路→体育馆）
+  { x0: 36,  z0: 192, y0: GROUND_Y, x1: 16,  z1: 182, y1: Y_MID,   hw: 6.0 },    // 体育馆南侧引道（文星路→体育馆，零活埋！）
   { x0: -136,z0: 198, y0: GROUND_Y, x1: -136,z1: 136, y1: Y_AUX,   hw: 5.8 },    // 英才路南门坡道
   { x0: -81.2,z0: -58,y0: Y_MID,    x1: -88.4,z1: -58,y1: Y_AUX,   hw: 4.5 },    // 文昌西上书案路北石阶
   { x0: -81.2,z0: -22,y0: Y_MID,    x1: -88.4,z1: -22,y1: Y_AUX,   hw: 4.5 },    // 文昌西上书案路中石阶
   { x0: -81.2,z0: 22, y0: Y_MID,    x1: -88.4,z1: 22, y1: Y_AUX,   hw: 4.5 },    // 文昌西上书案路南石阶
-  { x0: -156,z0: -104.5,y0: Y_AUX,  x1: -156,z1: -114.5,y1: Y_LIFE, hw: 7.8 },   // 沁馨苑门前依山长台阶
+  { x0: -156,z0: -104.5,y0: Y_AUX,  x1: -156,z1: -114.2,y1: Y_LIFE, hw: 7.4 },   // 沁馨苑门前依山长台阶
   { x0: -206,z0: 102.5,y0: Y_AUX,   x1: -206,z1: 93.5, y1: Y_LIFE, hw: 5.2 },    // 文凤居下新综合楼石阶
 ];
+const GRASS_SLOPES = []; // 全校绿色斜坡自动登记表，供漫步模式顺坡自由攀爬与树灌贴坡！
 
 function getTerrainY(lx, lz) {
   if ((lx <= -118 && lx >= -270 && lz <= -114 && lz >= -162) ||
@@ -698,7 +699,7 @@ function getTerrainY(lx, lz) {
       (lx <= -204 && lx >= -234 && lz <= 136 && lz >= 94)) {
     return Y_AUX;
   }
-  if (lx <= -50 && lx >= -138 && lz > 136 && lz <= 186) {
+  if (lx <= -50 && lx >= -130.5 && lz > 136 && lz <= 186) {
     return Y_POOL;
   }
   if (lx <= 22 && lx > -88 && lz <= 64 && lz >= -116) {
@@ -725,6 +726,18 @@ function getWalkGroundY(lx, lz) {
       const perp = Math.hypot(lx - px, lz - pz);
       if (perp <= r.hw) {
         return r.y0 + (r.y1 - r.y0) * clamp01(t);
+      }
+    }
+  }
+  // 匹配全校绿草斜坡表面高程（漫步模式走到任意绿草坡皆可顺坡自然上下，不再遇空气墙！）
+  for (let i = 0; i < GRASS_SLOPES.length; i++) {
+    const g = GRASS_SLOPES[i];
+    const vx = lx - g.x0, vz = lz - g.z0;
+    const along = (vx * g.dx + vz * g.dz) / g.len;
+    if (along >= -0.35 && along <= g.len + 0.35) {
+      const out = vx * g.nx + vz * g.nz;
+      if (out >= -0.35 && out <= g.run + 0.35) {
+        return g.yHigh + (g.yLow - g.yHigh) * clamp01(out / g.run);
       }
     }
   }
@@ -816,27 +829,46 @@ function addSolidStairs(parent, { x, z, baseY = GROUND_Y, width, steps, totalH, 
   const stepH = totalH / steps, stepD = depth / steps;
   for (let i = 0; i < steps; i++) {
     const h = totalH - i * stepH, dist = (i + 0.5) * stepD, w = width + i * flare;
-    const bw = dirX !== 0 ? stepD + 0.04 : w, bd = dirZ !== 0 ? stepD + 0.04 : w;
-    box(parent, x + dirX * dist, baseY + h / 2, z + dirZ * dist, bw, h, bd, color);
+    const bw = dirX !== 0 ? stepD + 0.05 : w, bd = dirZ !== 0 ? stepD + 0.05 : w;
+    // 向下扎入地面 0.22m 彻底杜绝任何阶底黑缝与悬空观感
+    box(parent, x + dirX * dist, baseY + (h - 0.22) / 2, z + dirZ * dist, bw, h + 0.22, bd, color);
   }
-  // 顺坡两侧矮石砌栏板与扶手压顶（清晰标识台地连通步梯与门廊石阶，不再像孤立怪阶）
+  // 顺坡两侧实心落地石砌梯形侧护墙与贴顶压条（从地面实砌到顶，杜绝旧版斜条两头悬空与穿出路面！）
   if (rails && totalH >= 1.1 && depth >= 2.6) {
-    const slopeLen = Math.hypot(depth, totalH);
-    const tilt = Math.atan2(totalH, depth);
-    const midDist = depth * 0.5;
-    const halfW = width * 0.5 + (steps - 1) * flare * 0.25 + 0.16;
-    const railH = 0.88;
+    const railH = 0.84, railThick = 0.34;
+    const topHW = width * 0.5 + railThick * 0.5;
+    const botHW = (width + Math.max(0, steps - 1) * flare) * 0.5 + railThick * 0.5;
+    const flareDelta = botHW - topHW;
+    const horizLen = Math.hypot(depth, flareDelta);
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -0.20);
+    shape.lineTo(horizLen, -0.20);
+    shape.lineTo(horizLen, railH);
+    shape.lineTo(0, totalH + railH);
+    shape.closePath();
+    const wallGeo = new THREE.ExtrudeGeometry(shape, { depth: railThick, bevelEnabled: false });
+    wallGeo.translate(0, 0, -railThick * 0.5);
+    const wallMat = MAT(0xCCC5B8, { roughness: 0.90 });
+    const capLen = Math.hypot(horizLen, totalH) + 0.04;
+    const capTilt = -Math.atan2(totalH, horizLen);
     for (const side of [-1, 1]) {
-      const rx = x + dirX * midDist + (dirZ !== 0 ? side * halfW : 0);
-      const rz = z + dirZ * midDist + (dirX !== 0 ? side * halfW : 0);
-      const ry = baseY + totalH * 0.5 + railH * 0.45;
+      const rg = new THREE.Group();
+      const wm = new THREE.Mesh(wallGeo, wallMat);
+      wm.receiveShadow = true; wm.castShadow = false;
+      rg.add(wm);
+      box(rg, horizLen * 0.5, totalH * 0.5 + railH + 0.045, 0, capLen, 0.11, railThick + 0.08, 0x9C978E, { rz: capTilt, cast: false });
       if (dirX !== 0) {
-        box(parent, rx, ry, rz, slopeLen, railH, 0.28, 0xCCC5B8, { rz: -dirX * tilt, cast: false });
-        box(parent, rx, ry + railH * 0.52, rz, slopeLen + 0.1, 0.10, 0.36, 0x9C978E, { rz: -dirX * tilt, cast: false });
+        const baseYaw = dirX > 0 ? 0 : Math.PI;
+        const flareYaw = flareDelta > 0.01 ? -dirX * side * Math.atan2(flareDelta, depth) : 0;
+        rg.position.set(x, baseY, z + side * topHW);
+        rg.rotation.y = baseYaw + flareYaw;
       } else {
-        box(parent, rx, ry, rz, 0.28, railH, slopeLen, 0xCCC5B8, { rx: dirZ * tilt, cast: false });
-        box(parent, rx, ry + railH * 0.52, rz, 0.36, 0.10, slopeLen + 0.1, 0x9C978E, { rx: dirZ * tilt, cast: false });
+        const baseYaw = dirZ > 0 ? -Math.PI / 2 : Math.PI / 2;
+        const flareYaw = flareDelta > 0.01 ? dirZ * side * Math.atan2(flareDelta, depth) : 0;
+        rg.position.set(x + side * topHW, baseY, z);
+        rg.rotation.y = baseYaw + flareYaw;
       }
+      parent.add(rg);
     }
   }
 }
@@ -1267,7 +1299,7 @@ function addTerracePlateau(pts, topY, { topColor = 0xC5D4B7, sideColor = 0xB8B1A
   return mesh;
 }
 
-// 绿草斜坡护坎（衔接高低两级台地，接入四季变色！）
+// 绿草斜坡护坎（衔接高低两级台地，接入四季变色并自动注册至漫步可爬坡面！）
 function addGrassSlope(x0, z0, x1, z1, yLow, yHigh, run = 6.5, col = 0x8BA878) {
   const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
   if (len < 0.1) return;
@@ -1286,6 +1318,16 @@ function addGrassSlope(x0, z0, x1, z1, yLow, yHigh, run = 6.5, col = 0x8BA878) {
   m.receiveShadow = true;
   registerGrass(m);
   campus.add(m);
+  GRASS_SLOPES.push({ x0, z0, dx, dz, len, nx, nz, run, yLow, yHigh });
+}
+function addGrassCorner(cx, cz, yLow, yHigh, dx1, dz1, dx2, dz2, col = 0x7E9C6D) {
+  const pos = new Float32Array([cx, yHigh, cz, cx + dx1, yLow, cz + dz1, cx + dx2, yLow, cz + dz2]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setIndex([0, 1, 2]);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, MAT(col, { roughness: 0.95, side: THREE.DoubleSide }));
+  m.receiveShadow = true; registerGrass(m); campus.add(m);
 }
 
 // 实心斜坡车行道（整体楔形实心底座 + 平滑路面，绝不悬空、无底缝亦无横纹穿模！）
@@ -1345,9 +1387,9 @@ box(campus, 35.15, GROUND_Y + 1.0, 121.5, 0.45, 2.0, 117, 0x7A7E82);
 box(campus, 35.18, GROUND_Y + 3.4, 121.5, 0.36, 2.85, 117, 0xEAE8E2);
 registerGrass(box(campus, 34.3, Y_MID + 0.55, 121.5, 1.4, 1.0, 115, 0x5A7E56));
 
-// Tier 2.5（Y = 6.20）：游泳池过渡台地
+// Tier 2.5（Y = 6.20）：游泳池过渡台地（西沿收至 x=-130.5，彻底让开英才路南门坡道零啃食！）
 addTerracePlateau([
-  [-50, 136], [-50, 186], [-138, 186], [-138, 136],
+  [-50, 136], [-50, 186], [-130.5, 186], [-130.5, 136],
 ], Y_POOL, { topColor: 0xBED0B1, sideColor: 0xA8A397, rimColor: 0xDAD4C7 });
 
 // Tier 3（Y = 9.00，+8.45m）：西侧辅楼 + 4片室外篮球场完整承托 L 形台地 + 文凤居南坡托台（彻底根治篮球场与南坡悬空断层！）
@@ -1369,41 +1411,47 @@ addGrassSlope(-88, -16.5, -88, 16.5, Y_MID, Y_AUX, 5.8, 0x8AA678);
 addGrassSlope(-88, 27.5, -88, 52.0, Y_MID, Y_AUX, 5.8, 0x8AA678);
 // 2) 篮球场东侧下望体育馆文体路（紧贴新扩展 Tier 3 东缘 x=-50，落脚文体路西肩不压路！）
 addGrassSlope(-50, 64.5, -50, 135.5, Y_MID, Y_AUX, 3.6, 0x87A375);
-// 3) 沁馨苑南侧依山切坡草坡（精准避开沁馨苑 14m 宽石梯 x=-164..-148 与环溪路北坡道 x=-128..-118）
-addGrassSlope(-129, -114, -148, -114, Y_AUX, Y_LIFE, 6.2, 0x7E9C6D);
-addGrassSlope(-164, -114, -204, -114, Y_AUX, Y_LIFE, 6.2, 0x7E9C6D);
-// 4) 栖梧居与文凰居东侧依山草坡（避开环溪路西南段上坡道 z=31..54）
-addGrassSlope(-204, -114, -204, 30, Y_AUX, Y_LIFE, 6.2, 0x7E9C6D);
-// 5) 文凤居南侧朝向新综合楼草坡（精准避开文凤居石梯 x=-211..-201，西段稳落扩展后的 Tier 3 托台零悬空！）
-addGrassSlope(-176, 94, -200.5, 94, Y_AUX, Y_LIFE, 6.2, 0x829F71);
-addGrassSlope(-211.5, 94, -234, 94, Y_AUX, Y_LIFE, 6.2, 0x829F71);
+// 3) 沁馨苑南侧依山切坡草坡（run=8.8m 严密贴紧沁馨苑 14m 宽红砖长梯两侧实心护墙 x=-163.3..-148.7，零缝隙！）
+addGrassSlope(-120, -114, -148.7, -114, Y_AUX, Y_LIFE, 8.8, 0x7E9C6D);
+addGrassSlope(-163.3, -114, -204, -114, Y_AUX, Y_LIFE, 8.8, 0x7E9C6D);
+// 4) 栖梧居与文凰居东侧依山草坡（精准避开三苑公寓新上坡道 z=37.2..46.8）+ 文凤居高台北沿/东沿补齐草坡消除光秃断崖！
+addGrassSlope(-204, -114, -204, 37.2, Y_AUX, Y_LIFE, 6.2, 0x7E9C6D);
+addGrassSlope(-204, 46.8, -204, 54.0, Y_AUX, Y_LIFE, 6.2, 0x7E9C6D);
+addGrassSlope(-204, 54, -176, 54, Y_AUX, Y_LIFE, 6.2, 0x7E9C6D);
+addGrassSlope(-176, 54, -176, 94, Y_AUX, Y_LIFE, 5.2, 0x7E9C6D);
+addGrassCorner(-176, 54, Y_AUX, Y_LIFE, 0, -6.2, 5.2, 0, 0x7E9C6D);
+// 5) 文凤居南侧朝向新综合楼草坡（精准避开文凤居石梯 x=-210.6..-201.4，西段稳落扩展后的 Tier 3 托台零悬空！）
+addGrassSlope(-176, 94, -201.4, 94, Y_AUX, Y_LIFE, 7.6, 0x829F71);
+addGrassSlope(-210.6, 94, -234, 94, Y_AUX, Y_LIFE, 7.6, 0x829F71);
 // 6) 新综合楼南侧 Tier 3 跌落护坡 + 游泳池南侧坡坎（彻底消灭西南角 8.45m 光秃秃垂直断崖！）
 addGrassSlope(-142, 136, -232, 136, GROUND_Y, Y_AUX, 10.5, 0x8AA678);
-addGrassSlope(-52, 186, -138, 186, GROUND_Y, Y_POOL, 7.5, 0x8FA97D);
+addGrassSlope(-52, 186, -130.5, 186, GROUND_Y, Y_POOL, 7.5, 0x8FA97D);
 
-// 温润米白石材校内立体主干道网（平段 + 真实上坡斜坡段！）
+// 温润米白石材校内立体主干道网（严守各台地边界，0 悬空 0 活埋！）
 const roadMat = MAT(0xE2DBD0, { roughness: 0.91 });
 const addRoad = (x, z, w, d, y = GROUND_Y) => {
   box(campus, x, y + 0.03, z, w, 0.06, d, 0, { mat: roadMat, cast: false });
 };
 addRoad(17, -28, 10, 146, Y_MID);       // 跪象路东段（文昌前）
 addRoad(-95, -24, 10, 174, Y_AUX);      // 书案路（Tier 3）
-addRoad(-146, 58, 114, 10, Y_AUX);      // 跪象路南西段（Tier 3）
-addRoad(-154, -116, 118, 9, Y_LIFE);    // 环溪路北高段（食堂门前）
-addRoad(-212, -22, 9.5, 162, Y_LIFE);   // 环溪路西高段（宿舍区门前）
-addRoad(-32, -112, 108, 9, Y_MID);      // 跪象路北环（Tier 2）
+addRoad(-128, 58, 76, 10, Y_AUX);       // 跪象路南西段（Tier 3：x=-166..-90，绝不撞进文凤居高台！）
+addRoad(-166, 50, 9.5, 18, Y_AUX);      // 跪象路转三苑上坡道平顺引道（Tier 3）
+addRoad(-166, -118.5, 96, 8.2, Y_LIFE); // 环溪路北高段（食堂门前：x=-214..-118, z=-122.6..-114.4，100% 稳落 Tier 4 零悬空零压梯！）
+addRoad(-212, -22, 9.5, 162, Y_LIFE);   // 环溪路西高段（三苑宿舍区门前）
+addRoad(-208.5, 42, 9.0, 9.5, Y_LIFE);    // 三苑上坡道顶部高台汇入段（x=-213..-204 零悬空无缝接环溪路西高段！）
+addRoad(-23, -111.2, 90, 8.6, Y_MID);   // 跪象路北环（Tier 2：x=-68..22, z=-115.5..-106.9，零悬空！）
 addRoad(-41.5, 122, 9.5, 112, Y_MID);   // 文体路（体育馆西侧平台，紧贴篮球场护坡东脚不重叠）
 addRoad(-136, 98, 10, 74, Y_AUX);       // 英才路（新综合楼与篮球场之间）
 
-// 关键上坡斜坡道路（串联四级台地，车辆与学生沿坡上行，零穿模！）
+// 关键上坡斜坡道路（串联四级台地，全校 8 条 100% 露天顺坡、0 悬空 0 被台地活埋！）
 addSlopedRoad(46, -112, Y_PLAZA, 20, -112, Y_MID, 9.0);     // 跪象路东北坡道（广场→文昌北）
-addSlopedRoad(-84, -112, Y_MID, -102, -112, Y_AUX, 9.0);    // 跪象路转书案路北坡道
-addSlopedRoad(-102, -112, Y_AUX, -126, -116, Y_LIFE, 8.8);  // 环溪路北段上坡进食堂
+addSlopedRoad(-68, -112, Y_MID, -88, -112, Y_AUX, 9.0);     // 跪象路转书案路北坡道（Tier 2→Tier 3 边界，零活埋！）
+addSlopedRoad(-94, -112, Y_AUX, -118, -116, Y_LIFE, 8.8);   // 环溪路北段上坡进食堂（Tier 3→Tier 4 边界，零活埋！）
 addSlopedRoad(-46, 58, Y_MID, -94, 58, Y_AUX, 9.5);         // 跪象路南段爬坡（体育馆北→书案路）
-addSlopedRoad(-192, 56, Y_AUX, -212, 34, Y_LIFE, 9.0);      // 环溪路西南段「沿环形大道上行」进宿舍区
+addSlopedRoad(-166, 42, Y_AUX, -204, 42, Y_LIFE, 9.0);      // 环溪路西南段上坡进三苑宿舍区（38m 舒缓露天长坡，彻底告别穿墙活埋！）
 addSlopedRoad(54, 16, GROUND_Y, 21, 16, Y_MID, 9.2);        // 体育馆/文昌南侧上坡通道（位于看台北端 z=28 之外，绝不劈穿看台！）
-addSlopedRoad(36, 184, GROUND_Y, 16, 174, Y_MID, 10.0);     // 体育馆南侧引道（文星路爬坡上体育馆正门）
-addSlopedRoad(-136, 198, GROUND_Y, -136, 136, Y_AUX, 9.5);  // 英才路南门坡道（文星路上坡进南校门）
+addSlopedRoad(36, 192, GROUND_Y, 16, 182, Y_MID, 10.0);     // 体育馆南侧引道（文星路爬坡直抵体育馆南沿，零活埋！）
+addSlopedRoad(-136, 198, GROUND_Y, -136, 136, Y_AUX, 9.5);  // 英才路南门坡道（避开泳池高台，零啃食！）
 
 // 校内凤凰山（海拔 391.89m）+ 北麓/西麓连续起伏川中浅丘山脉网格（紧贴勤政楼/天象馆/沁馨苑/宿舍无缝起坡，零白缝零蛋糕山！）
 const phoenixHill = new THREE.Group(); campus.add(phoenixHill);
@@ -2581,11 +2629,13 @@ const qxSign = new THREE.Mesh(
 qxSign.position.set(2, 4.4, 13.44); canteen.add(qxSign);
 box(canteen, -29, 5.5, 0, 7.5, 11.0, 18, 0xEFEBE2, { edge: true });
 for (const ly of [3.6, 7.4]) box(canteen, -29, ly, 9.1, 7.2, 0.75, 0.14, 0xAEB2B6);
-// 沁馨苑门前依山长台阶：从下方环溪路/逸夫楼台地（9.00）攀升 +5.2m 直上食堂高台（14.20）！
+// 沁馨苑门前依山长台阶：从下方环溪路/逸夫楼台地（9.00）攀升 +5.2m 直上食堂高台（14.20），顶底配平整石板平台严密衔接零悬空！
 addSolidStairs(lifeGroup, { x: -156, z: -114, baseY: Y_AUX, width: 14, steps: 18, totalH: Y_LIFE - Y_AUX, depth: 9.2, dirX: 0, dirZ: 1, color: 0xBC7766 });
-// 食堂门前棕榈树分列大门左右两侧（彻底移走堵在红框大门正中央的棕榈树！）
-for (const px of [-16, -11.5, 15.5, 20]) tree(canteen, px, 14.2, { baseY: 0, palm: true, h: 3.3 });
-sphere(canteen, -28, 1.25, 14.2, 1.3, 0xD8D2C6, { sx: 1.1, sy: 1.35, sz: 0.7 });
+box(lifeGroup, -156, Y_LIFE + 0.04, -114.6, 15.2, 0.08, 1.4, 0xDDD6C8, { cast: false }); // 石梯顶部直连环溪路北高段过渡石台
+box(lifeGroup, -156, Y_AUX + 0.04, -103.5, 15.0, 0.08, 3.6, 0xDDD6C8, { cast: false });  // 石梯底部平坦落脚铺装
+// 食堂门前棕榈树紧贴大门左右花池位（退至 z=12.2 与红框立柱平齐，绝不占马路！）
+for (const px of [-16, -11.5, 16, 20.5]) tree(canteen, px, 12.2, { baseY: 0, palm: true, h: 3.3 });
+sphere(canteen, -28, 1.25, 11.5, 1.3, 0xD8D2C6, { sx: 1.1, sy: 1.35, sz: 0.7 });
 
 function makeDormBuilding(parent, x, z, w, d, ry = 0, nameText = null) {
   const dg = new THREE.Group(); dg.position.set(x, Y_LIFE, z); dg.rotation.y = ry; parent.add(dg);
@@ -3166,13 +3216,13 @@ const treeSpots = [
   [-194, -44], [-194, -68], [-194, -90], [-174, -104], [-148, -104], [-118, -96],
   // 篮球场（稳落扩展后的 Tier 3 绿带！）、2025 新综合楼与露天泳池四周林荫带
   [-129.8, 76], [-129.8, 98], [-129.8, 120], [-52.5, 76], [-52.5, 100], [-52.5, 124],
-  [-136, 152], [-136, 174], [-112, 184], [-84, 184], [-56, 180], [-56, 150],
+  [-128.5, 152], [-128.5, 174], [-112, 184], [-84, 184], [-56, 180], [-56, 150],
   [-198, 92], [-198, 122], [-174, 128], [-148, 128],
-  // 环溪路与生活区棕榈香樟林荫（严守路肩 x=-206 与 z=-122/51.2，零占道、不挡文凰居山墙与栖梧居大门！）
+  // 环溪路与生活区棕榈香樟林荫（严守路肩与草坡外侧，零占道、不撞电瓶车棚、不挡三苑大门！）
   [-206, -96], [-206, -74], [-206, -52], [-206, -28], [-206, 0], [-206, 24],
   [-223.5, -74], [-223.5, -46], [-223.5, -24], [-223.5, 4], [-223.5, 28], [-223.5, 50],
-  [-198, -122], [-186, -122], [-128, -122], [-122, -128], [-122, -142], [-198, -138], [-106, -106],
-  [-176, 51.2], [-150, 51.2], [-124, 51.2], [-104, 51.2], [-72, 51.2], [-44, 51.2], [-18, 51.2],
+  [-203, -127], [-189.5, -124.5], [-126, -124.5], [-122, -130], [-122, -142], [-198, -138], [-106, -106],
+  [-158, 51.2], [-144, 51.2], [-124, 51.2], [-104, 51.2], [-72, 51.2], [-44, 51.2], [-18, 51.2],
   // 校园西界高台林带与切坡绿化（Tier 4 / Tier 3 托台零悬空）
   [-262, -96], [-262, -68], [-262, -32], [-262, 4], [-262, 40], [-256, 86], [-226, 118],
   [-242, 88], [-192, 88], [-178, 72],
@@ -3185,12 +3235,12 @@ const treeSpots = [
   const bushSpots = [];
   // 广场与田径场之间阶梯双层绿篱灌木球
   for (let x = 44; x <= 148; x += 6.5) { if (x > 79 && x < 113) continue; bushSpots.push([x, -16.8, GROUND_Y + 0.45, 1.35]); bushSpots.push([x, -19.2, Y_PLAZA + 0.45, 1.15]); }
-  // 沁馨苑南坡、栖梧居东坡、书案路坡坎修剪绿篱（精准避开全部石阶口与上坡道！）
-  for (let x = -196; x <= -132; x += 9.5) { if (x > -166 && x < -146) continue; bushSpots.push([x, -110.8, Y_AUX + 2.2, 1.35]); }
-  for (let z = -104; z <= 24; z += 12.0) bushSpots.push([-200.8, z, Y_AUX + 2.1, 1.35]);
+  // 沁馨苑南坡、栖梧居东坡、书案路坡坎修剪绿篱（统一按 getWalkGroundY 严贴斜坡真实高程，零悬空零半埋！）
+  for (let x = -196; x <= -126; x += 9.5) { if (x > -165.5 && x < -146.5) continue; bushSpots.push([x, -109.6, getWalkGroundY(x, -109.6) + 0.36, 1.3]); }
+  for (let z = -104; z <= 32; z += 12.0) bushSpots.push([-200.8, z, getWalkGroundY(-200.8, z) + 0.36, 1.3]);
   for (let z = -100; z <= 46; z += 13.0) {
     if (Math.abs(z + 58) < 7 || Math.abs(z + 22) < 7 || Math.abs(z - 22) < 7) continue;
-    bushSpots.push([-85.0, z, Y_MID + 1.5, 1.25]);
+    bushSpots.push([-85.0, z, getWalkGroundY(-85.0, z) + 0.34, 1.25]);
   }
   // 勤政楼凤凰苑景墙两侧、文昌石梯两侧、体育馆基座脚、篮球场/泳池周边灌木球
   for (let x = 48; x <= 112; x += 8) { if (x > 68 && x < 84) continue; bushSpots.push([x, -72.8, Y_PLAZA + 0.4, 1.1]); }
@@ -3649,8 +3699,8 @@ const ROUTES = [
   [[146, -41, Y_PLAZA], [34, -41, Y_PLAZA], [22, -38, Y_MID]],
   [[17, -40, Y_MID], [17, 46, Y_MID], [-46, 58, Y_MID], [-94, 58, Y_AUX]],
   [[-95, -80, Y_AUX], [-95, 48, Y_AUX], [-152, 56, Y_AUX]],
-  [[-212, -108, Y_LIFE], [-156, -116, Y_LIFE], [-126, -116, Y_LIFE], [-102, -112, Y_AUX]],
-  [[-212, -40, Y_LIFE], [-212, 34, Y_LIFE], [-192, 56, Y_AUX], [-95, 58, Y_AUX]],
+  [[-212, -108, Y_LIFE], [-212, -118.5, Y_LIFE], [-118, -118.5, Y_LIFE], [-94, -112, Y_AUX]],
+  [[-212, -40, Y_LIFE], [-212, 42, Y_LIFE], [-204, 42, Y_LIFE], [-166, 42, Y_AUX], [-166, 58, Y_AUX], [-95, 58, Y_AUX]],
   [[54, 16, GROUND_Y], [21, 16, Y_MID], [17, 58, Y_MID], [-41.5, 68, Y_MID], [-41.5, 146, Y_MID]],
 ];
 const shirtCols = [0x4B7FA8, 0x5A8BB5, 0xEFECE6, 0x4B7FA8, 0xC47464, 0x52887A];
@@ -3764,7 +3814,7 @@ const gLeafZones = [
   [12, 22, -96, 42, Y_MID],         // 跪象路东段
   [-100, -90, -98, 54, Y_AUX],      // 书案路
   [-154, -116, -68, -46, Y_AUX],    // 怀昔园
-  [-190, -124, -120, -112, Y_LIFE], // 环溪路食堂门前
+  [-190, -124, -121.5, -115.0, Y_LIFE], // 环溪路食堂门前（稳落高台马路内零悬空）
 ];
 for (let i = 0; i < GROUND_LEAF_COUNT; i++) {
   const zb = gLeafZones[i % gLeafZones.length];
@@ -3911,7 +3961,7 @@ const WALK_SPOTS = {
   gate:     { x: 112,  z: -41,  yaw: -Math.PI / 2,    pitch: 0.04, name: '正门德才广场' },
   wenchang: { x: 40,   z: -38,  yaw: -Math.PI / 2,    pitch: 0.14, name: '文昌大楼石梯' },
   huaixi:   { x: -96,  z: -56,  yaw: -Math.PI * 0.52, pitch: 0.05, name: '怀昔园与书案路' },
-  canteen:  { x: -146, z: -116, yaw: -Math.PI * 0.72, pitch: 0.06, name: '高台沁馨苑食堂' },
+  canteen:  { x: -146, z: -118.2, yaw: -Math.PI * 0.72, pitch: 0.06, name: '高台沁馨苑食堂' },
   gym:      { x: -44,  z: 122,  yaw: Math.PI * 0.5,   pitch: 0.10, name: '波浪体育馆高台' },
   track:    { x: 64,   z: 88,   yaw: Math.PI * 0.45,  pitch: 0.05, name: '400米标准田径场' },
 };
@@ -4038,7 +4088,7 @@ const WALK_NPCS = [
     filter: F.garden,
   },
   {
-    id: 'canteen', name: '沁馨苑干饭搭子', x: -144, z: -114, ry: 0.6, role: 'student', suit: 0xC47464, girl: false,
+    id: 'canteen', name: '沁馨苑干饭搭子', x: -144, z: -118.2, ry: 0.6, role: 'student', suit: 0xC47464, girl: false,
     text: '“全校海拔最高的地方就是高台沁馨苑！每次下课铃还没落音，大部队就顺着书案路和依山长梯步一路向上狂奔干饭，爬完这坡胃口直接翻倍！”',
     filter: F.life,
   },
@@ -4089,7 +4139,7 @@ const MAP_POIS = [
   { id: 'yifu',     name: '逸夫楼',   x: -158, z: -90,  w: 62, d: 18, col: '#98746C', tx: -120, tz: -76,  yaw: -Math.PI * 0.72 },
   { id: 'huaixi',   name: '怀昔园',   x: -134, z: -58,  w: 44, d: 26, col: '#5E9886', tx: -96,  tz: -56,  yaw: -Math.PI * 0.52 },
   { id: 'lab',      name: '明谦文杰', x: -158, z: -3,   w: 84, d: 60, col: '#C49A4B', tx: -96,  tz: -3,   yaw: -Math.PI / 2 },
-  { id: 'canteen',  name: '沁馨苑',   x: -158, z: -134, w: 56, d: 24, col: '#C4654B', tx: -136, tz: -116, yaw: -Math.PI * 0.72 },
+  { id: 'canteen',  name: '沁馨苑',   x: -158, z: -134, w: 56, d: 24, col: '#C4654B', tx: -136, tz: -118.2, yaw: -Math.PI * 0.72 },
   { id: 'dorms',    name: '三苑公寓', x: -236, z: -12,  w: 32, d: 165,col: '#CC8A7B', tx: -212, tz: -12,  yaw: -Math.PI / 2 },
   { id: 'zhl',      name: '新综合楼', x: -168, z: 108,  w: 54, d: 22, col: '#C67B62', tx: -136, tz: 118,  yaw: -Math.PI * 0.65 },
   { id: 'bball',    name: '篮球场',   x: -92,  z: 100,  w: 70, d: 50, col: '#689688', tx: -96,  tz: 62,   yaw: 0.1 },
@@ -4117,7 +4167,7 @@ const WALK_ROUTES = [
     stops: [
       { name: '文昌大楼前',     x: 17,   z: -12,  note: '下课铃响起，收好习题集准备开跑！' },
       { name: '书案路林荫道',   x: -95,  z: -24,  note: '顺石梯爬上 Tier 3 书案路，穿过明谦楼与文杰楼。' },
-      { name: '高台沁馨苑食堂', x: -144, z: -116, note: '登上海拔最高 Tier 4 沁馨苑，成功抢到第一波热菜！' },
+      { name: '高台沁馨苑食堂', x: -144, z: -118.2, note: '登上海拔最高 Tier 4 沁馨苑，成功抢到第一波热菜！' },
       { name: '400米标准田径场',x: 64,   z: 88,   note: '傍晚来到大操场看 16 人足球赛，仰望波浪体育馆！' },
     ],
   },
@@ -4656,9 +4706,43 @@ function setDay(d, autoJump = false) {
   }
   lastClockStr = ''; updateClockUI(simMin);
 }
-$('#dayBtn').addEventListener('click', (e) => { e.stopPropagation(); const m = $('#dayMenu'); const op = !m.classList.contains('open'); m.classList.toggle('open', op); m.setAttribute('aria-hidden', String(!op)); });
-document.querySelectorAll('#dayMenu button').forEach((b) => b.addEventListener('click', () => { setDay(Number(b.dataset.day) || 1, true); $('#dayMenu').classList.remove('open'); $('#dayMenu').setAttribute('aria-hidden', 'true'); }));
-document.addEventListener('click', () => { const m = $('#dayMenu'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } });
+{
+  const dayMenuEl = $('#dayMenu'), dayBtnEl = $('#dayBtn'), clockPillEl = $('.clock-pill'), tbRow1El = $('#tbRow1');
+  if (dayMenuEl && dayBtnEl) {
+    // 移至 document.body 顶层 + fixed 定位，彻底摆脱手机端横向滚动条 overflow 裁切，双端一点即开！
+    if (dayMenuEl.parentElement !== document.body) document.body.appendChild(dayMenuEl);
+    const closeDayMenu = () => { dayMenuEl.classList.remove('open'); dayMenuEl.setAttribute('aria-hidden', 'true'); };
+    const positionDayMenu = () => {
+      const anchor = (clockPillEl || dayBtnEl).getBoundingClientRect();
+      const mw = Math.max(215, dayMenuEl.offsetWidth || 215);
+      const mh = dayMenuEl.offsetHeight || 256;
+      const left = Math.max(8, Math.min(window.innerWidth - mw - 8, anchor.left));
+      let top = anchor.bottom + 6;
+      if (top + mh > window.innerHeight - 10) top = Math.max(8, anchor.top - mh - 6);
+      dayMenuEl.style.left = `${Math.round(left)}px`;
+      dayMenuEl.style.top = `${Math.round(top)}px`;
+    };
+    const toggleDayMenu = (e) => {
+      e.stopPropagation();
+      const op = !dayMenuEl.classList.contains('open');
+      if (op) {
+        dayMenuEl.classList.add('open');
+        dayMenuEl.setAttribute('aria-hidden', 'false');
+        positionDayMenu();
+      } else closeDayMenu();
+    };
+    if (clockPillEl) clockPillEl.addEventListener('click', toggleDayMenu);
+    else dayBtnEl.addEventListener('click', toggleDayMenu);
+    dayMenuEl.addEventListener('click', (e) => e.stopPropagation());
+    dayMenuEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      setDay(Number(b.dataset.day) || 1, true);
+      closeDayMenu();
+    }));
+    document.addEventListener('click', closeDayMenu);
+    window.addEventListener('resize', () => { if (dayMenuEl.classList.contains('open')) positionDayMenu(); });
+    if (tbRow1El) tbRow1El.addEventListener('scroll', () => { if (dayMenuEl.classList.contains('open')) positionDayMenu(); }, { passive: true });
+  }
+}
 
 const SEED_DANMU = [
   '梓州之东，厥为吾蓬；书案山下，校舍崇隆',
