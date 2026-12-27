@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=21" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff?v=21" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=22" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=22" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=22">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -137,11 +137,21 @@
           <div class="walk-hud-top">
             <span id="walkHintText" class="walk-hint">左下摇杆 / WASD 顺坡漫步 · 拖动环视 · 轻点路面自动走</span>
             <div class="walk-top-btns">
+              <button id="walkRoleBtn" type="button" class="walk-mini-btn" title="切换漫步角色：男学生 / 女学生 / 老师（快捷键 C）">🧑 角色</button>
               <button id="walkViewBtn" type="button" class="walk-mini-btn active" title="切换肩后背影视角或纯第一视角（快捷键 V）">👁 第一视角</button>
               <button id="walkRouteBtn" type="button" class="walk-mini-btn" title="开启蓬溪中学怀旧故事路线打卡">🧭 路线</button>
               <button id="walkStampBtn" type="button" class="walk-mini-btn" title="查看 6 枚蓬中地标摄影红章（快捷键 P 拍照集章）">🏅 0/6</button>
               <button id="walkExitBtn" type="button" class="walk-exit-btn">退出</button>
             </div>
+          </div>
+          <!-- 右侧折叠式漫步角色切换面板（男学生 / 女学生 / 老师多角色 + 老师慢步） -->
+          <div id="walkRolePanel" class="walk-side-panel walk-role-panel" hidden>
+            <div class="walk-panel-head">
+              <strong>🧑 切换漫步角色</strong>
+              <button id="walkRoleClose" type="button" class="walk-panel-x" aria-label="关闭角色面板">✕</button>
+            </div>
+            <p class="walk-panel-note">学生步履轻快，老师从容慢步（0.58×）；切换后自动切背影视角查看造型。</p>
+            <div id="walkRoleBody" class="walk-role-body"></div>
           </div>
           <!-- 右侧折叠式 3 条蓬溪故事路线面板 -->
           <div id="walkRoutePanel" class="walk-side-panel" hidden>
@@ -371,7 +381,7 @@
   <div id="drawerGrid" class="drawer-grid"></div>
   <button id="drawerMore" class="btn-more">加载更多</button>
   <div class="drawer-foot">
-    <span class="drawer-hint">欢迎校友补充各届老照片 · 抖音联系胡光老师：ningjingDetyz</span>
+    <span class="drawer-hint">欢迎校友补充各届老照片 · 抖音联系胡光老师：<a class="inline-douyin-link" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="打开胡光老师抖音主页">ningjingDetyz ↗</a></span>
   </div>
 </aside>
 
@@ -453,12 +463,13 @@
   <p class="footer-credit">
     本页面由蓬溪中学胡光老师制作
     <span class="footer-sep">·</span>
-    <button id="copyDouyinBtn" type="button" class="douyin-chip" data-id="ningjingDetyz" title="点击复制胡光老师抖音号">抖音号：ningjingDetyz</button>
+    <a id="douyinProfileLink" class="douyin-chip" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="点击打开胡光老师抖音主页">抖音主页：ningjingDetyz ↗</a>
+    <button id="copyDouyinBtn" type="button" class="douyin-copy-btn" data-id="ningjingDetyz" title="复制抖音号，便于在抖音内搜索">复制号</button>
   </p>
   <p class="footer-motto">读活书、立大志、成人才、会运用 · 团结求是、追求卓越 · 仁爱、自主、创新</p>
-  <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 ningjingDetyz 第一时间修改或删除。</p>
+  <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 <a class="inline-douyin-link" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="打开胡光老师抖音主页">ningjingDetyz</a> 第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=21"></script>
+<script type="module" src="app.js?v=22"></script>
 </body>
 </html>

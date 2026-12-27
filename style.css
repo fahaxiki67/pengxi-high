@@ -264,7 +264,7 @@ body[data-theme="dark"] .btn-walk { border-color: rgba(218, 106, 82, 0.50); }
 
 /* 自由漫步极简边缘 HUD + 全局左下虚拟小摇杆 */
 .walk-hud {
-  display: none; position: absolute; inset: 0; z-index: 15; pointer-events: none;
+  display: none; position: absolute; inset: 0; z-index: 20; pointer-events: none;
   flex-direction: column; justify-content: space-between; align-items: center; padding: 12px 12px 14px;
 }
 .walk-hud.open { display: flex; }
@@ -346,13 +346,32 @@ body[data-theme="dark"] .btn-walk { border-color: rgba(218, 106, 82, 0.50); }
 }
 .walk-act-btn.alt { background: #3A7C6B; color: #FFFDF8; }
 .walk-side-panel {
-  pointer-events: auto; position: absolute; right: 12px; top: 52px; width: 282px;
+  pointer-events: auto; position: absolute; right: 12px; top: 52px; width: 296px;
   max-height: calc(100% - 122px); overflow-y: auto; padding: 10px 12px; border-radius: 14px;
   background: rgba(250, 245, 234, 0.96); color: #26221D;
-  border: 1px solid rgba(196, 77, 54, 0.28); box-shadow: 0 12px 30px rgba(24, 20, 14, 0.28); z-index: 18;
+  border: 1px solid rgba(196, 77, 54, 0.28); box-shadow: 0 12px 30px rgba(24, 20, 14, 0.28); z-index: 25;
 }
 .walk-side-panel .walk-panel-x { background: rgba(36, 79, 69, 0.12); color: #244F45; }
 .walk-panel-note { margin: 0 0 8px; font-size: 11px; color: #6B645A; line-height: 1.5; }
+.walk-role-body { display: flex; flex-direction: column; gap: 9px; }
+.walk-role-group-title {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11.5px; font-weight: 700; color: #244F45; margin: 0 0 5px;
+}
+.walk-role-group-speed { font-size: 10.5px; font-weight: 500; color: #7C7367; }
+.walk-role-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.walk-role-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.walk-role-card {
+  text-align: left; cursor: pointer;
+  border: 1px solid #DFD6C5; background: #FFFDF8; color: #2B2722;
+  padding: 5.5px 7px; border-radius: 9px;
+  display: flex; flex-direction: column; gap: 2px;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.walk-role-card:hover { border-color: #244F45; }
+.walk-role-card.active { background: #244F45; border-color: #244F45; color: #FFFDF8; }
+.walk-role-card strong { font-size: 11.5px; font-weight: 700; line-height: 1.3; }
+.walk-role-card span { font-size: 10px; opacity: 0.78; line-height: 1.3; }
 .walk-route-tabs { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
 .walk-route-tabs button {
   text-align: left; border: 1px solid #DFD6C5; background: #FFFDF8; color: #2B2722;
@@ -692,12 +711,31 @@ body[data-theme="dark"] .weather-btn.blossom { background: rgba(215, 142, 161, 0
 }
 .footer-sep { color: var(--muted); font-weight: 400; }
 .douyin-chip {
-  font-family: var(--font-sans);
-  padding: 2px 10px; font-size: 12.5px; font-weight: 600;
-  color: var(--accent); background: var(--surface); border: 1px solid rgba(36, 79, 69, 0.28);
+  display: inline-flex; align-items: center; gap: 3px;
+  font-family: var(--font-sans); text-decoration: none; cursor: pointer;
+  padding: 2px 11px; font-size: 12.5px; font-weight: 600; line-height: 1.5;
+  color: var(--accent); background: var(--surface); border: 1px solid rgba(36, 79, 69, 0.32);
   border-radius: 999px; letter-spacing: 0.02em;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 .douyin-chip:hover { background: var(--accent); color: #FFF; border-color: var(--accent); }
+.douyin-copy-btn {
+  font-family: var(--font-sans); cursor: pointer;
+  padding: 2px 9px; font-size: 11.5px; font-weight: 500; line-height: 1.5;
+  color: var(--muted); background: transparent; border: 1px solid var(--border);
+  border-radius: 999px; letter-spacing: 0.02em;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.douyin-copy-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--surface); }
+.inline-douyin-link {
+  color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px;
+}
+.inline-douyin-link:hover { opacity: 0.8; }
+body[data-theme="dark"] .douyin-chip {
+  color: #8FD4C2; border-color: rgba(143, 212, 194, 0.42);
+}
+body[data-theme="dark"] .douyin-chip:hover { background: var(--accent); color: #FFF; border-color: var(--accent); }
+body[data-theme="dark"] .inline-douyin-link { color: #8FD4C2; }
 .footer-motto { margin: 0 0 6px; font-size: 13.5px; font-family: var(--font-kai); letter-spacing: 0.04em; color: var(--text); opacity: 0.82; }
 .footer-disclaimer { max-width: 760px; margin: 0 auto; font-size: 11.5px; line-height: 1.65; opacity: 0.85; }
 
@@ -847,14 +885,20 @@ body[data-theme="dark"] .weather-btn.blossom { background: rgba(215, 142, 161, 0
   .tb-row1 .btn-snap { order: 3; }
   .tb-row1 .btn-reset { order: 7; }
   .walk-hud { padding: 8px 8px 10px; }
-  .walk-hud-top { font-size: 10.5px; padding: 4px 6px 4px 9px; gap: 5px; margin-left: 58px; }
+  .walk-hud-top { font-size: 10.5px; padding: 3.5px 5px; gap: 4px; margin-left: 56px; max-width: calc(100% - 58px); }
+  .walk-top-btns { gap: 3.5px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .walk-top-btns::-webkit-scrollbar { display: none; }
   .walk-hint { display: none; }
-  .walk-mini-btn { padding: 3px 7px; font-size: 10.5px; }
+  .walk-mini-btn { padding: 3px 6px; font-size: 10px; }
+  .walk-exit-btn { padding: 3.5px 8px; font-size: 10.5px; }
   .global-map-btn { left: 8px; top: 8px; padding: 4px 9px; font-size: 11px; }
   .walk-minimap-box { left: 8px; top: 42px; width: 186px; padding: 6px; }
   .walk-minimap-box .walk-panel-sub { display: none; }
   #walkMinimap { width: 174px; height: 160px; }
-  .walk-side-panel { right: 8px; left: 8px; width: auto; top: 48px; max-height: 58%; }
+  .walk-side-panel { right: 8px; left: 8px; width: auto; top: 44px; max-height: 74%; padding: 8px 10px; }
+  .walk-role-panel .walk-panel-note { margin-bottom: 6px; font-size: 10.5px; }
+  .walk-role-body { gap: 6px; }
+  .walk-role-card { padding: 4.5px 6px; }
   .walk-spots { border-radius: 14px; gap: 3px; padding: 4px; }
   .walk-spots button { padding: 4px 8px; font-size: 11px; }
   .walk-joystick { left: 10px; bottom: 20px; width: 76px; height: 76px; }

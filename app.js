@@ -195,7 +195,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=21').then((r) => r.json()).then((data) => {
+fetch('data.json?v=22').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -3226,8 +3226,8 @@ const treeSpots = [
   // 校园西界高台林带与切坡绿化（Tier 4 / Tier 3 托台零悬空）
   [-262, -96], [-262, -68], [-262, -32], [-262, 4], [-262, 40], [-256, 86], [-226, 118],
   [-242, 88], [-192, 88], [-178, 72],
-  // 操场东缘围墙内侧 + 文星路沿线双排行道树（Tier 0）
-  [151, 10], [151, 42], [151, 74], [151, 106], [151, 138], [151, 166],
+  // 操场东缘围墙内侧 + 文星路沿线双排行道树（Tier 0；原 [151,10] 移至 [151,22] 让开操场北角施工修缮区）
+  [151, 22], [151, 46], [151, 74], [151, 106], [151, 138], [151, 166],
   [-130, 196], [-106, 196], [-82, 196], [-58, 196], [-34, 196], [-10, 196], [14, 196], [38, 196], [62, 196], [86, 196], [110, 196], [134, 196], [154, 196],
 ];
 // 用 InstancedMesh 批量绘制园内新增绿化灌木球（精准避开全部石梯与斜坡道，严贴真实台地高程，0 悬空 0 穿模！）
@@ -3511,19 +3511,7 @@ function makeTeacherPerson(suitCol, gender = 'male') {
   return g;
 }
 applyPeopleSeason = (season) => {
-  const isWin = season === 'winter', isSum = season === 'summer';
-  for (let i = 0; i < seasonalPeople.length; i++) {
-    const p = seasonalPeople[i];
-    if (p.body && p.summerCol !== undefined) {
-      p.body.material.color.setHex(isWin ? p.winterCol : (season === 'autumn' ? p.autumnCol : p.summerCol));
-      p.body.scale.set(isWin ? 1.14 : 1.0, p.body.scale.y, isWin ? 1.14 : 1.0);
-    }
-    if (p.sleeveMat) p.sleeveMat.color.setHex(isWin ? p.winterCol : (season === 'autumn' ? p.autumnCol : p.summerCol));
-    if (p.forearms) p.forearms.forEach((fm) => { fm.material = isSum ? skinToneMat : p.sleeveMat; });
-    if (p.girlLegs) p.girlLegs.forEach((lm) => { lm.material = isWin ? tightWinterMat : skinToneMat; });
-    if (p.skirtMat && p.summerSkirtCol !== undefined) p.skirtMat.color.setHex(isWin ? p.winterSkirtCol : p.summerSkirtCol);
-    if (p.scarf) p.scarf.visible = isWin;
-  }
+  for (let i = 0; i < seasonalPeople.length; i++) applySinglePersonSeason(seasonalPeople[i], season);
 };
 
 // 400米标准田径场 16 人真实迷你 7v7 足球赛 AI + 128×64 经典黑白五边形足球（冬雪改留 3 位棉服赏雪同学！）
@@ -3980,16 +3968,507 @@ const walkRingPulse = new THREE.Mesh(new THREE.RingGeometry(0.74, 1.04, 24), new
 walkRingPulse.rotation.x = -Math.PI / 2;
 walkMarker.add(walkRingIn, walkRingPulse); campus.add(walkMarker);
 
-// 背书包蓬中学子漫步替身（肩后背影视角时现身，自带雨天撑伞）
-const walkAvatar = makeStudent(0x3E6E96, 0xC44D36);
-{
-  const bag = new THREE.Group();
-  box(bag, 0, 1.02, -0.22, 0.38, 0.44, 0.20, 0x244F45);
-  box(bag, 0, 0.92, -0.32, 0.28, 0.18, 0.05, 0xEDE6D8, { cast: false });
-  walkAvatar.add(bag);
-}
+// 漫步多角色替身库：男学生（短发多造型）/ 女学生（长发裙装多造型）/ 老师（稳重慢步 0.58×）
+const WALK_AVATARS = [
+  { id: 'boy_blue',       group: '男学生', speedLabel: '步速正常 · 短发', label: '男学生 · 蓝白校服', short: '蓝白校服', tag: '短发 · 校服长裤', isTeacher: false, gender: 'male',   speedMult: 1.0,  eyeOffset: 0.0,  shirt: 0x3E6E96, winter: 0x263B59, pants: 0x25344A, hair: 'short_black',         bag: 0x244F45, umb: 0xC44D36 },
+  { id: 'boy_white',      group: '男学生', speedLabel: '步速正常 · 短发', label: '男学生 · 白衬衣',   short: '白衬衣',   tag: '微棕短发 · 领带', isTeacher: false, gender: 'male',   speedMult: 1.0,  eyeOffset: 0.0,  shirt: 0xF2EFE8, winter: 0x3A4756, pants: 0x233247, hair: 'short_brown',         bag: 0x2E3F57, umb: 0x3D6E96 },
+  { id: 'boy_sport',      group: '男学生', speedLabel: '步速正常 · 短发', label: '男学生 · 运动卫衣', short: '运动卫衣', tag: '短发 · 砖红卫衣', isTeacher: false, gender: 'male',   speedMult: 1.0,  eyeOffset: 0.0,  shirt: 0xB84A3A, winter: 0x7A2F2D, pants: 0x29323E, hair: 'short_black',         bag: 0x4A545E, umb: 0x2C6E58 },
+  { id: 'girl_long',      group: '女学生', speedLabel: '步速正常 · 长发裙装', label: '女学生 · 披肩长发', short: '披肩长发', tag: '及腰长发 · 蓝裙', isTeacher: false, gender: 'female', speedMult: 1.0,  eyeOffset: -0.05,shirt: 0xEEF2F7, winter: 0xC8BFA8, skirt: 0x243B5C, tie: 0xC43B3B, hair: 'long_straight_black', bag: 0xB68A5A, bagStyle: 'side', umb: 0xD96C7E },
+  { id: 'girl_pony',      group: '女学生', speedLabel: '步速正常 · 长发裙装', label: '女学生 · 高马尾红裙', short: '高马尾红裙', tag: '长马尾 · 红百褶裙', isTeacher: false, gender: 'female', speedMult: 1.0,  eyeOffset: -0.05,shirt: 0x527EA8, winter: 0x2F5246, skirt: 0x8A2E3B, tie: 0xF5EFE6, hair: 'long_pony_brown',     bag: 0x346355, bagStyle: 'low',  umb: 0xE6A545 },
+  { id: 'girl_twin',      group: '女学生', speedLabel: '步速正常 · 长发裙装', label: '女学生 · 双马尾开衫', short: '双马尾',   tag: '长双马尾 · 百褶裙', isTeacher: false, gender: 'female', speedMult: 1.0,  eyeOffset: -0.05,shirt: 0xE6C6A8, winter: 0x8A3336, skirt: 0x2B4263, tie: 0xB83A3A, hair: 'long_twin_black',     bag: 0x8C583A, bagStyle: 'low',  umb: 0x6B8EB8 },
+  { id: 'teacher_male',   group: '老师',   speedLabel: '从容慢步 · 0.58×', label: '男老师 · 儒雅西装', short: '男老师',   tag: '短发 · 慢步公文包', isTeacher: true,  gender: 'male',   speedMult: 0.58, eyeOffset: 0.20, suit: 0x293D54,  winter: 0x232933, hair: 'short_black',         umb: 0x243C58 },
+  { id: 'teacher_female', group: '老师',   speedLabel: '从容慢步 · 0.58×', label: '女老师 · 温婉套装裙', short: '女老师', tag: '长发 · 慢步过膝裙', isTeacher: true,  gender: 'female', speedMult: 0.58, eyeOffset: 0.14, suit: 0x8C424B,  winter: 0x5C2C34, hair: 'long_wave_black',     umb: 0x6E3D4B },
+];
+const P_AVATAR_SKIRT_GEO = new THREE.CylinderGeometry(0.21, 0.44, 0.44, 14);
+const P_AVATAR_SKIRT_TRIM_GEO = new THREE.CylinderGeometry(0.425, 0.445, 0.036, 14);
+const P_AVATAR_LONG_PONY_GEO = new THREE.ConeGeometry(0.115, 0.68, 8);
+const P_AVATAR_TWIN_LONG_GEO = new THREE.CapsuleGeometry(0.064, 0.44, 3, 7);
+const P_AVATAR_HAIR_RING_GEO = new THREE.TorusGeometry(0.068, 0.022, 6, 12);
+
+const walkAvatar = new THREE.Group();
 walkAvatar.visible = false;
 campus.add(walkAvatar);
+const walkAvatarCache = new Map();
+let walkRoleId = (() => {
+  try {
+    const saved = localStorage.getItem('px_walk_role');
+    if (saved && WALK_AVATARS.some((r) => r.id === saved)) return saved;
+  } catch (_) {}
+  return 'boy_blue';
+})();
+let walkAvatarActiveMesh = null;
+let walkAvatarPhase = 0;
+
+function getActiveWalkRole() {
+  return WALK_AVATARS.find((r) => r.id === walkRoleId) || WALK_AVATARS[0];
+}
+function applySinglePersonSeason(p, season) {
+  const isWin = season === 'winter', isSum = season === 'summer';
+  if (p.body && p.summerCol !== undefined) {
+    p.body.material.color.setHex(isWin ? p.winterCol : (season === 'autumn' ? p.autumnCol : p.summerCol));
+    p.body.scale.set(isWin ? 1.14 : (p.baseSX || 1.0), p.body.scale.y, isWin ? 1.14 : (p.baseSZ || 1.0));
+  }
+  if (p.sleeveMat) p.sleeveMat.color.setHex(isWin ? p.winterCol : (season === 'autumn' ? p.autumnCol : p.summerCol));
+  if (p.forearms) p.forearms.forEach((fm) => { fm.material = isSum ? skinToneMat : p.sleeveMat; });
+  if (p.girlLegs) p.girlLegs.forEach((lm) => { lm.material = isWin ? tightWinterMat : skinToneMat; });
+  if (p.skirtMat && p.summerSkirtCol !== undefined) p.skirtMat.color.setHex(isWin ? p.winterSkirtCol : p.summerSkirtCol);
+  if (p.scarf) p.scarf.visible = isWin;
+}
+function makeWalkAvatarMesh(cfg) {
+  const g = new THREE.Group();
+  const hMat = cfg.hair.includes('brown') ? hairBrownMat : hairBlackMat;
+  const hairSways = [];
+  if (cfg.isTeacher) {
+    const isFemale = cfg.gender === 'female';
+    const legL = new THREE.Group(); legL.position.set(-0.125, 0.66, 0);
+    const legR = new THREE.Group(); legR.position.set( 0.125, 0.66, 0);
+    const legMeshes = [];
+    for (const lg of [legL, legR]) {
+      const lm = new THREE.Mesh(P_LEG_GEO, isFemale ? skinToneMat : pantNavyMat);
+      lm.position.y = -0.29; lm.scale.set(0.95, 1.18, 0.95); lg.add(lm); legMeshes.push(lm);
+      const sh = new THREE.Mesh(P_SHOE_GEO, shoeDarkMat); sh.position.set(0, -0.60, 0.05); lg.add(sh);
+    }
+    g.add(legL, legR);
+    let skirtMat = null;
+    if (isFemale) {
+      skirtMat = MAT(cfg.suit, { roughness: 0.84 });
+      const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.37, 0.66, 14), skirtMat);
+      sk.position.y = 0.64; g.add(sk);
+    }
+    const coatMat = MAT(cfg.suit, { roughness: 0.82 }), sleeveMat = MAT(cfg.suit, { roughness: 0.82 });
+    const coat = new THREE.Mesh(P_TORSO_GEO, coatMat); coat.position.y = 1.12; coat.scale.set(1.06, 1.15, 1.06); coat.castShadow = true; g.add(coat);
+    box(g, 0, 1.32, 0.21, 0.20, 0.24, 0.09, 0xFAF8F3, { cast: false });
+    if (!isFemale) box(g, 0, 1.24, 0.26, 0.055, 0.24, 0.03, 0x7A2A2A, { cast: false });
+    const armL = new THREE.Group(); armL.position.set(-0.32, 1.28, 0);
+    const armR = new THREE.Group(); armR.position.set( 0.32, 1.28, 0);
+    const foreMeshes = [];
+    for (const ag of [armL, armR]) {
+      const up = new THREE.Mesh(P_ARM_UP_GEO, sleeveMat); up.position.y = -0.12; ag.add(up);
+      const fm = new THREE.Mesh(P_ARM_DN_GEO, sleeveMat); fm.position.y = -0.35; ag.add(fm); foreMeshes.push(fm);
+    }
+    // 男老师手提公文包，女老师右手拎优雅皮质教案手提包（零与长发穿模）
+    const handBag = new THREE.Group(); handBag.position.set(0.08, -0.47, 0.04);
+    if (!isFemale) {
+      box(handBag, 0, 0, 0, 0.14, 0.34, 0.48, 0x4D3020);
+      box(handBag, 0.078, 0.02, -0.11, 0.02, 0.05, 0.04, 0xD8B45C, { cast: false });
+      box(handBag, 0.078, 0.02,  0.11, 0.02, 0.05, 0.04, 0xD8B45C, { cast: false });
+    } else {
+      box(handBag, 0, 0, 0, 0.12, 0.28, 0.36, 0x5C3328);
+      box(handBag, 0, 0.16, 0, 0.04, 0.10, 0.20, 0x3D2119, { cast: false });
+      box(handBag, 0.068, 0.02, 0, 0.02, 0.04, 0.07, 0xDFBF68, { cast: false });
+    }
+    armR.add(handBag);
+    g.add(armL, armR);
+    const scarf = new THREE.Group();
+    const scRing = new THREE.Mesh(P_SCARF_RING_GEO, MAT(isFemale ? 0xE6DFD2 : 0x3B6E94)); scRing.position.y = 1.44; scarf.add(scRing);
+    scarf.visible = false; g.add(scarf);
+    sphere(g, 0, 1.66, 0, 0.25, 0xF2CCA6, { cast: false });
+    addFaceFeatures(g, 1.66, 0.25, isFemale);
+    if (isFemale) {
+      sphere(g, 0, 1.72, -0.05, 0.265, 0, { mat: hMat, cast: false });
+      box(g, 0, 1.32, -0.16, 0.46, 0.72, 0.16, 0, { mat: hMat, cast: false });
+      for (const sx of [-0.22, 0.22]) box(g, sx, 1.44, -0.02, 0.09, 0.42, 0.12, 0, { mat: hMat, cast: false });
+    } else {
+      sphere(g, 0, 1.75, -0.04, 0.255, 0, { mat: hMat, sy: 0.86, cast: false });
+      sphere(g, 0, 1.82,  0.04, 0.21,  0, { mat: hMat, sx: 1.04, sy: 0.48, sz: 0.84, cast: false });
+    }
+    const umb = makeUmbrella(cfg.umb); umb.position.y = 0.18; g.add(umb); g.userData.umbrella = umb;
+    g.userData.legL = legL; g.userData.legR = legR; g.userData.armL = armL; g.userData.armR = armR;
+    g.userData.hairSways = hairSways; g.userData.isTeacher = true;
+    const spRec = {
+      body: coat, baseSX: 1.06, baseSZ: 1.06, sleeveMat, forearms: foreMeshes, scarf,
+      girlLegs: isFemale ? legMeshes : null, skirtMat, summerSkirtCol: cfg.suit, winterSkirtCol: 0x3A2E35,
+      summerCol: cfg.suit, autumnCol: cfg.suit, winterCol: cfg.winter,
+    };
+    seasonalPeople.push(spRec);
+    g.userData.seasonRec = spRec;
+    g.scale.setScalar(isFemale ? 1.08 : 1.14);
+    return g;
+  }
+
+  // 男学生 / 女学生精致校园造型（女生突出长发与大摆百褶裙，书包零穿模避开长发！）
+  const isGirl = cfg.gender === 'female';
+  const bodyMat = MAT(cfg.shirt), sleeveMat = MAT(cfg.shirt);
+  const legMat = isGirl ? skinToneMat : MAT(cfg.pants || 0x25344A, { roughness: 0.82 });
+  const legL = new THREE.Group(); legL.position.set(-0.125, 0.56, 0);
+  const legR = new THREE.Group(); legR.position.set( 0.125, 0.56, 0);
+  const legMeshes = [];
+  for (const lg of [legL, legR]) {
+    const lm = new THREE.Mesh(P_LEG_GEO, legMat); lm.position.y = -0.24; lm.castShadow = !IS_MOBILE; lg.add(lm); legMeshes.push(lm);
+    if (isGirl) { const sk = new THREE.Mesh(P_SOCK_GEO, shoeWhiteMat); sk.position.y = -0.40; lg.add(sk); }
+    const sh = new THREE.Mesh(P_SHOE_GEO, isGirl ? shoeDarkMat : shoeWhiteMat); sh.position.set(0, -0.51, 0.045); lg.add(sh);
+  }
+  g.add(legL, legR);
+
+  const body = new THREE.Mesh(P_TORSO_GEO, bodyMat); body.position.y = 0.94; body.castShadow = true; g.add(body);
+  box(g, 0, 1.18, 0.21, 0.20, 0.12, 0.08, 0xFAF8F3, { cast: false });
+  box(g, 0, 1.12, 0.24, isGirl ? 0.15 : 0.07, isGirl ? 0.085 : 0.22, 0.05, isGirl ? (cfg.tie || 0xB83A3A) : 0x243B5C, { cast: false });
+  if (isGirl) {
+    const skirtMat = MAT(cfg.skirt, { roughness: 0.84 });
+    const skirt = new THREE.Mesh(P_AVATAR_SKIRT_GEO, skirtMat); skirt.position.y = 0.61; skirt.castShadow = true; g.add(skirt);
+    const trim = new THREE.Mesh(P_AVATAR_SKIRT_TRIM_GEO, MAT(0xF5F2EA, { roughness: 0.8 })); trim.position.y = 0.415; g.add(trim);
+  } else {
+    const hip = new THREE.Mesh(P_HIP_GEO, legMat); hip.position.y = 0.64; g.add(hip);
+  }
+
+  const armL = new THREE.Group(); armL.position.set(-0.30, 1.12, 0);
+  const armR = new THREE.Group(); armR.position.set( 0.30, 1.12, 0);
+  const foreMeshes = [];
+  for (const ag of [armL, armR]) {
+    const up = new THREE.Mesh(P_ARM_UP_GEO, sleeveMat); up.position.y = -0.10; ag.add(up);
+    const fm = new THREE.Mesh(P_ARM_DN_GEO, skinToneMat); fm.position.y = -0.31; ag.add(fm); foreMeshes.push(fm);
+  }
+  g.add(armL, armR);
+
+  const scarf = new THREE.Group();
+  const scRing = new THREE.Mesh(P_SCARF_RING_GEO, MAT(isGirl ? 0xC93832 : 0xE8BA4A)); scRing.position.y = 1.27; scarf.add(scRing);
+  box(scarf, 0.09, 1.09, 0.20, 0.12, 0.30, 0.07, isGirl ? 0xC93832 : 0xE8BA4A, { rz: -0.12, cast: false });
+  scarf.visible = false; g.add(scarf);
+
+  sphere(g, 0, 1.49, 0, 0.24, 0xF2CCA6, { cast: false });
+  addFaceFeatures(g, 1.49, 0.24, isGirl);
+
+  // 头发与书包精准防穿模组合
+  if (isGirl) {
+    sphere(g, 0, 1.56, -0.04, 0.258, 0, { mat: hMat, cast: false });
+    if (cfg.hair === 'long_straight_black') {
+      // 披肩及腰长直发 + 侧肩斜挎帆布书包（后背 100% 完整展示长发零穿模！）
+      const backHair = new THREE.Group(); backHair.position.set(0, 1.52, -0.17);
+      box(backHair, 0, -0.36, 0, 0.46, 0.76, 0.14, 0, { mat: hMat, cast: false });
+      box(backHair, 0, -0.74, 0.01, 0.40, 0.12, 0.10, 0, { mat: hMat, cast: false });
+      g.add(backHair); hairSways.push({ g: backHair, baseRz: 0, amp: 0.055 });
+      for (const sx of [-0.22, 0.22]) box(g, sx, 1.26, -0.02, 0.095, 0.48, 0.12, 0, { mat: hMat, cast: false });
+      // 右侧斜挎书包
+      const sideBag = new THREE.Group();
+      box(sideBag, 0.30, 0.78, -0.02, 0.14, 0.32, 0.28, cfg.bag);
+      box(sideBag, 0.36, 0.84, -0.02, 0.04, 0.14, 0.26, 0xF3ECE0, { cast: false });
+      g.add(sideBag);
+    } else if (cfg.hair === 'long_pony_brown') {
+      // 高扎长马尾 + 红色发圈 + 低位秀气双肩包（马尾高扬于书包之上随步摇曳！）
+      const ring = new THREE.Mesh(P_AVATAR_HAIR_RING_GEO, MAT(0xD4403A));
+      ring.position.set(0, 1.57, -0.24); ring.rotation.x = 0.45; g.add(ring);
+      const pony = new THREE.Group(); pony.position.set(0, 1.57, -0.25);
+      const pCone = new THREE.Mesh(P_AVATAR_LONG_PONY_GEO, hMat);
+      pCone.position.set(0, -0.28, -0.14); pCone.rotation.x = -2.62; pony.add(pCone);
+      sphere(pony, 0, -0.04, -0.04, 0.115, 0, { mat: hMat, cast: false });
+      g.add(pony); hairSways.push({ g: pony, baseRz: 0, amp: 0.14 });
+      for (const sx of [-0.20, 0.20]) box(g, sx, 1.38, 0.05, 0.065, 0.26, 0.07, 0, { mat: hMat, cast: false });
+      const bag = new THREE.Group();
+      box(bag, 0, 0.90, -0.21, 0.32, 0.36, 0.16, cfg.bag);
+      box(bag, 0, 0.82, -0.29, 0.24, 0.14, 0.04, 0xF3ECE0, { cast: false });
+      g.add(bag);
+    } else {
+      // 长双马尾（圆润柔顺垂在书包左右两侧，零穿模可爱辨识度拉满！）
+      for (const sx of [-1, 1]) {
+        const ring = new THREE.Mesh(P_AVATAR_HAIR_RING_GEO, MAT(0xD4403A));
+        ring.position.set(sx * 0.22, 1.50, -0.10); ring.rotation.y = sx * 0.55; g.add(ring);
+        const tw = new THREE.Group(); tw.position.set(sx * 0.23, 1.49, -0.11);
+        const tc = new THREE.Mesh(P_AVATAR_TWIN_LONG_GEO, hMat);
+        tc.position.set(sx * 0.05, -0.26, -0.05); tc.rotation.z = sx * 0.14; tc.rotation.x = 0.14; tw.add(tc);
+        const tip = new THREE.Mesh(P_TWIN_GEO, hMat);
+        tip.scale.set(0.68, 0.65, 0.68); tip.position.set(sx * 0.08, -0.52, -0.08); tip.rotation.x = Math.PI + 0.12; tw.add(tip);
+        g.add(tw); hairSways.push({ g: tw, baseRz: 0, amp: 0.11 });
+      }
+      const bag = new THREE.Group();
+      box(bag, 0, 0.92, -0.20, 0.32, 0.36, 0.16, cfg.bag);
+      box(bag, 0, 0.84, -0.28, 0.24, 0.14, 0.04, 0xF3ECE0, { cast: false });
+      g.add(bag);
+    }
+  } else {
+    // 男学生清爽利落短发 + 双肩书包
+    sphere(g, 0, 1.58, -0.04, 0.25, 0, { mat: hMat, sy: 0.86, cast: false });
+    sphere(g, 0, 1.65,  0.04, 0.215, 0, { mat: hMat, sx: 1.05, sy: 0.50, sz: 0.85, cast: false });
+    const bag = new THREE.Group();
+    box(bag, 0, 1.02, -0.22, 0.38, 0.44, 0.20, cfg.bag);
+    box(bag, 0, 0.92, -0.32, 0.28, 0.18, 0.05, 0xEDE6D8, { cast: false });
+    g.add(bag);
+  }
+  const umb = makeUmbrella(cfg.umb); g.add(umb); g.userData.umbrella = umb;
+  g.userData.legL = legL; g.userData.legR = legR; g.userData.armL = armL; g.userData.armR = armR;
+  g.userData.hairSways = hairSways; g.userData.isTeacher = false;
+  const spRec = {
+    body, baseSX: 1.0, baseSZ: 1.0, sleeveMat, forearms: foreMeshes, scarf,
+    girlLegs: isGirl ? legMeshes : null,
+    summerCol: cfg.shirt, autumnCol: cfg.shirt === 0xF2EFE8 ? 0xE5DDD0 : cfg.shirt, winterCol: cfg.winter,
+  };
+  seasonalPeople.push(spRec);
+  g.userData.seasonRec = spRec;
+  g.scale.setScalar(0.98);
+  return g;
+}
+
+function renderWalkRoleUI() {
+  const bodyEl = $('#walkRoleBody');
+  const btnEl = $('#walkRoleBtn');
+  const active = getActiveWalkRole();
+  if (btnEl) btnEl.textContent = `🧑 ${active.short}`;
+  if (!bodyEl) return;
+  const groups = ['男学生', '女学生', '老师'];
+  bodyEl.innerHTML = '';
+  groups.forEach((grp) => {
+    const items = WALK_AVATARS.filter((r) => r.group === grp);
+    const wrap = document.createElement('div');
+    const head = document.createElement('div');
+    head.className = 'walk-role-group-title';
+    head.innerHTML = `<span>${grp}</span><span class="walk-role-group-speed">${items[0].speedLabel}</span>`;
+    wrap.appendChild(head);
+    const grid = document.createElement('div');
+    grid.className = 'walk-role-grid' + (items.length === 2 ? ' cols-2' : '');
+    items.forEach((r) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'walk-role-card' + (r.id === walkRoleId ? ' active' : '');
+      b.dataset.role = r.id;
+      b.innerHTML = `<strong>${r.short}</strong><span>${r.tag}</span>`;
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setWalkRole(r.id, true);
+        if ($('#walkRolePanel')) $('#walkRolePanel').hidden = true;
+      });
+      grid.appendChild(b);
+    });
+    wrap.appendChild(grid);
+    bodyEl.appendChild(wrap);
+  });
+}
+
+function setWalkRole(roleId, fromUser = false) {
+  const cfg = WALK_AVATARS.find((r) => r.id === roleId) || WALK_AVATARS[0];
+  walkRoleId = cfg.id;
+  try { localStorage.setItem('px_walk_role', walkRoleId); } catch (_) {}
+  let mesh = walkAvatarCache.get(cfg.id);
+  if (!mesh) {
+    mesh = makeWalkAvatarMesh(cfg);
+    walkAvatarCache.set(cfg.id, mesh);
+    walkAvatar.add(mesh);
+  }
+  const curSeason = weatherMode === 'snow' ? 'winter' : (weatherMode === 'autumn' ? 'autumn' : (weatherMode === 'blossom' ? 'spring' : 'summer'));
+  if (mesh.userData.seasonRec) applySinglePersonSeason(mesh.userData.seasonRec, curSeason);
+  if (mesh.userData.umbrella) mesh.userData.umbrella.visible = (weatherMode === 'rain');
+  walkAvatarCache.forEach((m, id) => { m.visible = (id === cfg.id); });
+  walkAvatarActiveMesh = mesh;
+  renderWalkRoleUI();
+  if (fromUser && walkOn) {
+    if (!walkThirdPerson) setWalkViewMode(true);
+    const spTip = cfg.isTeacher ? '（老师从容慢步模式）' : '';
+    showWalkToast(`🧑 已切换为「${cfg.label}」${spTip}`, 2800);
+  }
+}
+setWalkRole(walkRoleId, false);
+
+/* ---------- 操场北角校园修缮成套施工车队（全关节动态挖掘机 + 自卸工程车 + 往返振动压路机 + 沙堆围挡） ---------- */
+const constructionSite = {
+  group: new THREE.Group(),
+  cab: null, boom: null, stick: null, bucket: null, sandLoad: null,
+  truckSand: null, fallingGrains: [], beacons: [], roller: null, rollerDrum: null,
+  sandPos: { x: 130.6, z: 0.2 }, truckPos: { x: 136.8, z: -6.0 },
+  cycleSec: 11.0, phase: 0, rollerPhase: 0,
+};
+{
+  const cg = constructionSite.group;
+  campus.add(cg);
+  const Y0 = GROUND_Y;
+  const engYellow = MAT(0xE8A820, { roughness: 0.42, metalness: 0.22 });
+  const engYellowDark = MAT(0xC98814, { roughness: 0.48, metalness: 0.20 });
+  const engIron = MAT(0x34383F, { roughness: 0.56, metalness: 0.42 });
+  const engChrome = MAT(0xDCE2E8, { roughness: 0.20, metalness: 0.85 });
+  const engCabGlass = MAT(0x2F485E, { roughness: 0.16, metalness: 0.35, transparent: true, opacity: 0.78 });
+  const engSandMat = MAT(0xD4B06A, { roughness: 0.96 });
+  const engSandDarkMat = MAT(0xB28B4E, { roughness: 0.96 });
+  const engOrange = MAT(0xE05528, { roughness: 0.55 });
+  const engWhite = MAT(0xF5F3EE, { roughness: 0.72 });
+  const engBlue = MAT(0x2E5D8C, { roughness: 0.62 });
+
+  // 1) 施工粗砂地坪（x: 122..148, z: -9.0..6.2，100% 避开红跑道北弯道与树丛！）
+  box(cg, 135.0, Y0 + 0.04, -1.4, 26.0, 0.08, 15.2, 0xC8B796, { cast: false });
+  addWalkCollider(122.0, 148.0, -9.0, 6.2);
+
+  // 2) 立体主黄沙土堆（位于挖掘机西侧，供铲斗反复挖掘）
+  const sandPile = new THREE.Group(); sandPile.position.set(130.6, Y0 + 0.08, 0.2);
+  const s1 = new THREE.Mesh(new THREE.ConeGeometry(2.35, 1.55, 9), engSandMat); s1.position.set(0, 0.76, 0); s1.scale.set(1.15, 1.0, 0.92); s1.castShadow = true; sandPile.add(s1);
+  const s2 = new THREE.Mesh(new THREE.ConeGeometry(1.65, 1.12, 8), engSandDarkMat); s2.position.set(-1.3, 0.54, 0.85); sandPile.add(s2);
+  const s3 = new THREE.Mesh(new THREE.ConeGeometry(1.45, 0.96, 8), engSandMat); s3.position.set(1.05, 0.46, 0.95); sandPile.add(s3);
+  cg.add(sandPile);
+
+  // 3) 全关节动态履带挖掘机（中心位于 136.5, Y0, -0.6）
+  const exc = new THREE.Group(); exc.position.set(136.5, Y0 + 0.08, -0.6); cg.add(exc);
+  // 左右履带 + 支重轮 + 中心回转座
+  for (const sx of [-1.12, 1.12]) {
+    box(exc, sx, 0.36, 0, 0.58, 0.66, 3.85, 0, { mat: engIron });
+    cyl(exc, sx, 0.36,  1.88, 0.35, 0.35, 0.56, 0, { rz: Math.PI / 2, seg: 10, mat: engIron });
+    cyl(exc, sx, 0.36, -1.88, 0.35, 0.35, 0.56, 0, { rz: Math.PI / 2, seg: 10, mat: engIron });
+    box(exc, sx, 0.72, 0, 0.50, 0.10, 3.30, 0, { mat: engYellowDark, cast: false });
+  }
+  box(exc, 0, 0.46, 0, 1.75, 0.34, 2.25, 0, { mat: engIron });
+  cyl(exc, 0, 0.76, 0, 0.82, 0.88, 0.28, 0, { seg: 12, mat: engIron });
+
+  // 360° 可回转上车体
+  const cab = new THREE.Group(); cab.position.set(0, 0.88, 0); exc.add(cab);
+  constructionSite.cab = cab;
+  // 主车身机舱 + 后配重 + 警示反光条 + 烟囱
+  box(cab, 0.22, 0.62, -0.25, 2.15, 1.12, 3.05, 0, { mat: engYellow });
+  box(cab, 0.22, 0.58, -1.82, 2.18, 0.96, 0.48, 0, { mat: engIron });
+  box(cab, 0.22, 0.56, -2.07, 1.80, 0.24, 0.04, 0xF5C238, { cast: false });
+  cyl(cab, 0.76, 1.48, -1.25, 0.08, 0.09, 0.78, 0, { seg: 8, mat: engIron });
+  // 左侧透明驾驶室 + 戴黄安全帽司机剪影
+  box(cab, -0.58, 1.16, 0.32, 1.06, 1.56, 1.62, 0, { mat: engCabGlass });
+  box(cab, -0.58, 1.98, 0.32, 1.12, 0.14, 1.72, 0, { mat: engYellow });
+  for (const [px, pz] of [[-1.08, -0.44], [-1.08, 1.08], [-0.08, -0.44], [-0.08, 1.08]]) {
+    box(cab, px, 1.16, pz, 0.08, 1.56, 0.08, 0, { mat: engIron, cast: false });
+  }
+  sphere(cab, -0.56, 1.38, 0.28, 0.18, 0xF2CCA6, { cast: false });
+  sphere(cab, -0.56, 1.48, 0.28, 0.20, 0xF5C228, { sy: 0.68, cast: false });
+  box(cab, -0.56, 1.02, 0.22, 0.38, 0.48, 0.28, 0xE06024, { cast: false });
+  // 顶部闪烁琥珀警示灯
+  const excBeaconMat = MAT(0xFFAA1D, { emissive: 0xFF9900, emissiveIntensity: 0.9, roughness: 0.25 });
+  const excBeacon = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.22, 8), excBeaconMat);
+  excBeacon.position.set(-0.58, 2.15, 0.05); cab.add(excBeacon);
+  constructionSite.beacons.push(excBeaconMat);
+
+  // 一级动臂（鹅颈大臂）
+  const boom = new THREE.Group(); boom.position.set(0.38, 0.52, 0.95); cab.add(boom);
+  constructionSite.boom = boom;
+  // 鹅颈两段箱梁 + 液压油缸
+  const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 2.35), engYellow);
+  b1.position.set(0, 0.86, 0.78); b1.rotation.x = -0.83; b1.castShadow = true; boom.add(b1);
+  const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.40, 1.98), engYellow);
+  b2.position.set(0, 2.12, 2.30); b2.rotation.x = -0.50; b2.castShadow = true; boom.add(b2);
+  // 动臂液压缸视觉件
+  const cyl1 = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.25, 8), engIron);
+  cyl1.position.set(0, 0.48, 0.85); cyl1.rotation.x = 0.75; boom.add(cyl1);
+  const rod1 = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 1.05, 8), engChrome);
+  rod1.position.set(0, 0.88, 1.22); rod1.rotation.x = 0.75; boom.add(rod1);
+  cyl(boom, 0, 2.55, 3.10, 0.14, 0.14, 0.52, 0, { rz: Math.PI / 2, seg: 8, mat: engIron });
+
+  // 二级斗杆（小臂）
+  const stick = new THREE.Group(); stick.position.set(0, 2.55, 3.10); boom.add(stick);
+  constructionSite.stick = stick;
+  const stBar = new THREE.Mesh(new THREE.BoxGeometry(0.30, 2.48, 0.34), engYellowDark);
+  stBar.position.set(0, -1.16, 0.22); stBar.rotation.x = -0.19; stBar.castShadow = true; stick.add(stBar);
+  const stCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.28, 8), engIron);
+  stCyl.position.set(0, -0.58, 0.44); stCyl.rotation.x = -0.20; stick.add(stCyl);
+  const stRod = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.96, 8), engChrome);
+  stRod.position.set(0, -1.42, 0.60); stRod.rotation.x = -0.20; stick.add(stRod);
+  cyl(stick, 0, -2.35, 0.45, 0.11, 0.11, 0.46, 0, { rz: Math.PI / 2, seg: 8, mat: engIron });
+
+  // 三级挖斗（铲斗 + 4 颗斗齿 + 动态黄沙块）
+  const bucket = new THREE.Group(); bucket.position.set(0, -2.35, 0.45); stick.add(bucket);
+  constructionSite.bucket = bucket;
+  box(bucket, 0, -0.44, -0.28, 0.96, 0.12, 0.78, 0, { mat: engIron }); // 斗底
+  box(bucket, 0, -0.10, -0.64, 0.96, 0.74, 0.12, 0, { mat: engIron }); // 斗背
+  box(bucket, -0.46, -0.16, -0.28, 0.10, 0.62, 0.76, 0, { mat: engIron }); // 左侧板
+  box(bucket,  0.46, -0.16, -0.28, 0.10, 0.62, 0.76, 0, { mat: engIron }); // 右侧板
+  for (const tx of [-0.34, -0.11, 0.11, 0.34]) {
+    box(bucket, tx, -0.44, 0.24, 0.09, 0.08, 0.30, 0, { mat: engChrome, cast: false });
+  }
+  const sandLoad = new THREE.Mesh(new THREE.SphereGeometry(0.46, 8, 6), engSandMat);
+  sandLoad.position.set(0, -0.14, -0.18); sandLoad.scale.set(0.95, 0.72, 0.88);
+  sandLoad.visible = false; bucket.add(sandLoad);
+  constructionSite.sandLoad = sandLoad;
+
+  // 倾倒时的 5 颗下落黄沙碎块
+  const grainGeo = new THREE.DodecahedronGeometry(0.18, 0);
+  for (let i = 0; i < 5; i++) {
+    const gm = new THREE.Mesh(grainGeo, i % 2 ? engSandDarkMat : engSandMat);
+    gm.visible = false; cg.add(gm);
+    constructionSite.fallingGrains.push({ m: gm, offX: (i - 2) * 0.22, offZ: ((i % 3) - 1) * 0.20, lag: i * 0.12 });
+  }
+
+  // 4) 配套自卸渣土工程大卡车（停在挖掘机北侧，货箱中心 136.8, -6.0，车头朝东）
+  const truck = new THREE.Group(); truck.position.set(138.2, Y0 + 0.08, -6.0); cg.add(truck);
+  // 车架大梁 + 6 只重型越野大轮胎（双后桥）
+  box(truck, 0, 0.78, 0, 7.6, 0.30, 2.25, 0, { mat: engIron });
+  for (const [wx, wz] of [[2.65, 1.18], [2.65, -1.18], [-0.95, 1.18], [-0.95, -1.18], [-2.55, 1.18], [-2.55, -1.18]]) {
+    cyl(truck, wx, 0.56, wz, 0.56, 0.56, 0.38, 0, { rx: Math.PI / 2, seg: 10, mat: engIron });
+    cyl(truck, wx, 0.56, wz > 0 ? wz + 0.06 : wz - 0.06, 0.28, 0.28, 0.32, 0xB8BEC4, { rx: Math.PI / 2, seg: 8, cast: false });
+  }
+  // 橘黄/工程橙驾驶室
+  box(truck, 2.55, 1.85, 0, 2.25, 1.88, 2.38, 0, { mat: engOrange });
+  box(truck, 3.69, 2.08, 0, 0.06, 0.88, 2.06, 0, { mat: engCabGlass, cast: false });
+  box(truck, 2.65, 2.08,  1.20, 1.32, 0.78, 0.05, 0, { mat: engCabGlass, cast: false });
+  box(truck, 2.65, 2.08, -1.20, 1.32, 0.78, 0.05, 0, { mat: engCabGlass, cast: false });
+  box(truck, 3.74, 1.05, 0, 0.14, 0.38, 2.42, 0, { mat: engIron });
+  // 蓝灰钢制自卸大货箱（西段，中心在世界 x=136.8, z=-6.0）
+  box(truck, -1.40, 1.08, 0, 5.05, 0.18, 2.48, 0, { mat: engBlue }); // 底板
+  box(truck, -1.40, 1.72,  1.18, 5.05, 1.24, 0.14, 0, { mat: engBlue }); // 南侧板
+  box(truck, -1.40, 1.72, -1.18, 5.05, 1.24, 0.14, 0, { mat: engBlue }); // 北侧板
+  box(truck,  1.06, 1.84, 0, 0.14, 1.46, 2.48, 0, { mat: engBlue }); // 前护板
+  box(truck, -3.86, 1.66, 0, 0.14, 1.12, 2.48, 0, { mat: engBlue }); // 后尾门
+  const truckSand = new THREE.Mesh(new THREE.ConeGeometry(1.75, 1.05, 10), engSandMat);
+  truckSand.position.set(-1.40, 1.62, 0); truckSand.scale.set(1.25, 0.85, 0.62);
+  truck.add(truckSand);
+  constructionSite.truckSand = truckSand;
+
+  // 5) 配套小型单钢轮振动压路机（工地西北侧缓慢往返压实路面！）
+  const roller = new THREE.Group(); roller.position.set(126.4, Y0 + 0.08, -5.2); cg.add(roller);
+  constructionSite.roller = roller;
+  const rollerDrum = new THREE.Group(); rollerDrum.position.set(1.38, 0.62, 0); roller.add(rollerDrum);
+  cyl(rollerDrum, 0, 0, 0, 0.62, 0.62, 1.72, 0x9CA3AA, { rx: Math.PI / 2, seg: 16 });
+  box(rollerDrum, 0, 0.61, 0, 0.12, 0.05, 1.70, 0x5B616A, { cast: false });
+  box(rollerDrum, 0, -0.61, 0, 0.12, 0.05, 1.70, 0x5B616A, { cast: false });
+  constructionSite.rollerDrum = rollerDrum;
+  box(roller, 0.05, 0.92, 0, 2.25, 0.86, 1.48, 0, { mat: engYellow });
+  box(roller, 1.18, 0.86,  0.90, 0.82, 0.34, 0.12, 0, { mat: engIron });
+  box(roller, 1.18, 0.86, -0.90, 0.82, 0.34, 0.12, 0, { mat: engIron });
+  for (const wz of [-0.78, 0.78]) cyl(roller, -0.92, 0.56, wz, 0.56, 0.56, 0.36, 0, { rx: Math.PI / 2, seg: 10, mat: engIron });
+  // 防滚顶棚 + 司机
+  for (const [px, pz] of [[-0.58, -0.58], [-0.58, 0.58], [0.58, -0.58], [0.58, 0.58]]) box(roller, px, 1.88, pz, 0.08, 1.10, 0.08, 0, { mat: engIron });
+  box(roller, 0, 2.46, 0, 1.38, 0.10, 1.32, 0, { mat: engYellow });
+  sphere(roller, 0.04, 1.82, 0, 0.17, 0xF2CCA6, { cast: false });
+  sphere(roller, 0.04, 1.92, 0, 0.19, 0xF5C228, { sy: 0.66, cast: false });
+  const rBeaconMat = MAT(0xFFAA1D, { emissive: 0xFF9900, emissiveIntensity: 0.8, roughness: 0.25 });
+  const rBeacon = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.18, 8), rBeaconMat);
+  rBeacon.position.set(0, 2.60, 0); roller.add(rBeacon);
+  constructionSite.beacons.push(rBeaconMat);
+
+  // 6) 水泥排水管材堆放 + 橙白施工路锥 + 蓝白围挡护栏 + 施工安全指示牌 + 2 位安全帽施工员
+  const pipeMat = MAT(0xB8B5AE, { roughness: 0.90 });
+  [[144.8, 0.44, 1.8], [144.8, 0.44, 2.75], [144.8, 0.44, 3.7], [144.8, 1.24, 2.28], [144.8, 1.24, 3.22]].forEach(([px, py, pz]) => {
+    cyl(cg, px, Y0 + 0.08 + py, pz, 0.42, 0.42, 3.2, 0, { rz: Math.PI / 2, seg: 12, mat: pipeMat });
+  });
+  const coneGeo = new THREE.ConeGeometry(0.24, 0.68, 8);
+  const coneBandGeo = new THREE.CylinderGeometry(0.11, 0.16, 0.14, 8);
+  const conePts = [
+    [122.6, 5.6], [126.4, 5.6], [130.2, 5.6], [134.0, 5.6], [137.8, 5.6], [141.6, 5.6], [145.4, 5.6],
+    [122.6, 2.2], [122.6, -1.2], [122.6, -4.6], [122.6, -8.2],
+  ];
+  conePts.forEach(([cx, cz]) => {
+    box(cg, cx, Y0 + 0.11, cz, 0.44, 0.06, 0.44, 0, { mat: engIron, cast: false });
+    const cm = new THREE.Mesh(coneGeo, engOrange); cm.position.set(cx, Y0 + 0.46, cz); cg.add(cm);
+    const cb = new THREE.Mesh(coneBandGeo, engWhite); cb.position.set(cx, Y0 + 0.50, cz); cg.add(cb);
+  });
+  // 南侧与西侧黄黑警示栏杆
+  for (let x = 124.5; x <= 144.5; x += 4.0) {
+    box(cg, x, Y0 + 0.72, 5.6, 3.4, 0.14, 0.08, x % 8 === 0 ? 0xF2B824 : 0x2B2E33, { cast: false });
+    box(cg, x, Y0 + 0.42, 5.6, 3.4, 0.10, 0.08, 0xF5F3EE, { cast: false });
+  }
+  for (let z = -6.4; z <= 3.6; z += 3.4) {
+    box(cg, 122.6, Y0 + 0.72, z, 0.08, 0.14, 3.0, 0xF2B824, { cast: false });
+    box(cg, 122.6, Y0 + 0.42, z, 0.08, 0.10, 3.0, 0xF5F3EE, { cast: false });
+  }
+  // 蓝白施工告示牌
+  box(cg, 124.2, Y0 + 1.05, 5.1, 0.10, 1.95, 0.10, 0, { mat: engIron });
+  box(cg, 126.8, Y0 + 1.05, 5.1, 0.10, 1.95, 0.10, 0, { mat: engIron });
+  const siteSign = new THREE.Mesh(
+    new THREE.BoxGeometry(2.9, 1.35, 0.10),
+    MAT(0xFFFFFF, { map: makeSignTex(['操场排水与跑道修缮', '机械作业 · 注意安全'], { bg: '#22558C', fg: '#FAF8F4', border: '#F5C238', font: 'bold 42px sans-serif', cw: 512, ch: 220 }) })
+  );
+  siteSign.position.set(125.5, Y0 + 1.68, 5.1); siteSign.castShadow = true; cg.add(siteSign);
+  // 2 位戴黄色安全帽、穿荧光橙反光背心的现场施工员
+  [[128.4, 3.6, 0.4], [141.6, 1.8, -1.9]].forEach(([wx, wz, wry]) => {
+    const wk = new THREE.Group(); wk.position.set(wx, Y0 + 0.08, wz); wk.rotation.y = wry;
+    for (const lx of [-0.12, 0.12]) {
+      const lm = new THREE.Mesh(P_LEG_GEO, pantNavyMat); lm.position.set(lx, 0.30, 0); wk.add(lm);
+      const sh = new THREE.Mesh(P_SHOE_GEO, shoeDarkMat); sh.position.set(lx, 0.05, 0.04); wk.add(sh);
+    }
+    const bd = new THREE.Mesh(P_TORSO_GEO, engOrange); bd.position.y = 0.96; bd.castShadow = true; wk.add(bd);
+    box(wk, 0, 0.92, 0, 0.49, 0.12, 0.38, 0xECEE54, { cast: false }); // 反光条
+    sphere(wk, 0, 1.50, 0, 0.22, 0xF2CCA6, { cast: false });
+    sphere(wk, 0, 1.60, 0, 0.24, 0xF5C228, { sy: 0.65, cast: false }); // 黄色安全帽
+    box(wk, 0, 1.54, 0.18, 0.26, 0.04, 0.16, 0xF5C228, { cast: false }); // 帽檐
+    cg.add(wk);
+  });
+}
 
 let walkToastTimer = null;
 function showWalkToast(msg, ms = 3200) {
@@ -4449,14 +4928,21 @@ if ($('#walkMapTpBtn')) $('#walkMapTpBtn').addEventListener('click', (e) => {
   showWalkToast(`⚡ 已前往「${mapSelectedPoi.name}」`);
   drawMinimap();
 });
+if ($('#walkRoleBtn')) $('#walkRoleBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const rlp = $('#walkRolePanel'), rp = $('#walkRoutePanel'), sp = $('#walkStampPanel');
+  if (rp) rp.hidden = true; if (sp) sp.hidden = true;
+  if (rlp) { rlp.hidden = !rlp.hidden; if (!rlp.hidden) renderWalkRoleUI(); }
+});
+if ($('#walkRoleClose')) $('#walkRoleClose').addEventListener('click', (e) => { e.stopPropagation(); $('#walkRolePanel').hidden = true; });
 if ($('#walkRouteBtn')) $('#walkRouteBtn').addEventListener('click', (e) => {
-  e.stopPropagation(); const rp = $('#walkRoutePanel'), sp = $('#walkStampPanel');
-  if (sp) sp.hidden = true; if (rp) { rp.hidden = !rp.hidden; if (!rp.hidden) renderRouteUI(); }
+  e.stopPropagation(); const rp = $('#walkRoutePanel'), sp = $('#walkStampPanel'), rlp = $('#walkRolePanel');
+  if (sp) sp.hidden = true; if (rlp) rlp.hidden = true; if (rp) { rp.hidden = !rp.hidden; if (!rp.hidden) renderRouteUI(); }
 });
 if ($('#walkRouteClose')) $('#walkRouteClose').addEventListener('click', (e) => { e.stopPropagation(); $('#walkRoutePanel').hidden = true; });
 if ($('#walkStampBtn')) $('#walkStampBtn').addEventListener('click', (e) => {
-  e.stopPropagation(); const sp = $('#walkStampPanel'), rp = $('#walkRoutePanel');
-  if (rp) rp.hidden = true; if (sp) { sp.hidden = !sp.hidden; if (!sp.hidden) renderStampUI(); }
+  e.stopPropagation(); const sp = $('#walkStampPanel'), rp = $('#walkRoutePanel'), rlp = $('#walkRolePanel');
+  if (rp) rp.hidden = true; if (rlp) rlp.hidden = true; if (sp) { sp.hidden = !sp.hidden; if (!sp.hidden) renderStampUI(); }
 });
 if ($('#walkStampClose')) $('#walkStampClose').addEventListener('click', (e) => { e.stopPropagation(); $('#walkStampPanel').hidden = true; });
 renderStampUI();
@@ -4531,6 +5017,7 @@ function setWalk(on, spotKey = null) {
     if (window.__resetWalkJoy) window.__resetWalkJoy();
     if (mapAutoOpenedByWalk) { mapAutoOpenedByWalk = false; setMapOpen(false); }
     setActiveNav(null); setNearbyNpc(null);
+    if ($('#walkRolePanel')) $('#walkRolePanel').hidden = true;
     if ($('#walkRoutePanel')) $('#walkRoutePanel').hidden = true;
     if ($('#walkStampPanel')) $('#walkStampPanel').hidden = true;
     if ($('#walkNpcModal')) $('#walkNpcModal').hidden = true;
@@ -4563,6 +5050,11 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') { setMapOpen(!mapOpen); return; }
   if (e.code === 'KeyP') { checkPhotoStampUnlock(); if (window.__pengxiOpenPostcard) window.__pengxiOpenPostcard(true); return; }
   if (walkOn && e.code === 'KeyV') { setWalkViewMode(!walkThirdPerson); return; }
+  if (walkOn && e.code === 'KeyC') {
+    const idx = WALK_AVATARS.findIndex((r) => r.id === walkRoleId);
+    setWalkRole(WALK_AVATARS[(idx + 1) % WALK_AVATARS.length].id, true);
+    return;
+  }
   if (walkOn && e.code === 'Escape') { setWalk(false); return; }
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyQ', 'KeyE'].includes(e.code)) {
     walkKeys[e.code] = true;
@@ -4998,6 +5490,19 @@ window.__pengxiDebug = {
   setWalk: (on, spot) => setWalk(on, spot),
   setWalkPose: (x, z, yaw, pitch = 0.04) => { walkCurY = getWalkGroundY(x, z); walkPos.set(x, walkCurY, z); walkYaw = walkYawTarget = yaw; walkPitch = walkPitchTarget = pitch; walkTarget = null; walkMarker.visible = false; },
   setWalkView: (tp) => setWalkViewMode(tp),
+  setWalkRole: (id) => setWalkRole(id, false),
+  getWalkRole: () => ({ id: walkRoleId, ...getActiveWalkRole() }),
+  getWalkRoles: () => WALK_AVATARS.map((r) => ({ id: r.id, group: r.group, label: r.label, speedMult: r.speedMult, isTeacher: r.isTeacher })),
+  setConstructionPhase: (sec) => { constructionSite.phase = sec % constructionSite.cycleSec; },
+  getConstructionState: () => ({
+    phase: Number(constructionSite.phase.toFixed(2)),
+    cabYaw: Number((constructionSite.cab?.rotation.y || 0).toFixed(3)),
+    boomRx: Number((constructionSite.boom?.rotation.x || 0).toFixed(3)),
+    stickRx: Number((constructionSite.stick?.rotation.x || 0).toFixed(3)),
+    bucketRx: Number((constructionSite.bucket?.rotation.x || 0).toFixed(3)),
+    sandLoadVisible: Boolean(constructionSite.sandLoad?.visible),
+    rollerX: Number((constructionSite.roller?.position.x || 0).toFixed(2)),
+  }),
   setJoy: (x, y) => { walkJoy.active = Math.hypot(x, y) > 0.05; walkJoy.x = x; walkJoy.y = y; if (!walkOn && walkJoy.active) { if (tourOn) setTour(false, true); } },
   getCam: () => ({ cam: [Number(camera.position.x.toFixed(2)), Number(camera.position.y.toFixed(2)), Number(camera.position.z.toFixed(2))], tgt: [Number(controls.target.x.toFixed(2)), Number(controls.target.y.toFixed(2)), Number(controls.target.z.toFixed(2))] }),
   getWalkState: () => ({ walkOn, walkThirdPerson, x: Number(walkPos.x.toFixed(2)), y: Number(walkCurY.toFixed(2)), z: Number(walkPos.z.toFixed(2)), yaw: Number(walkYaw.toFixed(4)), pitch: Number(walkPitch.toFixed(4)), yawTarget: Number(walkYawTarget.toFixed(4)), pitchTarget: Number(walkPitchTarget.toFixed(4)), nearby: walkNearbyRef?.title || null }),
@@ -5440,8 +5945,92 @@ function animate(now) {
     snowFlakeMesh.instanceMatrix.needsUpdate = true;
   }
 
+  // 操场北角成套施工车队实时作业动画（挖掘机 6 阶段挖沙/抬臂/回转/倒进自卸卡车 + 振动压路机前后碾压）
+  if (constructionSite.cab) {
+    const working = !isRain && !isNight;
+    const secT = now * 0.001;
+    const blink = working ? (0.45 + 0.95 * (0.5 + 0.5 * Math.sin(secT * 7.5))) : 0.25;
+    for (let bi = 0; bi < constructionSite.beacons.length; bi++) constructionSite.beacons[bi].emissiveIntensity = blink;
+    if (working && dtSim > 0) {
+      constructionSite.phase = (constructionSite.phase + dtSim) % constructionSite.cycleSec;
+      constructionSite.rollerPhase += dtSim * 0.55;
+    }
+    const ph = constructionSite.phase;
+    const smStep = (x) => { const c = clamp01(x); return c * c * (3 - 2 * c); };
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const YAW_SAND = -1.436, YAW_TRUCK = -3.09;
+    let cYaw = YAW_SAND, bRx = 0.06, sRx = -0.22, kRx = 0.15, sandVis = false, sandScale = 0.01, dumpK = 0;
+    if (!working) {
+      // 夜间或雷雨停工收臂待命
+      cYaw = -1.85; bRx = 0.12; sRx = 0.22; kRx = 0.45;
+    } else if (ph < 1.8) {
+      // 1) 伸臂下探切入沙堆
+      const t = smStep(ph / 1.8);
+      cYaw = YAW_SAND;
+      bRx = lerp(0.06, 0.26, t); sRx = lerp(-0.22, -0.56, t); kRx = lerp(0.15, -0.35, t);
+    } else if (ph < 3.6) {
+      // 2) 小臂向后拉收 + 铲斗向内卷合挖起满斗黄沙
+      const t = smStep((ph - 1.8) / 1.8);
+      cYaw = YAW_SAND;
+      bRx = lerp(0.26, 0.12, t); sRx = lerp(-0.56, 0.30, t); kRx = lerp(-0.35, 0.92, t);
+      sandVis = t > 0.22; sandScale = clamp01((t - 0.22) / 0.65);
+    } else if (ph < 5.6) {
+      // 3) 举高大臂 + 上车体回转 95° 对准自卸卡车货箱上方
+      const t = smStep((ph - 3.6) / 2.0);
+      cYaw = lerp(YAW_SAND, YAW_TRUCK, t);
+      bRx = lerp(0.12, -0.45, Math.min(1, t * 1.25));
+      sRx = lerp(0.30, -0.38, t);
+      kRx = lerp(0.92, 0.84, t);
+      sandVis = true; sandScale = 1.0;
+    } else if (ph < 7.6) {
+      // 4) 前伸小臂并向外翻转铲斗倾泻黄沙进自卸车斗
+      const t = smStep((ph - 5.6) / 2.0);
+      cYaw = YAW_TRUCK;
+      bRx = lerp(-0.45, -0.42, t); sRx = lerp(-0.38, -0.50, t); kRx = lerp(0.84, -0.74, t);
+      dumpK = clamp01((t - 0.15) / 0.75);
+      sandVis = dumpK < 0.85; sandScale = Math.max(0.05, 1.0 - dumpK * 1.15);
+    } else if (ph < 9.6) {
+      // 5) 收斗并平稳回转面向沙堆
+      const t = smStep((ph - 7.6) / 2.0);
+      cYaw = lerp(YAW_TRUCK, YAW_SAND, t);
+      bRx = lerp(-0.42, 0.06, t); sRx = lerp(-0.50, -0.22, t); kRx = lerp(-0.74, 0.15, t);
+    } else {
+      // 6) 短暂停顿准备下一铲
+      cYaw = YAW_SAND; bRx = 0.06; sRx = -0.22; kRx = 0.15;
+    }
+    constructionSite.cab.rotation.y = cYaw;
+    constructionSite.boom.rotation.x = bRx;
+    constructionSite.stick.rotation.x = sRx;
+    constructionSite.bucket.rotation.x = kRx;
+    constructionSite.sandLoad.visible = sandVis;
+    if (sandVis) constructionSite.sandLoad.scale.set(0.95 * sandScale, 0.72 * sandScale, 0.88 * sandScale);
+    // 倾倒阶段下落沙粒 + 卡车车厢沙堆微微增高
+    for (let gi = 0; gi < constructionSite.fallingGrains.length; gi++) {
+      const fg = constructionSite.fallingGrains[gi];
+      const u = clamp01((dumpK - fg.lag) * 2.1);
+      const show = working && dumpK > 0.05 && u > 0 && u < 1;
+      fg.m.visible = show;
+      if (show) {
+        fg.m.position.set(136.8 + fg.offX, GROUND_Y + 3.45 - u * u * 1.65, -6.0 + fg.offZ);
+        fg.m.rotation.set(u * 4.2 + gi, u * 3.1, gi);
+      }
+    }
+    if (constructionSite.truckSand) {
+      const fillBoost = 0.82 + 0.16 * Math.sin((ph / constructionSite.cycleSec) * Math.PI);
+      constructionSite.truckSand.scale.set(1.25, fillBoost, 0.62);
+    }
+    // 压路机慢速前后往返压实与滚轮自转
+    if (constructionSite.roller && constructionSite.rollerDrum) {
+      const offX = Math.sin(constructionSite.rollerPhase) * 1.9;
+      constructionSite.roller.position.x = 126.4 + offX;
+      constructionSite.rollerDrum.rotation.z = -offX / 0.62;
+    }
+  }
+
   campus.updateMatrixWorld(true);
   if (walkOn) {
+    const roleCfg = getActiveWalkRole();
+    const roleSpd = roleCfg.speedMult; // 学生 1.00，老师 0.58 从容慢步
     if (walkKeys.KeyQ) walkYawTarget += 1.65 * dt;
     if (walkKeys.KeyE) walkYawTarget -= 1.65 * dt;
     let yDiff = walkYawTarget - walkYaw;
@@ -5455,7 +6044,7 @@ function animate(now) {
     const joyMag = walkJoy.active ? Math.hypot(walkJoy.x, walkJoy.y) : 0;
     const usingJoy = joyMag > 0.12;
     const fIn = usingJoy ? walkJoy.y : fKey, rIn = usingJoy ? walkJoy.x : rKey;
-    const speed = usingJoy ? (7.5 + Math.min(1, joyMag) * 9.5) : ((walkKeys.ShiftLeft || walkKeys.ShiftRight) ? 24.0 : 13.5);
+    const speed = (usingJoy ? (7.5 + Math.min(1, joyMag) * 9.5) : ((walkKeys.ShiftLeft || walkKeys.ShiftRight) ? 24.0 : 13.5)) * roleSpd;
     let movedDist = 0;
     if (Math.abs(fIn) > 0.02 || Math.abs(rIn) > 0.02) {
       const len = Math.max(1, Math.hypot(fIn, rIn)), nf = fIn / len, nr = rIn / len;
@@ -5471,7 +6060,7 @@ function animate(now) {
       const dx = walkTarget.x - walkPos.x, dz = walkTarget.z - walkPos.z, d = Math.hypot(dx, dz);
       if (d < 0.75) { walkTarget = null; walkMarker.visible = false; }
       else {
-        const step = Math.min(d, 14.5 * dt);
+        const step = Math.min(d, 14.5 * roleSpd * dt);
         const res = resolveWalkPos(walkPos.x, walkPos.z, walkPos.x + (dx / d) * step, walkPos.z + (dz / d) * step);
         movedDist = Math.hypot(res.x - walkPos.x, res.z - walkPos.z);
         walkPos.x = res.x; walkPos.z = res.z;
@@ -5483,7 +6072,7 @@ function animate(now) {
         if (movedDist < step * 0.15) { walkTarget = null; walkMarker.visible = false; }
       }
     }
-    // 顺滑插值四级台地与 8 条斜坡道高程（爬坡与下石梯丝滑如电影摇臂！）
+    // 顺滑插值四级台地与斜坡道高程（爬坡与下石梯丝滑如电影摇臂！）
     const targetY = getWalkGroundY(walkPos.x, walkPos.z);
     walkCurY += (targetY - walkCurY) * Math.min(1, dt * 12.0);
     walkPos.y = walkCurY;
@@ -5494,25 +6083,46 @@ function animate(now) {
       walkRingPulse.scale.set(0.85 + pulse * 1.15, 0.85 + pulse * 1.15, 1);
       walkRingPulse.material.opacity = (1 - pulse) * 0.78;
     }
-    if (movedDist > 0.005) walkBob += movedDist * 1.25;
+    const bobAmp = roleCfg.isTeacher ? 0.048 : 0.082;
+    if (movedDist > 0.005) walkBob += movedDist * (roleCfg.isTeacher ? 1.05 : 1.28);
     walkAvatar.visible = walkThirdPerson;
-    walkAvatar.position.set(walkPos.x, walkCurY + 0.08 + (movedDist > 0.005 ? Math.abs(Math.sin(walkBob)) * 0.08 : 0), walkPos.z);
+    walkAvatar.position.set(walkPos.x, walkCurY + 0.08 + (movedDist > 0.005 ? Math.abs(Math.sin(walkBob)) * bobAmp : 0), walkPos.z);
     walkAvatar.rotation.y = walkYaw;
+
+    // 漫步主角腿臂与女生长发丝滑随步摆动（老师步态更稳重、手提包摆幅收敛）
+    if (walkAvatarActiveMesh) {
+      const ud = walkAvatarActiveMesh.userData;
+      if (movedDist > 0.003 && movedDist < 6) {
+        walkAvatarPhase += movedDist * (ud.isTeacher ? 2.55 : 3.15);
+        const s = Math.sin(walkAvatarPhase) * (ud.isTeacher ? 0.44 : 0.60);
+        if (ud.legL) ud.legL.rotation.x = s;
+        if (ud.legR) ud.legR.rotation.x = -s;
+        if (ud.armL) ud.armL.rotation.x = -s * (ud.isTeacher ? 0.62 : 0.74);
+        if (ud.armR) ud.armR.rotation.x = s * (ud.isTeacher ? 0.30 : 0.74);
+        if (ud.hairSways) ud.hairSways.forEach((hs) => { hs.g.rotation.z = hs.baseRz + Math.sin(walkAvatarPhase) * hs.amp; });
+      } else {
+        if (ud.legL) ud.legL.rotation.x *= 0.80;
+        if (ud.legR) ud.legR.rotation.x *= 0.80;
+        if (ud.armL) ud.armL.rotation.x *= 0.80;
+        if (ud.armR) ud.armR.rotation.x *= 0.80;
+        if (ud.hairSways) ud.hairSways.forEach((hs) => { hs.g.rotation.z *= 0.82; });
+      }
+    }
 
     const cp = Math.cos(walkPitch);
     if (walkThirdPerson) {
       const eb = walkJoy.elevBlend;
-      let camBack = 7.2 + eb * 2.2;
+      let camBack = 5.4 + eb * 1.4;
       const bdx = -Math.sin(walkYaw), bdz = -Math.cos(walkYaw);
       for (let t = 1.0; t >= 0.40; t -= 0.15) {
         if (!isWalkBlocked(walkPos.x + bdx * camBack * t, walkPos.z + bdz * camBack * t, 0.4)) { camBack *= t; break; }
       }
       const camX = walkPos.x + bdx * camBack, camZ = walkPos.z + bdz * camBack;
-      const camY = Math.max(walkCurY + 2.4, walkCurY + (4.5 + eb * 2.0) - Math.sin(walkPitch) * 2.6);
+      const camY = Math.max(walkCurY + 1.95, walkCurY + (2.85 + eb * 1.05) - Math.sin(walkPitch) * 2.2);
       _walkEye.set(camX, camY, camZ).applyMatrix4(campus.matrixWorld);
-      _walkLook.set(walkPos.x + Math.sin(walkYaw) * (10.5 + eb * 3.0), walkCurY + 2.2 + Math.sin(walkPitch) * 7.2, walkPos.z + Math.cos(walkYaw) * (10.5 + eb * 3.0)).applyMatrix4(campus.matrixWorld);
+      _walkLook.set(walkPos.x + Math.sin(walkYaw) * (7.2 + eb * 2.2), walkCurY + 1.18 + Math.sin(walkPitch) * 6.0, walkPos.z + Math.cos(walkYaw) * (7.2 + eb * 2.2)).applyMatrix4(campus.matrixWorld);
     } else {
-      const eyeY = walkCurY + 2.25 + (movedDist > 0.005 ? Math.sin(walkBob) * 0.06 : 0);
+      const eyeY = walkCurY + 2.25 + (roleCfg.eyeOffset || 0) + (movedDist > 0.005 ? Math.sin(walkBob) * 0.055 : 0);
       _walkEye.set(walkPos.x, eyeY, walkPos.z).applyMatrix4(campus.matrixWorld);
       _walkLook.set(walkPos.x + Math.sin(walkYaw) * cp * 14, eyeY + Math.sin(walkPitch) * 14, walkPos.z + Math.cos(walkYaw) * cp * 14).applyMatrix4(campus.matrixWorld);
     }
@@ -5848,8 +6458,8 @@ requestAnimationFrame(animate);
     dyBtn.addEventListener('click', () => {
       const id = dyBtn.dataset.id || 'ningjingDetyz';
       const done = () => {
-        dyBtn.textContent = `已复制抖音号：${id}`;
-        setTimeout(() => { dyBtn.textContent = `抖音号：${id}`; }, 2000);
+        dyBtn.textContent = '已复制';
+        setTimeout(() => { dyBtn.textContent = '复制号'; }, 2000);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(id).then(done).catch(() => {
