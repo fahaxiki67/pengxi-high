@@ -1,5 +1,13 @@
-import { buildingLOD } from './js/building-lod.js?v=25';
-import { batchCampus } from './js/campus-batches.js?v=25';
+import { buildingLOD } from './js/building-lod.js?v=26';
+import { batchCampus } from './js/campus-batches.js?v=26';
+import {
+  makePerson as makeSculptPerson,
+  makeFootShadow,
+  poseWalk,
+  poseGuide,
+  guideProxy,
+  makeCrowdSmoothGeos,
+} from './js/people.js?v=26';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -197,7 +205,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=25').then((r) => r.json()).then((data) => {
+fetch('data.json?v=26').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -3948,14 +3956,15 @@ const hairBlackMat = MAT(0x211A16, { roughness: 0.78 });
 const hairBrownMat = MAT(0x463022, { roughness: 0.78 });
 const winterCoatPalette = [0x263B59, 0x8A3336, 0x2F5246, 0xA68966, 0x3D4552, 0xC9C2B6, 0x5A3F5E];
 const scarfPalette = [0xC93832, 0xE8BA4A, 0x3B6E94, 0xE6DFD2, 0xC66B3A, 0x4A7C64];
-const P_LEG_GEO = new THREE.CylinderGeometry(0.082, 0.068, 0.48, 7);
+const CROWD_SMOOTH_GEOS = makeCrowdSmoothGeos();
+const P_LEG_GEO = CROWD_SMOOTH_GEOS.leg;
 const P_SOCK_GEO = new THREE.CylinderGeometry(0.072, 0.068, 0.14, 7);
-const P_SHOE_GEO = new THREE.BoxGeometry(0.14, 0.09, 0.24);
-const P_TORSO_GEO = new THREE.CapsuleGeometry(0.24, 0.40, 3, 7);
-const P_SKIRT_GEO = new THREE.CylinderGeometry(0.22, 0.38, 0.36, 10);
+const P_SHOE_GEO = CROWD_SMOOTH_GEOS.shoe;
+const P_TORSO_GEO = CROWD_SMOOTH_GEOS.torso;
+const P_SKIRT_GEO = CROWD_SMOOTH_GEOS.skirt;
 const P_HIP_GEO = new THREE.CylinderGeometry(0.23, 0.22, 0.22, 8);
-const P_ARM_UP_GEO = new THREE.CapsuleGeometry(0.074, 0.18, 2, 5);
-const P_ARM_DN_GEO = new THREE.CapsuleGeometry(0.062, 0.20, 2, 5);
+const P_ARM_UP_GEO = CROWD_SMOOTH_GEOS.armUp;
+const P_ARM_DN_GEO = CROWD_SMOOTH_GEOS.armDn;
 const P_PONY_GEO = new THREE.ConeGeometry(0.11, 0.44, 6);
 const P_TWIN_GEO = new THREE.ConeGeometry(0.085, 0.36, 5);
 const P_SCARF_RING_GEO = new THREE.CylinderGeometry(0.22, 0.24, 0.13, 8);
@@ -4116,8 +4125,10 @@ function makeTeacherPerson(suitCol, gender = 'male') {
   g.scale.setScalar(isFemale ? 1.10 : 1.16);
   return g;
 }
+let applySculptPeopleSeason = () => {};
 applyPeopleSeason = (season) => {
   for (let i = 0; i < seasonalPeople.length; i++) applySinglePersonSeason(seasonalPeople[i], season);
+  applySculptPeopleSeason(season);
 };
 
 // 400米标准田径场 16 人真实迷你 7v7 足球赛 + 128×64 经典黑白五边形足球（冬雪改留 3 位棉服赏雪同学！）
@@ -4552,19 +4563,94 @@ function stopSeasonShowcase() { if (!seasonShowcaseOn) return; seasonShowcaseOn 
    12.5 蓬溪四级立体台地顺坡自由漫步 + 左下角全局通用虚拟小摇杆
    ============================================================================ */
 const WALK_SPOTS = {
-  gate:     { x: 112,  z: -41,  yaw: -Math.PI / 2,    pitch: 0.04, name: '正门德才广场' },
-  wenchang: { x: 40,   z: -38,  yaw: -Math.PI / 2,    pitch: 0.14, name: '文昌大楼石梯' },
-  huaixi:   { x: -96,  z: -56,  yaw: -Math.PI * 0.52, pitch: 0.05, name: '怀昔园与书案路' },
-  canteen:  { x: -146, z: -118.2, yaw: -Math.PI * 0.72, pitch: 0.06, name: '高台沁馨苑食堂' },
-  gym:      { x: -44,  z: 122,  yaw: Math.PI * 0.5,   pitch: 0.10, name: '波浪体育馆高台' },
-  track:    { x: 64,   z: 88,   yaw: Math.PI * 0.45,  pitch: 0.05, name: '400米标准田径场' },
+  gate:     { x: 112,  z: -41,    yaw: -Math.PI / 2,    pitch: -0.16, name: '正门德才广场' },
+  wenchang: { x: 40,   z: -38,    yaw: -Math.PI / 2,    pitch: -0.14, name: '文昌大楼石梯' },
+  huaixi:   { x: -96,  z: -56,    yaw: -Math.PI * 0.52, pitch: -0.16, name: '怀昔园与书案路' },
+  canteen:  { x: -146, z: -118.2, yaw: -Math.PI * 0.72, pitch: -0.15, name: '高台沁馨苑食堂' },
+  gym:      { x: -44,  z: 122,    yaw: Math.PI * 0.5,   pitch: -0.15, name: '波浪体育馆高台' },
+  track:    { x: 64,   z: 88,     yaw: Math.PI * 0.45,  pitch: -0.16, name: '400米标准田径场' },
 };
 const walkPos = new THREE.Vector3(112, Y_PLAZA, -41);
 let walkCurY = Y_PLAZA;
-let walkYaw = -Math.PI / 2, walkPitch = 0.03, walkYawTarget = -Math.PI / 2, walkPitchTarget = 0.03;
+let walkYaw = -Math.PI / 2, walkPitch = -0.16, walkYawTarget = -Math.PI / 2, walkPitchTarget = -0.16;
+let walkAvatarYaw = -Math.PI / 2;
+let walkLookManualUntil = 0;
+let walkOrbit = null; // 漫步「↻ 绕一圈」状态机：{ time, angle, focus, paused, returnAngle?, returnFocus? }
+const walkJump = { y: 0, vy: 0, count: 0, flip: 0, landSquash: 0 };
+const walkAnim = { phase: 0, clock: 0, move: 0, run: 0, air: 0 };
 let walkTarget = null, walkBob = 0, walkThirdPerson = true, walkActiveSpot = 'gate', walkNearbyRef = null, walkNearbyTick = 0;
 let walkDragged = false;
 const walkKeys = Object.create(null);
+
+function syncWalkOrbitUI() {
+  const btn = $('#walkOrbitBtn');
+  if (!btn) return;
+  btn.hidden = !walkThirdPerson;
+  btn.dataset.state = !walkOrbit ? 'idle' : (walkOrbit.paused ? 'paused' : 'playing');
+  btn.textContent = !walkOrbit ? '↻ 绕一圈' : (walkOrbit.paused ? '↩ 归位' : 'Ⅱ 停在这');
+}
+function resetWalkOrbit() {
+  walkOrbit = null;
+  document.body.classList.remove('walk-orbit');
+  syncWalkOrbitUI();
+}
+function toggleWalkOrbit() {
+  if (!walkOn || !walkThirdPerson) return;
+  if (!walkOrbit) {
+    walkOrbit = { time: 0, angle: 0, focus: 0, paused: false };
+    document.body.classList.add('walk-orbit');
+  } else if (!walkOrbit.paused) {
+    walkOrbit.paused = true;
+  } else {
+    const a = walkOrbit.angle;
+    walkOrbit.paused = false;
+    walkOrbit.returnAngle = Math.atan2(Math.sin(a), Math.cos(a));
+    walkOrbit.returnFocus = walkOrbit.focus;
+    walkOrbit.time = 0;
+  }
+  syncWalkOrbitUI();
+}
+function updateWalkOrbit(dt) {
+  if (!walkOrbit) return;
+  const o = walkOrbit;
+  const ease = (t) => THREE.MathUtils.smoothstep(t, 0, 1);
+  o.time += dt;
+  if (o.returnAngle !== undefined) {
+    const k = 1 - ease(o.time / 0.55);
+    o.angle = o.returnAngle * k;
+    o.focus = o.returnFocus * k;
+    if (k <= 0.0001) resetWalkOrbit();
+  } else if (o.paused) {
+    o.focus += (1 - o.focus) * (1 - Math.exp(-dt * 6));
+  } else {
+    // 前 3 秒绕至正对面、正对面停 1 秒、后 3 秒回到原位，起止平滑拉近拉远
+    o.angle = Math.PI * (ease(o.time / 3) + ease((o.time - 4) / 3));
+    o.focus = ease(o.time / 0.85) * ease((7 - o.time) / 0.85);
+    if (o.time >= 7) resetWalkOrbit();
+  }
+}
+function updateJumpDotsUI() {
+  const dots = document.querySelectorAll('#walkJumpDots i');
+  dots.forEach((d, i) => d.classList.toggle('on', i < walkJump.count));
+  const btn = $('#walkJumpBtn');
+  if (btn) btn.classList.toggle('combo3', walkJump.count >= 3);
+}
+function triggerWalkJump() {
+  if (!walkOn) return false;
+  if (walkJump.count >= 3) return false;
+  walkJump.count += 1;
+  const impulses = [0, 8.4, 9.6, 11.0];
+  walkJump.vy = impulses[walkJump.count];
+  if (walkJump.count === 3) walkJump.flip = 0.001;
+  walkJump.landSquash = 0;
+  updateJumpDotsUI();
+  const btn = $('#walkJumpBtn');
+  if (btn) {
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 120);
+  }
+  return true;
+}
 
 // 轻点路面暖玉脉冲导航圈
 const walkMarker = new THREE.Group(); walkMarker.visible = false;
@@ -4574,37 +4660,73 @@ const walkRingPulse = new THREE.Mesh(new THREE.RingGeometry(0.74, 1.04, 24), new
 walkRingPulse.rotation.x = -Math.PI / 2;
 walkMarker.add(walkRingIn, walkRingPulse); campus.add(walkMarker);
 
-// 漫步多角色替身库：男学生（短发多造型）/ 女学生（长发裙装多造型）/ 老师（稳重慢步 0.58×）
+// 8 位蓬溪中学漫步主角（全面接入 js/people.js 雕塑级放样人物 + 四季换装 + 脚底软阴影 + 雨天撑伞 + 老师 0.58× 慢步）
 const WALK_AVATARS = [
-  { id: 'boy_blue',       group: '男学生', speedLabel: '步速正常 · 短发', label: '男学生 · 蓝白校服', short: '蓝白校服', tag: '短发 · 校服长裤', isTeacher: false, gender: 'male',   speedMult: 1.0,  eyeOffset: 0.0,  shirt: 0x3E6E96, winter: 0x263B59, pants: 0x25344A, hair: 'short_black',         bag: 0x244F45, umb: 0xC44D36 },
-  { id: 'boy_white',      group: '男学生', speedLabel: '步速正常 · 短发', label: '男学生 · 白衬衣',   short: '白衬衣',   tag: '微棕短发 · 领带', isTeacher: false, gender: 'male',   speedMult: 1.0,  eyeOffset: 0.0,  shirt: 0xF2EFE8, winter: 0x3A4756, pants: 0x233247, hair: 'short_brown',         bag: 0x2E3F57, umb: 0x3D6E96 },
-  { id: 'boy_sport',      group: '男学生', speedLabel: '步速正常 · 短发', label: '男学生 · 运动卫衣', short: '运动卫衣', tag: '短发 · 砖红卫衣', isTeacher: false, gender: 'male',   speedMult: 1.0,  eyeOffset: 0.0,  shirt: 0xB84A3A, winter: 0x7A2F2D, pants: 0x29323E, hair: 'short_black',         bag: 0x4A545E, umb: 0x2C6E58 },
-  { id: 'girl_long',      group: '女学生', speedLabel: '步速正常 · 长发裙装', label: '女学生 · 披肩长发', short: '披肩长发', tag: '及腰长发 · 蓝裙', isTeacher: false, gender: 'female', speedMult: 1.0,  eyeOffset: -0.05,shirt: 0xEEF2F7, winter: 0xC8BFA8, skirt: 0x243B5C, tie: 0xC43B3B, hair: 'long_straight_black', bag: 0xB68A5A, bagStyle: 'side', umb: 0xD96C7E },
-  { id: 'girl_pony',      group: '女学生', speedLabel: '步速正常 · 长发裙装', label: '女学生 · 高马尾红裙', short: '高马尾红裙', tag: '长马尾 · 红百褶裙', isTeacher: false, gender: 'female', speedMult: 1.0,  eyeOffset: -0.05,shirt: 0x527EA8, winter: 0x2F5246, skirt: 0x8A2E3B, tie: 0xF5EFE6, hair: 'long_pony_brown',     bag: 0x346355, bagStyle: 'low',  umb: 0xE6A545 },
-  { id: 'girl_twin',      group: '女学生', speedLabel: '步速正常 · 长发裙装', label: '女学生 · 双马尾开衫', short: '双马尾',   tag: '长双马尾 · 百褶裙', isTeacher: false, gender: 'female', speedMult: 1.0,  eyeOffset: -0.05,shirt: 0xE6C6A8, winter: 0x8A3336, skirt: 0x2B4263, tie: 0xB83A3A, hair: 'long_twin_black',     bag: 0x8C583A, bagStyle: 'low',  umb: 0x6B8EB8 },
-  { id: 'teacher_male',   group: '老师',   speedLabel: '从容慢步 · 0.58×', label: '男老师 · 儒雅西装', short: '男老师',   tag: '短发 · 慢步公文包', isTeacher: true,  gender: 'male',   speedMult: 0.58, eyeOffset: 0.20, suit: 0x293D54,  winter: 0x232933, hair: 'short_black',         umb: 0x243C58 },
-  { id: 'teacher_female', group: '老师',   speedLabel: '从容慢步 · 0.58×', label: '女老师 · 温婉套装裙', short: '女老师', tag: '长发 · 慢步过膝裙', isTeacher: true,  gender: 'female', speedMult: 0.58, eyeOffset: 0.14, suit: 0x8C424B,  winter: 0x5C2C34, hair: 'long_wave_black',     umb: 0x6E3D4B },
+  {
+    id: 'boy_blue', group: '男学生', speedLabel: '步速正常 · 短发', label: '男学生 · 蓝白校服', short: '蓝白校服', tag: '短发 · 校服长裤',
+    isTeacher: false, gender: 'male', speedMult: 1.0, eyeOffset: 0.0, umb: 0xC44D36,
+    profile: { cut: 'tousled', style: 'backpack', collar: true, tieColor: 0x243B5C, shirt: 0x3E6E96, pants: 0x25344A, winterColor: 0x263B59, scarfColor: 0xE8BA4A, bagColor: 0x244F45, hair: 0x211A16, skin: 0xF1C7A3, height: 0.96, whiteShoes: true },
+  },
+  {
+    id: 'boy_white', group: '男学生', speedLabel: '步速正常 · 短发', label: '男学生 · 白衬衣', short: '白衬衣', tag: '微棕短发 · 领带',
+    isTeacher: false, gender: 'male', speedMult: 1.0, eyeOffset: 0.0, umb: 0x3D6E96,
+    profile: { cut: 'crop', glasses: true, style: 'backpack', collar: true, tieColor: 0x243B5C, shirt: 0xF2EFE8, autumnColor: 0xE5DDD0, pants: 0x233247, winterColor: 0x3A4756, scarfColor: 0xD98A3A, bagColor: 0x2E3F57, hair: 0x463022, skin: 0xF1C7A3, height: 0.96, whiteShoes: true },
+  },
+  {
+    id: 'boy_sport', group: '男学生', speedLabel: '步速正常 · 短发', label: '男学生 · 运动卫衣', short: '运动卫衣', tag: '短发 · 砖红卫衣',
+    isTeacher: false, gender: 'male', speedMult: 1.02, eyeOffset: 0.0, umb: 0x2C6E58,
+    profile: { cut: 'side', style: 'backpack', collar: false, shirt: 0xB84A3A, pants: 0x29323E, winterColor: 0x7A2F2D, scarfColor: 0xE8BA4A, bagColor: 0x4A545E, hair: 0x211A16, skin: 0xEFC29C, height: 0.97, whiteShoes: true },
+  },
+  {
+    id: 'girl_long', group: '女学生', speedLabel: '步速正常 · 长发裙装', label: '女学生 · 披肩长发', short: '披肩长发', tag: '及腰长发 · 侧挎包',
+    isTeacher: false, gender: 'female', speedMult: 1.0, eyeOffset: -0.05, umb: 0xD96C7E,
+    profile: { cut: 'long', slim: true, style: 'skirt', collar: true, bowTie: true, tieColor: 0xC43B3B, bagType: 'sidebag', bagColor: 0xB68A5A, shirt: 0xEEF2F7, autumnColor: 0xE5DDD0, skirtColor: 0x243B5C, skirtTrim: 0xF5F2EA, winterColor: 0x8A3336, scarfColor: 0xE6DFD2, hair: 0x1F1916, skin: 0xF4CFB0, height: 0.94, ribbonColor: 0xA6343C },
+  },
+  {
+    id: 'girl_pony', group: '女学生', speedLabel: '步速正常 · 长发裙装', label: '女学生 · 高马尾红裙', short: '高马尾红裙', tag: '长马尾 · 红百褶裙',
+    isTeacher: false, gender: 'female', speedMult: 1.0, eyeOffset: -0.05, umb: 0xE6A545,
+    profile: { cut: 'pony', slim: true, style: 'skirt', collar: true, bowTie: true, tieColor: 0x243B5C, bagType: 'backpack', bagColor: 0x346355, accent: 0xD4403A, shirt: 0x527EA8, autumnColor: 0x486E94, skirtColor: 0x8A2E3B, skirtTrim: 0xF5F2EA, winterColor: 0x2F5246, scarfColor: 0xE8BA4A, hair: 0x463022, skin: 0xF4CFB0, height: 0.95 },
+  },
+  {
+    id: 'girl_twin', group: '女学生', speedLabel: '步速正常 · 长发裙装', label: '女学生 · 双马尾开衫', short: '双马尾', tag: '动态双马尾 · 百褶裙',
+    isTeacher: false, gender: 'female', speedMult: 1.0, eyeOffset: -0.05, umb: 0x6B8EB8,
+    profile: { cut: 'twin', slim: true, style: 'skirt', collar: true, bowTie: true, tieColor: 0xB83A3A, bagType: 'backpack', bagColor: 0x8C583A, accent: 0xD4403A, shirt: 0xE6C6A8, skirtColor: 0x2B4263, skirtTrim: 0xF5F2EA, winterColor: 0x8A3336, scarfColor: 0xC93832, hair: 0x1F1916, skin: 0xF4CFB0, height: 0.93 },
+  },
+  {
+    id: 'teacher_male', group: '老师', speedLabel: '从容慢步 · 0.58×', label: '男老师 · 儒雅西装', short: '男老师', tag: '短发 · 慢步公文包',
+    isTeacher: true, gender: 'male', speedMult: 0.58, eyeOffset: 0.20, umb: 0x243C58,
+    profile: { cut: 'side', glasses: true, style: 'briefcase', shirt: 0x293D54, pants: 0x232A34, winterColor: 0x232933, scarfColor: 0x3B6E94, innerColor: 0xFAF8F3, tieColor: 0x7A2A2A, bagColor: 0x4D3020, hair: 0x1F1B18, skin: 0xEDC29D, height: 1.10, widthScale: 0.92 },
+  },
+  {
+    id: 'teacher_female', group: '老师', speedLabel: '从容慢步 · 0.58×', label: '女老师 · 温婉套装裙', short: '女老师', tag: '长发 · 慢步过膝裙',
+    isTeacher: true, gender: 'female', speedMult: 0.58, eyeOffset: 0.14, umb: 0x6E3D4B,
+    profile: { cut: 'long', slim: true, style: 'longcoat', handTote: true, shirt: 0x8C424B, skirtColor: 0x8C424B, winterColor: 0x5C2C34, winterSkirtColor: 0x3A2E35, scarfColor: 0xE6DFD2, innerColor: 0xFAF6EE, bagColor: 0x5C3328, hair: 0x1F1815, skin: 0xF4CFB0, height: 1.05, widthScale: 0.88, noHairRibbon: true },
+  },
 ];
-const P_AVATAR_SKIRT_GEO = new THREE.CylinderGeometry(0.21, 0.44, 0.44, 14);
-const P_AVATAR_SKIRT_TRIM_GEO = new THREE.CylinderGeometry(0.425, 0.445, 0.036, 14);
-const P_AVATAR_LONG_PONY_GEO = new THREE.ConeGeometry(0.115, 0.68, 8);
-const P_AVATAR_TWIN_LONG_GEO = new THREE.CapsuleGeometry(0.064, 0.44, 3, 7);
-const P_AVATAR_HAIR_RING_GEO = new THREE.TorusGeometry(0.068, 0.022, 6, 12);
 
 const walkAvatar = new THREE.Group();
 walkAvatar.visible = false;
+const walkFootShadow = makeFootShadow(0.42);
+walkAvatar.add(walkFootShadow);
 campus.add(walkAvatar);
-const walkAvatarCache = new Map();
+const walkAvatarCache = new Map(); // `${roleId}:${season}` -> { parts, umb, holder }
+function normalizeWalkRoleId(id) {
+  if (id === 'teacher_fem') return 'teacher_female';
+  return WALK_AVATARS.some((r) => r.id === id) ? id : 'boy_blue';
+}
 let walkRoleId = (() => {
   try {
     const saved = localStorage.getItem('px_walk_role');
-    if (saved && WALK_AVATARS.some((r) => r.id === saved)) return saved;
+    if (saved) return normalizeWalkRoleId(saved);
   } catch (_) {}
   return 'boy_blue';
 })();
-let walkAvatarActiveMesh = null;
+let walkAvatarActiveEntry = null;
 let walkAvatarPhase = 0;
 
+function getCurrentSeasonKey() {
+  return weatherMode === 'snow' ? 'winter' : (weatherMode === 'autumn' ? 'autumn' : (weatherMode === 'blossom' ? 'spring' : 'summer'));
+}
 function getActiveWalkRole() {
   return WALK_AVATARS.find((r) => r.id === walkRoleId) || WALK_AVATARS[0];
 }
@@ -4620,187 +4742,23 @@ function applySinglePersonSeason(p, season) {
   if (p.skirtMat && p.summerSkirtCol !== undefined) p.skirtMat.color.setHex(isWin ? p.winterSkirtCol : p.summerSkirtCol);
   if (p.scarf) p.scarf.visible = isWin;
 }
-function makeWalkAvatarMesh(cfg) {
-  const g = new THREE.Group();
-  const hMat = cfg.hair.includes('brown') ? hairBrownMat : hairBlackMat;
-  const hairSways = [];
-  if (cfg.isTeacher) {
-    const isFemale = cfg.gender === 'female';
-    const legL = new THREE.Group(); legL.position.set(-0.125, 0.66, 0);
-    const legR = new THREE.Group(); legR.position.set( 0.125, 0.66, 0);
-    const legMeshes = [];
-    for (const lg of [legL, legR]) {
-      const lm = new THREE.Mesh(P_LEG_GEO, isFemale ? skinToneMat : pantNavyMat);
-      lm.position.y = -0.29; lm.scale.set(0.95, 1.18, 0.95); lg.add(lm); legMeshes.push(lm);
-      const sh = new THREE.Mesh(P_SHOE_GEO, shoeDarkMat); sh.position.set(0, -0.60, 0.05); lg.add(sh);
-    }
-    g.add(legL, legR);
-    let skirtMat = null;
-    if (isFemale) {
-      skirtMat = MAT(cfg.suit, { roughness: 0.84 });
-      const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.37, 0.66, 14), skirtMat);
-      sk.position.y = 0.64; g.add(sk);
-    }
-    const coatMat = MAT(cfg.suit, { roughness: 0.82 }), sleeveMat = MAT(cfg.suit, { roughness: 0.82 });
-    const coat = new THREE.Mesh(P_TORSO_GEO, coatMat); coat.position.y = 1.12; coat.scale.set(1.06, 1.15, 1.06); coat.castShadow = true; g.add(coat);
-    box(g, 0, 1.32, 0.21, 0.20, 0.24, 0.09, 0xFAF8F3, { cast: false });
-    if (!isFemale) box(g, 0, 1.24, 0.26, 0.055, 0.24, 0.03, 0x7A2A2A, { cast: false });
-    const armL = new THREE.Group(); armL.position.set(-0.32, 1.28, 0);
-    const armR = new THREE.Group(); armR.position.set( 0.32, 1.28, 0);
-    const foreMeshes = [];
-    for (const ag of [armL, armR]) {
-      const up = new THREE.Mesh(P_ARM_UP_GEO, sleeveMat); up.position.y = -0.12; ag.add(up);
-      const fm = new THREE.Mesh(P_ARM_DN_GEO, sleeveMat); fm.position.y = -0.35; ag.add(fm); foreMeshes.push(fm);
-    }
-    // 男老师手提公文包，女老师右手拎优雅皮质教案手提包（零与长发穿模）
-    const handBag = new THREE.Group(); handBag.position.set(0.08, -0.47, 0.04);
-    if (!isFemale) {
-      box(handBag, 0, 0, 0, 0.14, 0.34, 0.48, 0x4D3020);
-      box(handBag, 0.078, 0.02, -0.11, 0.02, 0.05, 0.04, 0xD8B45C, { cast: false });
-      box(handBag, 0.078, 0.02,  0.11, 0.02, 0.05, 0.04, 0xD8B45C, { cast: false });
-    } else {
-      box(handBag, 0, 0, 0, 0.12, 0.28, 0.36, 0x5C3328);
-      box(handBag, 0, 0.16, 0, 0.04, 0.10, 0.20, 0x3D2119, { cast: false });
-      box(handBag, 0.068, 0.02, 0, 0.02, 0.04, 0.07, 0xDFBF68, { cast: false });
-    }
-    armR.add(handBag);
-    g.add(armL, armR);
-    const scarf = new THREE.Group();
-    const scRing = new THREE.Mesh(P_SCARF_RING_GEO, MAT(isFemale ? 0xE6DFD2 : 0x3B6E94)); scRing.position.y = 1.44; scarf.add(scRing);
-    scarf.visible = false; g.add(scarf);
-    sphere(g, 0, 1.66, 0, 0.25, 0xF2CCA6, { cast: false });
-    addFaceFeatures(g, 1.66, 0.25, isFemale);
-    if (isFemale) {
-      sphere(g, 0, 1.72, -0.05, 0.265, 0, { mat: hMat, cast: false });
-      box(g, 0, 1.32, -0.16, 0.46, 0.72, 0.16, 0, { mat: hMat, cast: false });
-      for (const sx of [-0.22, 0.22]) box(g, sx, 1.44, -0.02, 0.09, 0.42, 0.12, 0, { mat: hMat, cast: false });
-    } else {
-      sphere(g, 0, 1.75, -0.04, 0.255, 0, { mat: hMat, sy: 0.86, cast: false });
-      sphere(g, 0, 1.82,  0.04, 0.21,  0, { mat: hMat, sx: 1.04, sy: 0.48, sz: 0.84, cast: false });
-    }
-    const umb = makeUmbrella(cfg.umb); umb.position.y = 0.18; g.add(umb); g.userData.umbrella = umb;
-    g.userData.legL = legL; g.userData.legR = legR; g.userData.armL = armL; g.userData.armR = armR;
-    g.userData.hairSways = hairSways; g.userData.isTeacher = true;
-    const spRec = {
-      body: coat, baseSX: 1.06, baseSZ: 1.06, sleeveMat, forearms: foreMeshes, scarf,
-      girlLegs: isFemale ? legMeshes : null, skirtMat, summerSkirtCol: cfg.suit, winterSkirtCol: 0x3A2E35,
-      summerCol: cfg.suit, autumnCol: cfg.suit, winterCol: cfg.winter,
-    };
-    seasonalPeople.push(spRec);
-    g.userData.seasonRec = spRec;
-    g.scale.setScalar(isFemale ? 1.08 : 1.14);
-    return g;
+function ensureWalkAvatarEntry(cfg, season) {
+  const sKey = (season === 'spring' || season === 'autumn' || season === 'winter') ? season : 'summer';
+  const cacheKey = `${cfg.id}:${sKey}`;
+  let entry = walkAvatarCache.get(cacheKey);
+  if (!entry) {
+    const holder = new THREE.Group();
+    const parts = makeSculptPerson(cfg.profile, sKey);
+    holder.add(parts.model);
+    const umb = makeUmbrella(cfg.umb || 0xC44D36);
+    umb.position.y = cfg.isTeacher ? 0.16 : 0.04;
+    holder.add(umb);
+    holder.visible = false;
+    walkAvatar.add(holder);
+    entry = { parts, umb, holder, season: sKey, roleId: cfg.id };
+    walkAvatarCache.set(cacheKey, entry);
   }
-
-  // 男学生 / 女学生精致校园造型（女生突出长发与大摆百褶裙，书包零穿模避开长发！）
-  const isGirl = cfg.gender === 'female';
-  const bodyMat = MAT(cfg.shirt), sleeveMat = MAT(cfg.shirt);
-  const legMat = isGirl ? skinToneMat : MAT(cfg.pants || 0x25344A, { roughness: 0.82 });
-  const legL = new THREE.Group(); legL.position.set(-0.125, 0.56, 0);
-  const legR = new THREE.Group(); legR.position.set( 0.125, 0.56, 0);
-  const legMeshes = [];
-  for (const lg of [legL, legR]) {
-    const lm = new THREE.Mesh(P_LEG_GEO, legMat); lm.position.y = -0.24; lm.castShadow = !IS_MOBILE; lg.add(lm); legMeshes.push(lm);
-    if (isGirl) { const sk = new THREE.Mesh(P_SOCK_GEO, shoeWhiteMat); sk.position.y = -0.40; lg.add(sk); }
-    const sh = new THREE.Mesh(P_SHOE_GEO, isGirl ? shoeDarkMat : shoeWhiteMat); sh.position.set(0, -0.51, 0.045); lg.add(sh);
-  }
-  g.add(legL, legR);
-
-  const body = new THREE.Mesh(P_TORSO_GEO, bodyMat); body.position.y = 0.94; body.castShadow = true; g.add(body);
-  box(g, 0, 1.18, 0.21, 0.20, 0.12, 0.08, 0xFAF8F3, { cast: false });
-  box(g, 0, 1.12, 0.24, isGirl ? 0.15 : 0.07, isGirl ? 0.085 : 0.22, 0.05, isGirl ? (cfg.tie || 0xB83A3A) : 0x243B5C, { cast: false });
-  if (isGirl) {
-    const skirtMat = MAT(cfg.skirt, { roughness: 0.84 });
-    const skirt = new THREE.Mesh(P_AVATAR_SKIRT_GEO, skirtMat); skirt.position.y = 0.61; skirt.castShadow = true; g.add(skirt);
-    const trim = new THREE.Mesh(P_AVATAR_SKIRT_TRIM_GEO, MAT(0xF5F2EA, { roughness: 0.8 })); trim.position.y = 0.415; g.add(trim);
-  } else {
-    const hip = new THREE.Mesh(P_HIP_GEO, legMat); hip.position.y = 0.64; g.add(hip);
-  }
-
-  const armL = new THREE.Group(); armL.position.set(-0.30, 1.12, 0);
-  const armR = new THREE.Group(); armR.position.set( 0.30, 1.12, 0);
-  const foreMeshes = [];
-  for (const ag of [armL, armR]) {
-    const up = new THREE.Mesh(P_ARM_UP_GEO, sleeveMat); up.position.y = -0.10; ag.add(up);
-    const fm = new THREE.Mesh(P_ARM_DN_GEO, skinToneMat); fm.position.y = -0.31; ag.add(fm); foreMeshes.push(fm);
-  }
-  g.add(armL, armR);
-
-  const scarf = new THREE.Group();
-  const scRing = new THREE.Mesh(P_SCARF_RING_GEO, MAT(isGirl ? 0xC93832 : 0xE8BA4A)); scRing.position.y = 1.27; scarf.add(scRing);
-  box(scarf, 0.09, 1.09, 0.20, 0.12, 0.30, 0.07, isGirl ? 0xC93832 : 0xE8BA4A, { rz: -0.12, cast: false });
-  scarf.visible = false; g.add(scarf);
-
-  sphere(g, 0, 1.49, 0, 0.24, 0xF2CCA6, { cast: false });
-  addFaceFeatures(g, 1.49, 0.24, isGirl);
-
-  // 头发与书包精准防穿模组合
-  if (isGirl) {
-    sphere(g, 0, 1.56, -0.04, 0.258, 0, { mat: hMat, cast: false });
-    if (cfg.hair === 'long_straight_black') {
-      // 披肩及腰长直发 + 侧肩斜挎帆布书包（后背 100% 完整展示长发零穿模！）
-      const backHair = new THREE.Group(); backHair.position.set(0, 1.52, -0.17);
-      box(backHair, 0, -0.36, 0, 0.46, 0.76, 0.14, 0, { mat: hMat, cast: false });
-      box(backHair, 0, -0.74, 0.01, 0.40, 0.12, 0.10, 0, { mat: hMat, cast: false });
-      g.add(backHair); hairSways.push({ g: backHair, baseRz: 0, amp: 0.055 });
-      for (const sx of [-0.22, 0.22]) box(g, sx, 1.26, -0.02, 0.095, 0.48, 0.12, 0, { mat: hMat, cast: false });
-      // 右侧斜挎书包
-      const sideBag = new THREE.Group();
-      box(sideBag, 0.30, 0.78, -0.02, 0.14, 0.32, 0.28, cfg.bag);
-      box(sideBag, 0.36, 0.84, -0.02, 0.04, 0.14, 0.26, 0xF3ECE0, { cast: false });
-      g.add(sideBag);
-    } else if (cfg.hair === 'long_pony_brown') {
-      // 高扎长马尾 + 红色发圈 + 低位秀气双肩包（马尾高扬于书包之上随步摇曳！）
-      const ring = new THREE.Mesh(P_AVATAR_HAIR_RING_GEO, MAT(0xD4403A));
-      ring.position.set(0, 1.57, -0.24); ring.rotation.x = 0.45; g.add(ring);
-      const pony = new THREE.Group(); pony.position.set(0, 1.57, -0.25);
-      const pCone = new THREE.Mesh(P_AVATAR_LONG_PONY_GEO, hMat);
-      pCone.position.set(0, -0.28, -0.14); pCone.rotation.x = -2.62; pony.add(pCone);
-      sphere(pony, 0, -0.04, -0.04, 0.115, 0, { mat: hMat, cast: false });
-      g.add(pony); hairSways.push({ g: pony, baseRz: 0, amp: 0.14 });
-      for (const sx of [-0.20, 0.20]) box(g, sx, 1.38, 0.05, 0.065, 0.26, 0.07, 0, { mat: hMat, cast: false });
-      const bag = new THREE.Group();
-      box(bag, 0, 0.90, -0.21, 0.32, 0.36, 0.16, cfg.bag);
-      box(bag, 0, 0.82, -0.29, 0.24, 0.14, 0.04, 0xF3ECE0, { cast: false });
-      g.add(bag);
-    } else {
-      // 长双马尾（圆润柔顺垂在书包左右两侧，零穿模可爱辨识度拉满！）
-      for (const sx of [-1, 1]) {
-        const ring = new THREE.Mesh(P_AVATAR_HAIR_RING_GEO, MAT(0xD4403A));
-        ring.position.set(sx * 0.22, 1.50, -0.10); ring.rotation.y = sx * 0.55; g.add(ring);
-        const tw = new THREE.Group(); tw.position.set(sx * 0.23, 1.49, -0.11);
-        const tc = new THREE.Mesh(P_AVATAR_TWIN_LONG_GEO, hMat);
-        tc.position.set(sx * 0.05, -0.26, -0.05); tc.rotation.z = sx * 0.14; tc.rotation.x = 0.14; tw.add(tc);
-        const tip = new THREE.Mesh(P_TWIN_GEO, hMat);
-        tip.scale.set(0.68, 0.65, 0.68); tip.position.set(sx * 0.08, -0.52, -0.08); tip.rotation.x = Math.PI + 0.12; tw.add(tip);
-        g.add(tw); hairSways.push({ g: tw, baseRz: 0, amp: 0.11 });
-      }
-      const bag = new THREE.Group();
-      box(bag, 0, 0.92, -0.20, 0.32, 0.36, 0.16, cfg.bag);
-      box(bag, 0, 0.84, -0.28, 0.24, 0.14, 0.04, 0xF3ECE0, { cast: false });
-      g.add(bag);
-    }
-  } else {
-    // 男学生清爽利落短发 + 双肩书包
-    sphere(g, 0, 1.58, -0.04, 0.25, 0, { mat: hMat, sy: 0.86, cast: false });
-    sphere(g, 0, 1.65,  0.04, 0.215, 0, { mat: hMat, sx: 1.05, sy: 0.50, sz: 0.85, cast: false });
-    const bag = new THREE.Group();
-    box(bag, 0, 1.02, -0.22, 0.38, 0.44, 0.20, cfg.bag);
-    box(bag, 0, 0.92, -0.32, 0.28, 0.18, 0.05, 0xEDE6D8, { cast: false });
-    g.add(bag);
-  }
-  const umb = makeUmbrella(cfg.umb); g.add(umb); g.userData.umbrella = umb;
-  g.userData.legL = legL; g.userData.legR = legR; g.userData.armL = armL; g.userData.armR = armR;
-  g.userData.hairSways = hairSways; g.userData.isTeacher = false;
-  const spRec = {
-    body, baseSX: 1.0, baseSZ: 1.0, sleeveMat, forearms: foreMeshes, scarf,
-    girlLegs: isGirl ? legMeshes : null,
-    summerCol: cfg.shirt, autumnCol: cfg.shirt === 0xF2EFE8 ? 0xE5DDD0 : cfg.shirt, winterCol: cfg.winter,
-  };
-  seasonalPeople.push(spRec);
-  g.userData.seasonRec = spRec;
-  g.scale.setScalar(0.98);
-  return g;
+  return entry;
 }
 
 function renderWalkRoleUI() {
@@ -4839,20 +4797,15 @@ function renderWalkRoleUI() {
 }
 
 function setWalkRole(roleId, fromUser = false) {
-  const cfg = WALK_AVATARS.find((r) => r.id === roleId) || WALK_AVATARS[0];
+  const normId = normalizeWalkRoleId(roleId);
+  const cfg = WALK_AVATARS.find((r) => r.id === normId) || WALK_AVATARS[0];
   walkRoleId = cfg.id;
   try { localStorage.setItem('px_walk_role', walkRoleId); } catch (_) {}
-  let mesh = walkAvatarCache.get(cfg.id);
-  if (!mesh) {
-    mesh = makeWalkAvatarMesh(cfg);
-    walkAvatarCache.set(cfg.id, mesh);
-    walkAvatar.add(mesh);
-  }
-  const curSeason = weatherMode === 'snow' ? 'winter' : (weatherMode === 'autumn' ? 'autumn' : (weatherMode === 'blossom' ? 'spring' : 'summer'));
-  if (mesh.userData.seasonRec) applySinglePersonSeason(mesh.userData.seasonRec, curSeason);
-  if (mesh.userData.umbrella) mesh.userData.umbrella.visible = (weatherMode === 'rain');
-  walkAvatarCache.forEach((m, id) => { m.visible = (id === cfg.id); });
-  walkAvatarActiveMesh = mesh;
+  const curSeason = getCurrentSeasonKey();
+  const entry = ensureWalkAvatarEntry(cfg, curSeason);
+  entry.umb.visible = (weatherMode === 'rain');
+  walkAvatarCache.forEach((e) => { e.holder.visible = (e === entry); });
+  walkAvatarActiveEntry = entry;
   renderWalkRoleUI();
   if (fromUser && walkOn) {
     if (!walkThirdPerson) setWalkViewMode(true);
@@ -5083,11 +5036,31 @@ function showWalkToast(msg, ms = 3200) {
   clearTimeout(walkToastTimer); walkToastTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
 
-// 左下角全局通用虚拟小摇杆（全景模式水平平移镜头，漫步模式控制人物爬坡上下四级台地）
-const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0 };
+// 左下角全局通用虚拟小摇杆（全景模式水平平移镜头；漫步模式持续移动满 2 秒触发 4× 火影跑，任意拐弯/掉头不断档，键盘换键留 0.16s 宽限）
+const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0, holdSec: 0, holdStartAt: 0, releaseSec: 0, fromKey: false, sprintReady: false, sprintEnabled: true };
 const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
 {
   const joyEl = $('#walkJoystick'), knobEl = $('#walkJoyKnob');
+  const sprintChip = $('#walkSprintChip'), jumpBtn = $('#walkJumpBtn');
+  if (sprintChip) {
+    const syncSprintChip = () => {
+      sprintChip.classList.toggle('active', walkJoy.sprintEnabled);
+      sprintChip.textContent = walkJoy.sprintEnabled ? '⚡ 快走 4×' : '🚶 正常 1×';
+    };
+    sprintChip.addEventListener('pointerdown', (e) => e.stopPropagation());
+    sprintChip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      walkJoy.sprintEnabled = !walkJoy.sprintEnabled;
+      syncSprintChip();
+    });
+    window.__syncSprintChip = syncSprintChip;
+  }
+  if (jumpBtn) {
+    jumpBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation(); e.preventDefault();
+      triggerWalkJump();
+    });
+  }
   if (joyEl && knobEl) {
     const MAX_R = 28;
     const setJoyVec = (cx0, cy0) => {
@@ -5100,9 +5073,13 @@ const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
     };
     const resetJoy = () => {
       walkJoy.active = false; walkJoy.pointerId = null; walkJoy.x = 0; walkJoy.y = 0;
-      joyEl.classList.remove('active'); knobEl.style.transform = 'translate(0px, 0px)';
+      walkJoy.holdSec = 0; walkJoy.holdStartAt = 0; walkJoy.releaseSec = 0; walkJoy.fromKey = false; walkJoy.sprintReady = false;
+      joyEl.classList.remove('active', 'sprinting');
+      if (sprintChip) sprintChip.hidden = true;
+      knobEl.style.transform = 'translate(0px, 0px)';
     };
     joyEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('#walkSprintChip')) return;
       e.stopPropagation(); e.preventDefault();
       walkJoy.active = true; walkJoy.pointerId = e.pointerId; joyEl.classList.add('active');
       if (walkOn) { walkTarget = null; walkMarker.visible = false; }
@@ -5126,13 +5103,14 @@ const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
 }
 
 /* ============================================================================
-   12.6 蓬溪四级台地 2D 小地图 + 3D 贴坡金色流光导航 + 3 条故事路线 + 6 枚摄影红章 + 6 处回忆人物
+   12.6 蓬溪四级台地 2D 小地图 + 3D 贴坡金色流光导航 + 3 条故事路线 + 6 枚摄影红章 + 10 位楼前向导 RPG 寻访
    ============================================================================ */
 const _camLocalP = new THREE.Vector3(), _camLocalFwd = new THREE.Vector3();
 let walkDoorCooldown = 0, walkLastDoorName = '';
 
 // 3D 地面贴坡流光金色引导线（自动随四级台地高程 getWalkGroundY 上下起伏！）
 const navLineGroup = new THREE.Group(); navLineGroup.visible = false;
+navLineGroup.userData.noBatch = true;
 const navPathPts = new Float32Array(28 * 3);
 const navPathGeo = new THREE.BufferGeometry();
 navPathGeo.setAttribute('position', new THREE.BufferAttribute(navPathPts, 3));
@@ -5150,69 +5128,376 @@ navBeaconCol.position.y = 3.4;
 navBeacon.add(navBeaconRing, navBeaconCol); navLineGroup.add(navBeacon);
 campus.add(navLineGroup);
 
-// 6 处蓬溪中学回忆人物触发点（脚底金环呼吸，走近弹出温暖蓬中往事+直通对应实拍老照！）
+// 10 位蓬溪中学全校楼前向导 NPC（近景雕塑精模 <34m 屈肘挥手迎宾 / 远景 40 面代理 >36m + 头顶 0 纹理轻标 + 集满 10/10 解锁「蓬中全校通」金章）
 const WALK_NPCS = [
   {
-    id: 'guard', name: '学苑路正门老保安', x: 138, z: -42, ry: -Math.PI * 0.6, role: 'teacher', suit: 0x243B55, gender: 'male',
+    id: 'guard', badge: '校门迎新', place: '学苑路正门 · 德才广场', name: '学苑路正门老保安', x: 138, z: -42, ry: -Math.PI * 0.6, suit: 0x243B55, isTeacher: true,
     text: '“学苑路 289 号大门一开，月假回家专车直接开进德才广场接娃！当年 2006 年从西街老校搬过来时，门前凤凰山还是光坡，如今满山青翠。”',
-    filter: F.gate,
+    hint: '💡 寻访接力：往北走几步就是背靠凤凰山的勤政楼，去一楼校史馆找老师聊聊百年蓬中吧！',
+    nextId: 'history', filter: F.gate,
+    profile: { style: 'security', cut: 'crop', shirt: 0x243B55, pants: 0x1D2A38, accent: 0x1E3349, winterColor: 0x1A2A3B, scarfColor: 0x3B6E94, hair: 0x231E1C, skin: 0xEBC09A, height: 1.08, widthScale: 0.92, umb: 0x243B55 },
   },
   {
-    id: 'history', name: '勤政楼校史馆老师', x: 76, z: -76, ry: 0.1, role: 'teacher', suit: 0x8C4A52, gender: 'female',
+    id: 'history', badge: '校史向导', place: '勤政楼 · 校史陈列馆', name: '勤政楼校史馆老师', x: 76, z: -76, ry: 0.1, suit: 0x8C4A52, isTeacher: true,
     text: '“勤政楼一楼就是校史陈列馆主馆：从 1014 年北宋跪象山学宫、1924 年西街创办县立初中，到 1930 年李青芝校长作《蓬溪中学校歌》，百年文脉全在这里。”',
-    filter: F.admin,
+    hint: '💡 寻访接力：勤政楼西侧紧挨着球顶天象馆，天文社同学正在门前等你呢！',
+    nextId: 'planet', filter: F.admin,
+    profile: { style: 'longcoat', cut: 'bob', slim: true, glasses: true, handTote: true, shirt: 0x8C4A52, skirtColor: 0x8C4A52, winterColor: 0x5E3138, winterSkirtColor: 0x45262B, scarfColor: 0xE6DFD2, bagColor: 0x5C3328, hair: 0x221A16, skin: 0xF3CCB0, height: 1.03, umb: 0x8C4A52 },
   },
   {
-    id: 'wenchang', name: '文昌大石梯老同桌', x: 26, z: -34, ry: 1.4, role: 'student', suit: 0x4B7FA8, girl: true,
+    id: 'planet', badge: '星空社团', place: '勤政楼西 · 天象馆', name: '天象馆天文社同学', x: 46, z: -78, ry: 0.3, suit: 0x3C6B8A, isTeacher: false,
+    text: '“这座银白测地线穹顶就是咱们的天象馆！每次社团夜观星象，从凤凰山麓望向赤城夜空，头顶银河与校园灯光交相辉映，特别让人着迷。”',
+    hint: '💡 寻访接力：往南下到文昌大楼中轴大石梯前，老同桌正抱着英语课本向你挥手！',
+    nextId: 'wenchang', filter: F.admin,
+    profile: { style: 'book', cut: 'crop', glasses: true, collar: true, shirt: 0x3C6B8A, pants: 0x25344A, accent: 0xE8BA4A, winterColor: 0x294A61, scarfColor: 0xE8BA4A, hair: 0x231B17, skin: 0xF1C7A3, height: 0.96, whiteShoes: true, umb: 0x3C6B8A },
+  },
+  {
+    id: 'wenchang', badge: '早读记忆', place: '文昌大楼 A–E 栋石梯', name: '文昌大石梯老同桌', x: 26, z: -34, ry: 1.4, suit: 0x4B7FA8, isTeacher: false,
     text: '“每天早读踩着铃声冲上文昌大楼这两段大石梯步，抬头看见「四川省示范高中」和「读活书、立大志、成人才、会运用」，跑喘了气也要抢在前排背英语！”',
-    filter: F.teaching,
+    hint: '💡 寻访接力：穿过文昌连廊往西登上三级台地，去怀昔园状元桥听学姐讲西街老校故事！',
+    nextId: 'huaixi', filter: F.teaching,
+    profile: { style: 'skirt', cut: 'pony', slim: true, collar: true, bowTie: true, tieColor: 0xB83A3A, bagType: 'backpack', bagColor: 0x346355, accent: 0xD4403A, shirt: 0x4B7FA8, skirtColor: 0x243B5C, skirtTrim: 0xF5F2EA, winterColor: 0x2E4E69, scarfColor: 0xC93832, hair: 0x3E2A1E, skin: 0xF4CFB0, height: 0.94, umb: 0x4B7FA8 },
   },
   {
-    id: 'huaixi', name: '怀昔园状元桥学姐', x: -112, z: -56, ry: 1.5, role: 'student', suit: 0x52887A, girl: true,
+    id: 'huaixi', badge: '老校乡愁', place: '怀昔园 · 状元桥', name: '怀昔园状元桥学姐', x: -112, z: -56, ry: 1.5, suit: 0x52887A, isTeacher: false,
     text: '“新校专门修了一座怀昔园，把西街 20 号老校区的红砖二道门「求是·团结」和青砖老楼微缩留了下来，傍晚站在状元桥看跪象池水面倒影最安逸。”',
-    filter: F.garden,
+    hint: '💡 寻访接力：沿着书案路往南走几步，明谦楼与文杰楼门前有物理老师等着呢！',
+    nextId: 'lab', filter: F.garden,
+    profile: { style: 'book', cut: 'long', slim: true, collar: true, shirt: 0x52887A, pants: 0x28384A, accent: 0xE6DFD2, winterColor: 0x375E54, scarfColor: 0xF2E4CF, hair: 0x211916, skin: 0xF4CFB0, height: 0.95, ribbonColor: 0xA6343C, umb: 0x52887A },
   },
   {
-    id: 'canteen', name: '沁馨苑干饭搭子', x: -144, z: -118.2, ry: 0.6, role: 'student', suit: 0xC47464, girl: false,
+    id: 'lab', badge: '实验课堂', place: '书案路 · 明谦/文杰楼', name: '明谦文杰楼物理老师', x: -98, z: -4, ry: 1.55, suit: 0xDCE4EC, isTeacher: true,
+    text: '“明谦楼和文杰楼中间那座标志性的外凸明黄弧面楼梯塔，全校一眼就能认出来！力学、电学、光学分组实验课全在这两栋楼里敲敲打打做出来的。”',
+    hint: '💡 寻访接力：沿着书案路一路向北攀上全校海拔最高的四级台地，去沁馨苑食堂找干饭搭子！',
+    nextId: 'canteen', filter: F.lab,
+    profile: { style: 'labcoat', cut: 'side', glasses: true, shirt: 0xEAEFF4, pants: 0x2A3544, winterColor: 0xCBD6E2, scarfColor: 0x3B6E94, hair: 0x231E1A, skin: 0xEDC29D, height: 1.08, widthScale: 0.92, umb: 0x4A6378 },
+  },
+  {
+    id: 'canteen', badge: '干饭先锋', place: '四级高台 · 沁馨苑食堂', name: '沁馨苑干饭搭子', x: -144, z: -118.2, ry: 0.6, suit: 0xC47464, isTeacher: false,
     text: '“全校海拔最高的地方就是高台沁馨苑！每次下课铃还没落音，大部队就顺着书案路和依山长梯步一路向上狂奔干饭，爬完这坡胃口直接翻倍！”',
-    filter: F.life,
+    hint: '💡 寻访接力：往南顺着生活区大道去三苑公寓与 2025 新综合楼前看看新变化吧！',
+    nextId: 'dorm', filter: F.life,
+    profile: { style: 'backpack', cut: 'tousled', shirt: 0xC47464, pants: 0x2B303A, bagColor: 0x2D4A44, winterColor: 0x8F493C, scarfColor: 0xE8BA4A, hair: 0x211B18, skin: 0xEFC29C, height: 0.97, whiteShoes: true, umb: 0xC47464 },
   },
   {
-    id: 'coach', name: '400米场体育老师', x: 64, z: 80, ry: 1.2, role: 'teacher', suit: 0xC44D36, gender: 'male',
-    text: '“2024 年刚完成大修的 400 米标准田径场，2026 年还承办了四川省「贡嘎杯」田径赛！抬头看蓝黄看台背后高台，就是那座银白波浪体育馆。”',
-    filter: F.sports,
+    id: 'dorm', badge: '生活管家', place: '三苑宿舍 · 2025 新综合楼', name: '三苑宿管阿姨', x: -134, z: 118, ry: 0.9, suit: 0x9B6252, isTeacher: true,
+    text: '“西边高台上就是文凰居、栖梧居、文凤居三苑学生公寓，对面原怡园地块 2025 年刚投用了这栋五层橙红新综合楼！晚自习回来熄灯前，高台晚风最凉快。”',
+    hint: '💡 寻访接力：往东穿过四片室外篮球场到波浪体育馆南门厅，篮球队长正在等你！',
+    nextId: 'gym', filter: F.life,
+    profile: { style: 'longcoat', cut: 'bun', slim: true, shirt: 0x9B6252, skirtColor: 0x5E3E37, winterColor: 0x734538, winterSkirtColor: 0x452D28, scarfColor: 0xF0E4CF, accent: 0xE8BA4A, hair: 0x2B1E18, skin: 0xF3CCB0, height: 1.01, umb: 0x9B6252 },
+  },
+  {
+    id: 'gym', badge: '球场热浪', place: '波浪体育馆 · 篮球场', name: '波浪体育馆篮球队长', x: -44, z: 114, ry: -1.4, suit: 0x2E5C8A, isTeacher: false,
+    text: '“咱们这座马鞍双曲银白波浪屋顶体育馆，是 2013 年建成的蓬中颜值担当！下午大课间室外四片篮球场场场爆满，下雨天大家就钻进馆里接着打全场！”',
+    hint: '💡 最后一站：顺着看台北端通道下到 400 米标准田径场，体育老师在跑道边等着压轴打卡！',
+    nextId: 'coach', filter: F.sports,
+    profile: { style: 'sport', cut: 'crop', shirt: 0x2E5C8A, pants: 0x232B36, winterColor: 0x1F3E5E, scarfColor: 0xE8BA4A, hair: 0x201B18, skin: 0xE9BB94, height: 0.99, whiteShoes: true, umb: 0x2E5C8A },
+  },
+  {
+    id: 'coach', badge: '田径教练', place: '400 米标准田径场', name: '400米场体育老师', x: 64, z: 80, ry: 1.2, suit: 0xC44D36, isTeacher: true,
+    text: '“2024 年刚完成大修的 400 米标准田径场，2026 年还承办了四川省「贡嘎杯」田径赛！周一清晨全校方阵升国旗，下午绿草坪上永远热火朝天。”',
+    hint: '💡 寻访圆满彩蛋：聊齐全部 10 位蓬中楼前向导，即可解锁专属「蓬中全校通」金边朱砂明信片印章！',
+    nextId: 'guard', filter: F.sports,
+    profile: { style: 'sport', cut: 'crop', shirt: 0xC44D36, pants: 0x252C36, winterColor: 0x8F3426, scarfColor: 0xE6DFD2, hair: 0x201B18, skin: 0xE9BB94, height: 1.08, widthScale: 0.92, whiteShoes: true, umb: 0xC44D36 },
   },
 ];
+
+const metNpcs = new Set(JSON.parse(localStorage.getItem('pengxi-npcs-v1') || '[]'));
+const saveMetNpcs = () => { try { localStorage.setItem('pengxi-npcs-v1', JSON.stringify([...metNpcs])); } catch (_) {} };
+let npcAutoPopup = localStorage.getItem('px_npc_auto') === '1';
+let npcQuestTargetId = null;
+const npcAutoCooldown = new Map();
+
+const npcRoot = new THREE.Group();
+npcRoot.userData.noBatch = true;
+campus.add(npcRoot);
 const npcRings = [];
+const npcClickTargets = [];
+const npcBadgesLayerEl = $('#npcBadgesLayer');
+
+function registerNpcClickable(root, npc) {
+  root.traverse((ch) => {
+    if (ch.isMesh) {
+      ch.userData.npcObj = npc;
+      npcClickTargets.push(ch);
+    }
+  });
+}
+function ensureNpcNear(npc, season) {
+  const key = (season === 'spring' || season === 'autumn' || season === 'winter') ? season : 'summer';
+  let rec = npc.nearCache.get(key);
+  if (!rec) {
+    rec = makeSculptPerson(npc.profile, key);
+    rec.model.visible = false;
+    npc.nearHolder.add(rec.model);
+    registerNpcClickable(rec.model, npc);
+    npc.nearCache.set(key, rec);
+  }
+  return rec;
+}
+function setNpcLodState(npc, showNear, season) {
+  npc.isNear = showNear;
+  npc.proxy.group.visible = !showNear;
+  const wantKey = (season === 'spring' || season === 'autumn' || season === 'winter') ? season : 'summer';
+  npc.proxy.topMat.color.setHex(wantKey === 'winter' ? (npc.profile.winterColor || npc.suit) : npc.suit);
+  if (showNear) {
+    const rec = ensureNpcNear(npc, wantKey);
+    npc.nearCache.forEach((r, k) => { r.model.visible = (k === wantKey); });
+    npc.activeNear = rec;
+  } else {
+    npc.nearCache.forEach((r) => { r.model.visible = false; });
+    npc.activeNear = null;
+  }
+}
+
 WALK_NPCS.forEach((npc, idx) => {
   const ny = getWalkGroundY(npc.x, npc.z);
-  const g = npc.role === 'teacher' ? makeTeacherPerson(npc.suit, npc.gender) : makeStudent(npc.suit, 0xC46556, npc.girl, 0.94);
-  g.position.set(npc.x, ny + 0.14, npc.z); g.rotation.y = npc.ry; g.userData.staticPose = true;
-  campus.add(g); npc.mesh = g;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.15, 22), new THREE.MeshBasicMaterial({ color: 0xF5BE42, side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false }));
-  ring.rotation.x = -Math.PI / 2; ring.position.set(npc.x, ny + 0.18, npc.z); campus.add(ring);
-  npcRings.push({ ring, phase: idx * 1.1 });
+  const g = new THREE.Group();
+  g.position.set(npc.x, ny + 0.02, npc.z);
+  g.rotation.y = npc.ry;
+  g.userData.staticPose = true;
+
+  const footShadow = makeFootShadow(0.40);
+  g.add(footShadow);
+
+  const proxy = guideProxy(npc.suit, npc.profile.height || 1.0);
+  g.add(proxy.group);
+  registerNpcClickable(proxy.group, npc);
+
+  const nearHolder = new THREE.Group();
+  g.add(nearHolder);
+
+  const umb = makeUmbrella(npc.profile.umb || 0x4A5A6E);
+  umb.position.y = npc.isTeacher ? 0.16 : 0.04;
+  g.add(umb);
+  g.userData.umbrella = umb;
+
+  npc.mesh = g;
+  npc.groundY = ny;
+  npc.proxy = proxy;
+  npc.nearHolder = nearHolder;
+  npc.nearCache = new Map();
+  npc.activeNear = null;
+  npc.isNear = false;
+  npc.curYaw = npc.ry;
+  npc.waveAmt = 0;
+  npc.badgeHeight = npc.isTeacher ? 2.42 : 2.16;
+  npcRoot.add(g);
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.70, 1.04, 22),
+    new THREE.MeshBasicMaterial({ color: 0xF5BE42, side: THREE.DoubleSide, transparent: true, opacity: 0.74, depthWrite: false })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(npc.x, ny + 0.06, npc.z);
+  npcRoot.add(ring);
+  npcRings.push({ ring, phase: idx * 1.1, npc });
+
+  if (npcBadgesLayerEl) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'npc-badge-chip';
+    chip.title = `${npc.name}（${npc.place}）`;
+    chip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openNpcDialog(npc, false);
+    });
+    npcBadgesLayerEl.appendChild(chip);
+    npc.badgeEl = chip;
+  }
 });
+
+applySculptPeopleSeason = (season) => {
+  const cfg = getActiveWalkRole();
+  const entry = ensureWalkAvatarEntry(cfg, season);
+  walkAvatarCache.forEach((e) => { e.holder.visible = (e === entry); });
+  walkAvatarActiveEntry = entry;
+  entry.umb.visible = (weatherMode === 'rain');
+  WALK_NPCS.forEach((npc) => {
+    setNpcLodState(npc, npc.isNear, season);
+    if (npc.mesh?.userData?.umbrella) npc.mesh.userData.umbrella.visible = (weatherMode === 'rain');
+  });
+};
+
+function refreshNpcBadges() {
+  WALK_NPCS.forEach((npc) => {
+    if (!npc.badgeEl) return;
+    const isTgt = npcQuestTargetId === npc.id;
+    const isDone = metNpcs.has(npc.id);
+    npc.badgeEl.classList.toggle('target', isTgt);
+    npc.badgeEl.classList.toggle('done', !isTgt && isDone);
+    npc.badgeEl.textContent = isTgt ? '★' : (isDone ? '✓' : '!');
+  });
+}
+
 let nearbyNpc = null;
+let activeDialogNpc = null;
 const npcPillEl = $('#walkNpcPill'), npcPillName = $('#walkNpcPillName'), npcModal = $('#walkNpcModal');
-function setNearbyNpc(npc) {
+
+function renderQuestUI() {
+  const cnt = metNpcs.size;
+  if ($('#walkQuestBtn')) $('#walkQuestBtn').textContent = `🎒 寻访 ${cnt}/${WALK_NPCS.length}`;
+  if ($('#walkQuestCount')) $('#walkQuestCount').textContent = String(cnt);
+  const autoBtn = $('#walkQuestAutoBtn');
+  if (autoBtn) {
+    autoBtn.classList.toggle('active', npcAutoPopup);
+    autoBtn.textContent = npcAutoPopup ? '自动招呼：开' : '自动招呼：关';
+  }
+  const cardBtn = $('#walkQuestCardBtn');
+  if (cardBtn) cardBtn.hidden = cnt < WALK_NPCS.length;
+  const descEl = $('#walkQuestDesc');
+  if (descEl) {
+    descEl.textContent = cnt >= WALK_NPCS.length
+      ? '🏆 已结识全校 10 位楼前向导！专属「蓬中全校通」金边朱砂章已解锁，可一键盖上 3:4 纪念明信片！'
+      : (cnt >= 5
+        ? `🎓 已结识 ${cnt}/10 位向导，继续寻访剩余 ${WALK_NPCS.length - cnt} 位解锁限定「蓬中全校通」明信片金章！`
+        : '走到全校 10 位楼前向导身旁听听蓬中故事，聊齐全部 10 位即可解锁限定「蓬中全校通」明信片金章！');
+  }
+  const listEl = $('#walkQuestList');
+  if (!listEl) return;
+  listEl.innerHTML = '';
+  WALK_NPCS.forEach((npc) => {
+    const met = metNpcs.has(npc.id);
+    const isTgt = npcQuestTargetId === npc.id;
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'walk-quest-item' + (met ? ' met' : '') + (isTgt ? ' target' : '');
+    item.innerHTML = `
+      <div class="walk-quest-item-l">
+        <strong>${esc(npc.name)}</strong>
+        <span>${esc(npc.place)} · ${esc(npc.badge)}</span>
+      </div>
+      <span class="walk-quest-status">${isTgt ? '★ 引导中' : (met ? '✓ 已拜访' : '🧭 前往')}</span>`;
+    item.addEventListener('click', (e) => {
+      e.stopPropagation();
+      npcQuestTargetId = npc.id;
+      if (!walkOn) setWalk(true, 'gate');
+      setActiveNav({ name: `${npc.name}（${npc.place}）`, x: npc.x, z: npc.z });
+      refreshNpcBadges();
+      renderQuestUI();
+      if ($('#walkQuestPanel')) $('#walkQuestPanel').hidden = true;
+      showWalkToast(`🧭 金线已指向「${npc.name}」，走近门前就会挥手相迎～`, 3200);
+    });
+    listEl.appendChild(item);
+  });
+}
+
+function guideToNextNpc(preferredId = null) {
+  let next = preferredId ? WALK_NPCS.find((n) => n.id === preferredId && !metNpcs.has(n.id)) : null;
+  if (!next) next = WALK_NPCS.find((n) => !metNpcs.has(n.id));
+  if (!next && preferredId) next = WALK_NPCS.find((n) => n.id === preferredId);
+  if (!next) next = WALK_NPCS[0];
+  npcQuestTargetId = next.id;
+  if (!walkOn) setWalk(true, 'gate');
+  setActiveNav({ name: `${next.name}（${next.place}）`, x: next.x, z: next.z });
+  refreshNpcBadges();
+  renderQuestUI();
+  showWalkToast(`👉 下一站指引：沿金线去找「${next.name}」（${next.place}）`, 3200);
+}
+
+function openNpcDialog(npc, isAuto = false) {
+  if (!npc || !npcModal) return;
+  activeDialogNpc = npc;
+  const wasMet = metNpcs.has(npc.id);
+  if (!wasMet) {
+    metNpcs.add(npc.id);
+    saveMetNpcs();
+    if (npcQuestTargetId === npc.id) { npcQuestTargetId = null; setActiveNav(null); }
+    refreshNpcBadges();
+    renderQuestUI();
+    if (metNpcs.size === 5) {
+      showWalkToast('🎓 已寻访 5/10 位蓬中向导！继续寻找其余 5 位解锁全校通金章～', 4000);
+    } else if (metNpcs.size >= WALK_NPCS.length) {
+      latestPostcardSeal = { title: '蓬中全校通', sub: '十楼寻访圆满', gold: true };
+      showWalkToast('🏆 寻访圆满！解锁限定称号「蓬中全校通」+ 专属金边朱砂明信片印章！', 5200);
+    }
+  } else if (npcQuestTargetId === npc.id) {
+    npcQuestTargetId = null; setActiveNav(null); refreshNpcBadges(); renderQuestUI();
+  }
+  if ($('#walkNpcBadge')) $('#walkNpcBadge').textContent = npc.badge || '校园向导';
+  $('#walkNpcTitle').textContent = npc.name;
+  $('#walkNpcText').textContent = npc.text;
+  const hintEl = $('#walkNpcHint');
+  if (hintEl) {
+    if (npc.hint) { hintEl.textContent = npc.hint; hintEl.hidden = false; }
+    else hintEl.hidden = true;
+  }
+  const nextBtn = $('#walkNpcNextBtn');
+  if (nextBtn) {
+    const nextTarget = WALK_NPCS.find((n) => n.id === npc.nextId && !metNpcs.has(n.id))
+      || WALK_NPCS.find((n) => !metNpcs.has(n.id))
+      || WALK_NPCS.find((n) => n.id === npc.nextId);
+    nextBtn.textContent = metNpcs.size >= WALK_NPCS.length
+      ? '🪪 领全校通明信片'
+      : `👉 下一站：${nextTarget.name}`;
+  }
+  npcModal.hidden = false;
+  if (npcPillEl) npcPillEl.hidden = true;
+}
+
+function setNearbyNpc(npc, dist = 99, nowMs = performance.now()) {
   nearbyNpc = npc;
   if (!npcPillEl || !npcPillName) return;
-  if (npc) { npcPillName.textContent = npc.name; npcPillEl.hidden = false; }
-  else { npcPillEl.hidden = true; if (npcModal) npcModal.hidden = true; }
+  if (npc && dist < 12.0) {
+    npcPillName.textContent = npc.name;
+    npcPillEl.hidden = Boolean(npcModal && !npcModal.hidden);
+    if (npcAutoPopup && !walkOrbit && dist < 5.6 && npcModal && npcModal.hidden) {
+      const lastAt = npcAutoCooldown.has(npc.id) ? npcAutoCooldown.get(npc.id) : -999999;
+      if (nowMs - lastAt > 60000) {
+        npcAutoCooldown.set(npc.id, nowMs);
+        openNpcDialog(npc, true);
+      }
+    }
+  } else {
+    npcPillEl.hidden = true;
+    if (npcModal && !npcModal.hidden && activeDialogNpc && (!npc || dist > 14.5 || npc.id !== activeDialogNpc.id)) {
+      npcModal.hidden = true;
+    }
+  }
 }
 if (npcPillEl) npcPillEl.addEventListener('click', (e) => {
-  e.stopPropagation(); if (!nearbyNpc || !npcModal) return;
-  $('#walkNpcTitle').textContent = nearbyNpc.name;
-  $('#walkNpcText').textContent = nearbyNpc.text;
-  npcModal.hidden = false;
+  e.stopPropagation();
+  if (!nearbyNpc) return;
+  openNpcDialog(nearbyNpc, false);
 });
 if ($('#walkNpcClose')) $('#walkNpcClose').addEventListener('click', (e) => { e.stopPropagation(); if (npcModal) npcModal.hidden = true; });
 if ($('#walkNpcPhotoBtn')) $('#walkNpcPhotoBtn').addEventListener('click', (e) => {
-  e.stopPropagation(); if (!nearbyNpc || !nearbyNpc.filter) return;
-  const list = nearbyNpc.filter();
-  openDrawer(nearbyNpc.name + ' · 相关实拍', list, `共 ${list.length} 幅实拍与档案，点击放大`);
+  e.stopPropagation();
+  const targetNpc = activeDialogNpc || nearbyNpc;
+  if (!targetNpc || !targetNpc.filter) return;
+  const list = targetNpc.filter();
+  if (npcModal) npcModal.hidden = true;
+  openDrawer(targetNpc.name + ' · 相关实拍', list, `共 ${list.length} 幅实拍与档案，点击放大`);
 });
+if ($('#walkNpcNextBtn')) $('#walkNpcNextBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (npcModal) npcModal.hidden = true;
+  if (metNpcs.size >= WALK_NPCS.length) {
+    latestPostcardSeal = { title: '蓬中全校通', sub: '十楼寻访圆满', gold: true };
+    if (window.__pengxiOpenPostcard) window.__pengxiOpenPostcard(true);
+  } else {
+    guideToNextNpc((activeDialogNpc || nearbyNpc)?.nextId || null);
+  }
+});
+if ($('#walkQuestAutoBtn')) $('#walkQuestAutoBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  npcAutoPopup = !npcAutoPopup;
+  try { localStorage.setItem('px_npc_auto', npcAutoPopup ? '1' : '0'); } catch (_) {}
+  renderQuestUI();
+  showWalkToast(npcAutoPopup ? '💬 已开启：走近向导自动展开对话卡' : '❗ 已改为手动点击感叹号或向导展开', 2600);
+});
+if ($('#walkQuestStartBtn')) $('#walkQuestStartBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  guideToNextNpc();
+  if ($('#walkQuestPanel')) $('#walkQuestPanel').hidden = true;
+});
+if ($('#walkQuestCardBtn')) $('#walkQuestCardBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  latestPostcardSeal = { title: '蓬中全校通', sub: '十楼寻访圆满', gold: true };
+  if (window.__pengxiOpenPostcard) window.__pengxiOpenPostcard(true);
+});
+refreshNpcBadges();
+renderQuestUI();
 
 // 蓬溪四级台地 2D 小地图 14 处地标（x: -268..164, z: -175..198）
 const MAP_POIS = [
@@ -5460,10 +5745,11 @@ function drawMinimap() {
     ctx.fillText(p.name, px, py + 3 + (p.dy || 0));
   });
 
-  // 6 处回忆人物金点
+  // 10 位楼前向导金点（已拜访墨绿 / 目标朱红 / 未拜访暖金）
   WALK_NPCS.forEach((npc) => {
     const [nx, ny] = mapToCanvas(npc.x, npc.z);
-    ctx.fillStyle = '#F5BE42'; ctx.beginPath(); ctx.arc(nx, ny, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = npcQuestTargetId === npc.id ? '#D94E3B' : (metNpcs.has(npc.id) ? '#244F45' : '#F5BE42');
+    ctx.beginPath(); ctx.arc(nx, ny, 2.7, 0, Math.PI * 2); ctx.fill();
   });
 
   // 导航金线
@@ -5529,26 +5815,40 @@ if ($('#walkMapTpBtn')) $('#walkMapTpBtn').addEventListener('click', (e) => {
   if (!walkOn) setWalk(true, 'gate');
   walkCurY = getWalkGroundY(mapSelectedPoi.tx, mapSelectedPoi.tz);
   walkPos.set(mapSelectedPoi.tx, walkCurY, mapSelectedPoi.tz);
-  walkYaw = walkYawTarget = mapSelectedPoi.yaw; walkPitch = walkPitchTarget = 0.05;
+  walkYaw = walkYawTarget = walkAvatarYaw = mapSelectedPoi.yaw; walkPitch = walkPitchTarget = -0.15;
   walkTarget = null; walkMarker.visible = false;
   showWalkToast(`⚡ 已前往「${mapSelectedPoi.name}」`);
   drawMinimap();
 });
+function closeAllWalkSidePanels(exceptEl = null) {
+  ['#walkRolePanel', '#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel'].forEach((sel) => {
+    const el = $(sel);
+    if (el && el !== exceptEl) el.hidden = true;
+  });
+}
 if ($('#walkRoleBtn')) $('#walkRoleBtn').addEventListener('click', (e) => {
   e.stopPropagation();
-  const rlp = $('#walkRolePanel'), rp = $('#walkRoutePanel'), sp = $('#walkStampPanel');
-  if (rp) rp.hidden = true; if (sp) sp.hidden = true;
+  const rlp = $('#walkRolePanel');
+  closeAllWalkSidePanels(rlp);
   if (rlp) { rlp.hidden = !rlp.hidden; if (!rlp.hidden) renderWalkRoleUI(); }
 });
 if ($('#walkRoleClose')) $('#walkRoleClose').addEventListener('click', (e) => { e.stopPropagation(); $('#walkRolePanel').hidden = true; });
+if ($('#walkQuestBtn')) $('#walkQuestBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const qp = $('#walkQuestPanel');
+  closeAllWalkSidePanels(qp);
+  if (qp) { qp.hidden = !qp.hidden; if (!qp.hidden) renderQuestUI(); }
+});
+if ($('#walkQuestClose')) $('#walkQuestClose').addEventListener('click', (e) => { e.stopPropagation(); $('#walkQuestPanel').hidden = true; });
+if ($('#walkOrbitBtn')) $('#walkOrbitBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleWalkOrbit(); });
 if ($('#walkRouteBtn')) $('#walkRouteBtn').addEventListener('click', (e) => {
-  e.stopPropagation(); const rp = $('#walkRoutePanel'), sp = $('#walkStampPanel'), rlp = $('#walkRolePanel');
-  if (sp) sp.hidden = true; if (rlp) rlp.hidden = true; if (rp) { rp.hidden = !rp.hidden; if (!rp.hidden) renderRouteUI(); }
+  e.stopPropagation(); const rp = $('#walkRoutePanel');
+  closeAllWalkSidePanels(rp); if (rp) { rp.hidden = !rp.hidden; if (!rp.hidden) renderRouteUI(); }
 });
 if ($('#walkRouteClose')) $('#walkRouteClose').addEventListener('click', (e) => { e.stopPropagation(); $('#walkRoutePanel').hidden = true; });
 if ($('#walkStampBtn')) $('#walkStampBtn').addEventListener('click', (e) => {
-  e.stopPropagation(); const sp = $('#walkStampPanel'), rp = $('#walkRoutePanel'), rlp = $('#walkRolePanel');
-  if (rp) rp.hidden = true; if (rlp) rlp.hidden = true; if (sp) { sp.hidden = !sp.hidden; if (!sp.hidden) renderStampUI(); }
+  e.stopPropagation(); const sp = $('#walkStampPanel');
+  closeAllWalkSidePanels(sp); if (sp) { sp.hidden = !sp.hidden; if (!sp.hidden) renderStampUI(); }
 });
 if ($('#walkStampClose')) $('#walkStampClose').addEventListener('click', (e) => { e.stopPropagation(); $('#walkStampPanel').hidden = true; });
 renderStampUI();
@@ -5597,11 +5897,13 @@ function walkStride(dx,dz,dist) {
 }
 function setWalkViewMode(thirdPerson) {
   walkThirdPerson = Boolean(thirdPerson);
+  if (!walkThirdPerson && walkOrbit) resetWalkOrbit();
   const vb = $('#walkViewBtn');
   if (vb) {
     vb.classList.toggle('active', !walkThirdPerson);
     vb.textContent = walkThirdPerson ? '👁 第一视角' : '🧍 背影视角';
   }
+  syncWalkOrbitUI();
   if (walkOn) { camera.fov = walkThirdPerson ? 48 : 52; camera.updateProjectionMatrix(); }
 }
 const walkViewBtnEl = $('#walkViewBtn');
@@ -5612,7 +5914,10 @@ function teleportWalkSpot(key) {
   walkActiveSpot = key;
   walkCurY = getWalkGroundY(sp.x, sp.z);
   walkPos.set(sp.x, walkCurY, sp.z);
-  walkYaw = walkYawTarget = sp.yaw; walkPitch = walkPitchTarget = sp.pitch;
+  walkYaw = walkYawTarget = walkAvatarYaw = sp.yaw; walkPitch = walkPitchTarget = sp.pitch;
+  walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
+  updateJumpDotsUI();
+  resetWalkOrbit();
   walkTarget = null; walkMarker.visible = false;
   document.querySelectorAll('#walkSpots button').forEach((b) => b.classList.toggle('active', b.dataset.spot === key));
 }
@@ -5640,16 +5945,18 @@ function setWalk(on, spotKey = null) {
     teleportWalkSpot(spotKey || 'gate');
     setWalkViewMode(walkThirdPerson);
     if (window.innerWidth > 760 && !mapOpen) { mapAutoOpenedByWalk = true; setMapOpen(true); }
-    showWalkToast('🚶 已落地蓬中四级台地！可顺着石梯步与斜坡道一路爬上沁馨苑', 3600);
+    showWalkToast('🚶 已落地蓬中四级台地！连跳 3 下前空翻，长移 2 秒触发 4× 火影跑', 3600);
   } else {
     walkTarget = null; walkMarker.visible = false; walkAvatar.visible = false;
+    walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
+    updateJumpDotsUI();
+    resetWalkOrbit();
     if (window.__resetWalkJoy) window.__resetWalkJoy();
     if (mapAutoOpenedByWalk) { mapAutoOpenedByWalk = false; setMapOpen(false); }
     setActiveNav(null); setNearbyNpc(null);
-    if ($('#walkRolePanel')) $('#walkRolePanel').hidden = true;
-    if ($('#walkRoutePanel')) $('#walkRoutePanel').hidden = true;
-    if ($('#walkStampPanel')) $('#walkStampPanel').hidden = true;
+    closeAllWalkSidePanels();
     if ($('#walkNpcModal')) $('#walkNpcModal').hidden = true;
+    WALK_NPCS.forEach((npc) => { if (npc.badgeEl) npc.badgeEl.style.display = 'none'; });
     for (const k in walkKeys) delete walkKeys[k];
     camera.fov = camera.aspect < 0.85 ? 46 : 34; camera.updateProjectionMatrix();
     camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update();
@@ -5678,6 +5985,11 @@ window.addEventListener('keydown', (e) => {
   if (!inCampus) return;
   if (e.code === 'KeyM') { setMapOpen(!mapOpen); return; }
   if (e.code === 'KeyP') { checkPhotoStampUnlock(); if (window.__pengxiOpenPostcard) window.__pengxiOpenPostcard(true); return; }
+  if (walkOn && e.code === 'Space') {
+    e.preventDefault();
+    if (!e.repeat) triggerWalkJump();
+    return;
+  }
   if (walkOn && e.code === 'KeyV') { setWalkViewMode(!walkThirdPerson); return; }
   if (walkOn && e.code === 'KeyC') {
     const idx = WALK_AVATARS.findIndex((r) => r.id === walkRoleId);
@@ -6006,11 +6318,15 @@ canvas.addEventListener('pointermove', (e) => {
   if (!ptrDown || (walkJoy.active && e.pointerId === walkJoy.pointerId)) return;
   const moved = Math.hypot(e.clientX - ptrDown[0], e.clientY - ptrDown[1]);
   if (walkOn) {
-    if (moved > 5) walkDragged = true;
+    if (moved > 5) {
+      walkDragged = true;
+      walkLookManualUntil = performance.now() + 2600;
+      if (walkOrbit) resetWalkOrbit();
+    }
     const dx = e.clientX - walkLastX, dy = e.clientY - walkLastY;
     walkLastX = e.clientX; walkLastY = e.clientY;
     const sens = IS_MOBILE ? 0.0052 : 0.0040;
-    // 统一四向「划哪看哪」手感：左划左看、右划右看、上划抬头、下划低头（与上下方向及左下摇杆转向一致）
+    // 统一四向「划哪看哪」手感：左划左看、右划右看、上划抬头、下划低头（站定时仅转镜头不转人物，360° 环看正面）
     walkYawTarget -= dx * sens;
     walkPitchTarget = Math.max(-0.52, Math.min(0.62, walkPitchTarget - dy * sens * 0.85));
     return;
@@ -6029,6 +6345,12 @@ canvas.addEventListener('pointerup', (e) => {
   const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(mouse, camera);
   if (walkOn) {
+    // 优先检测是否点击了 10 位楼前向导本体
+    const npcHits = raycaster.intersectObjects(npcClickTargets, false);
+    if (npcHits.length && npcHits[0].object.userData?.npcObj) {
+      openNpcDialog(npcHits[0].object.userData.npcObj, false);
+      return;
+    }
     // 漫步模式下轻点任意台地路面，发射射线落点并自动顺坡走到那里！
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -walkCurY);
     if (raycaster.ray.intersectPlane(plane, _hitW)) {
@@ -6219,12 +6541,12 @@ function auditTerrainAndRoads(routes=[]) {
 function teleport(x,z,yaw=walkYaw) {
   if(typeof x==='string' && Object.prototype.hasOwnProperty.call(WALK_SPOTS,x)) {teleportWalkSpot(x);return true;}
   if(![x,z,yaw].every(Number.isFinite)||isWalkBlocked(x,z)) return false;
-  walkCurY=getWalkGroundY(x,z);walkPos.set(x,walkCurY,z);walkYaw=walkYawTarget=yaw;
+  walkCurY=getWalkGroundY(x,z);walkPos.set(x,walkCurY,z);walkYaw=walkYawTarget=walkAvatarYaw=yaw;
   walkTarget=null; walkMarker.visible=false; return true;
 }
 window.__pengxiDebug = Object.freeze({
   lod:()=>({...lod.stats(),batch:syncCampus.audit(),angles:openWindows.map(w=>w.piv.rotation.y)}),
-  snow:async()=> (await import('./js/snow-audit.js?v=25')).audit(campus,snowMeshes,snowSupports),
+  snow:async()=> (await import('./js/snow-audit.js?v=26')).audit(campus,snowMeshes,snowSupports),
   getMetrics:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
     textures:renderer.info.memory.textures,jsHeap:performance.memory?.usedJSHeapSize/1048576 || null,
     mode:walkOn?'walk':tourOn?'tour':'overview',walkPos:{x:walkPos.x,y:walkPos.y,z:walkPos.z},groundY:getWalkGroundY(walkPos.x,walkPos.z)}),
@@ -6235,11 +6557,25 @@ window.__pengxiDebug = Object.freeze({
   setTime: (day, min) => { setDay(day, false); simMin = min; lastClockStr = ''; updateClockUI(simMin); },
   setWeather: (m) => setWeather(m, true),
   setWalk: (on, spot) => setWalk(on, spot),
-  setWalkPose: (x, z, yaw, pitch = 0.04) => { walkCurY = getWalkGroundY(x, z); walkPos.set(x, walkCurY, z); walkYaw = walkYawTarget = yaw; walkPitch = walkPitchTarget = pitch; walkTarget = null; walkMarker.visible = false; },
+  setWalkPose: (x, z, yaw, pitch = -0.16) => { walkCurY = getWalkGroundY(x, z); walkPos.set(x, walkCurY, z); walkYaw = walkYawTarget = walkAvatarYaw = yaw; walkPitch = walkPitchTarget = pitch; walkTarget = null; walkMarker.visible = false; },
   setWalkView: (tp) => setWalkViewMode(tp),
   setWalkRole: (id) => setWalkRole(id, false),
   getWalkRole: () => ({ id: walkRoleId, ...getActiveWalkRole() }),
   getWalkRoles: () => WALK_AVATARS.map((r) => ({ id: r.id, group: r.group, label: r.label, speedMult: r.speedMult, isTeacher: r.isTeacher })),
+  triggerJump: () => triggerWalkJump(),
+  toggleOrbit: () => toggleWalkOrbit(),
+  resetOrbit: () => resetWalkOrbit(),
+  setSprintEnabled: (v) => { walkJoy.sprintEnabled = Boolean(v); if (window.__syncSprintChip) window.__syncSprintChip(); },
+  openNpc: (id) => { const n = WALK_NPCS.find((x) => x.id === id); if (n) openNpcDialog(n, false); return Boolean(n); },
+  auditNpcs: () => ({
+    total: WALK_NPCS.length,
+    met: metNpcs.size,
+    metIds: [...metNpcs],
+    nearCount: WALK_NPCS.filter((n) => n.isNear).length,
+    blocked: WALK_NPCS.filter((n) => isWalkBlocked(n.x, n.z, 0.35)).map((n) => n.id),
+    list: WALK_NPCS.map((n) => ({ id: n.id, name: n.name, x: n.x, z: n.z, y: Number(n.groundY.toFixed(2)), isNear: n.isNear, waveAmt: Number(n.waveAmt.toFixed(2)), met: metNpcs.has(n.id) })),
+    seal: latestPostcardSeal,
+  }),
   setConstructionPhase: (sec) => { constructionSite.phase = sec % constructionSite.cycleSec; },
   getConstructionState: () => ({
     phase: Number(constructionSite.phase.toFixed(2)),
@@ -6252,7 +6588,20 @@ window.__pengxiDebug = Object.freeze({
   }),
   setJoy: (x, y) => { walkJoy.active = Math.hypot(x, y) > 0.05; walkJoy.x = x; walkJoy.y = y; if (!walkOn && walkJoy.active) { if (tourOn) setTour(false, true); } },
   getCam: () => ({ cam: [Number(camera.position.x.toFixed(2)), Number(camera.position.y.toFixed(2)), Number(camera.position.z.toFixed(2))], tgt: [Number(controls.target.x.toFixed(2)), Number(controls.target.y.toFixed(2)), Number(controls.target.z.toFixed(2))] }),
-  getWalkState: () => ({ walkOn, walkThirdPerson, x: Number(walkPos.x.toFixed(2)), y: Number(walkCurY.toFixed(2)), z: Number(walkPos.z.toFixed(2)), yaw: Number(walkYaw.toFixed(4)), pitch: Number(walkPitch.toFixed(4)), yawTarget: Number(walkYawTarget.toFixed(4)), pitchTarget: Number(walkPitchTarget.toFixed(4)), nearby: walkNearbyRef?.title || null }),
+  getWalkState: () => ({
+    walkOn, walkThirdPerson, x: Number(walkPos.x.toFixed(2)), y: Number(walkCurY.toFixed(2)), z: Number(walkPos.z.toFixed(2)),
+    yaw: Number(walkYaw.toFixed(4)), avatarYaw: Number(walkAvatarYaw.toFixed(4)), pitch: Number(walkPitch.toFixed(4)),
+    yawTarget: Number(walkYawTarget.toFixed(4)), pitchTarget: Number(walkPitchTarget.toFixed(4)),
+    holdSec: Number(walkJoy.holdSec.toFixed(2)), sprintReady: walkJoy.sprintReady, sprintEnabled: walkJoy.sprintEnabled,
+    isSprint4x: Boolean(walkJoy.sprintReady && walkJoy.sprintEnabled),
+    runAnim: Number(walkAnim.run.toFixed(2)),
+    jumpCount: walkJump.count, jumpY: Number(walkJump.y.toFixed(2)), jumpFlip: Number(walkJump.flip.toFixed(2)),
+    orbitState: !walkOrbit ? 'idle' : (walkOrbit.returnAngle !== undefined ? 'returning' : (walkOrbit.paused ? 'paused' : 'playing')),
+    orbitAngle: Number((walkOrbit?.angle || 0).toFixed(3)),
+    camHeightAboveGround: Number((camera.position.y - walkCurY).toFixed(2)),
+    metNpcs: metNpcs.size, totalNpcs: WALK_NPCS.length, role: walkRoleId,
+    nearby: walkNearbyRef?.title || null,
+  }),
   setMapOpen: (on) => setMapOpen(on),
   setNavGoal: (name, x, z) => setActiveNav(name ? { name, x, z } : null),
   goTour: (idx) => { goTourStop(idx, true); tourElapsed = tourFlyDur + 0.5; },
@@ -6464,10 +6813,50 @@ function animate(now) {
       } else ang = ow.restAngle + Math.sin(secT * 1.35 + ow.phase) * 0.04;
       ow.piv.rotation.y = ow.openDir * ang;
     }
-    // 6 处回忆人物金色脚底光环呼吸
+    // 10 位楼前向导金色脚底光环呼吸、近远景 LOD 切换（<34m 雕塑精模屈肘挥手 / >36m 40 面轻量代理）与头顶 0 纹理轻标
+    const npcSeasonNow = getCurrentSeasonKey();
+    _invCampus.copy(campus.matrixWorld).invert();
+    _camLocalP.copy(camera.position).applyMatrix4(_invCampus);
+    const refX = walkOn ? walkPos.x : _camLocalP.x;
+    const refZ = walkOn ? walkPos.z : _camLocalP.z;
+    const cW = canvas.clientWidth, cH = canvas.clientHeight;
     for (let i = 0; i < npcRings.length; i++) {
-      const nr = npcRings[i], sc = 0.90 + Math.sin(secT * 3.0 + nr.phase) * 0.15;
+      const nr = npcRings[i], npc = nr.npc;
+      const sc = 0.90 + Math.sin(secT * 3.0 + nr.phase) * 0.15;
       nr.ring.scale.set(sc, sc, 1);
+      const distRef = Math.hypot(npc.x - refX, npc.z - refZ);
+      const wantNear = npc.isNear ? distRef < 36 : distRef < 34;
+      if (wantNear !== npc.isNear) setNpcLodState(npc, wantNear, npcSeasonNow);
+      const playerDist = walkOn ? Math.hypot(npc.x - walkPos.x, npc.z - walkPos.z) : 999;
+      const wantWave = walkOn && playerDist < 12.5 ? 1 : 0;
+      npc.waveAmt += (wantWave - npc.waveAmt) * Math.min(1, dt * 6);
+      const wantYaw = (walkOn && playerDist < 14.0) ? Math.atan2(walkPos.x - npc.x, walkPos.z - npc.z) : npc.ry;
+      let nyDiff = wantYaw - npc.curYaw;
+      while (nyDiff > Math.PI) nyDiff -= Math.PI * 2;
+      while (nyDiff < -Math.PI) nyDiff += Math.PI * 2;
+      npc.curYaw += nyDiff * Math.min(1, dt * 5.5);
+      npc.mesh.rotation.y = npc.curYaw;
+      if (npc.isNear && npc.activeNear) {
+        poseGuide(npc.activeNear, secT + i * 0.7, npc.waveAmt, npc.profile);
+      }
+      if (npc.badgeEl) {
+        if (!walkOn || !cW || !cH || playerDist > 76) {
+          npc.badgeEl.style.display = 'none';
+        } else {
+          _proj.set(npc.x, npc.groundY + npc.badgeHeight + Math.sin(secT * 3.0 + i) * 0.08, npc.z).applyMatrix4(campus.matrixWorld).project(camera);
+          if (_proj.z > 1 || _proj.z < -1) {
+            npc.badgeEl.style.display = 'none';
+          } else {
+            const sx = (_proj.x * 0.5 + 0.5) * cW, sy = (-_proj.y * 0.5 + 0.5) * cH;
+            if (sx < 14 || sx > cW - 14 || sy < 44 || sy > cH - 18) {
+              npc.badgeEl.style.display = 'none';
+            } else {
+              npc.badgeEl.style.display = 'flex';
+              npc.badgeEl.style.transform = `translate3d(${Math.round(sx - 12)}px, ${Math.round(sy - 12)}px, 0)`;
+            }
+          }
+        }
+      }
     }
   }
   // 学苑路行驶车辆 + 遇漫步玩家前方自动刹停礼让！
@@ -6784,6 +7173,7 @@ function animate(now) {
 
   campus.updateMatrixWorld(true);
   if (walkOn) {
+    updateWalkOrbit(dt);
     const roleCfg = getActiveWalkRole();
     const roleSpd = roleCfg.speedMult; // 学生 1.00，老师 0.58 从容慢步
     if (walkKeys.KeyQ) walkYawTarget += 1.65 * dt;
@@ -6796,32 +7186,69 @@ function animate(now) {
 
     const fKey = (walkKeys.KeyW || walkKeys.ArrowUp ? 1 : 0) - (walkKeys.KeyS || walkKeys.ArrowDown ? 1 : 0);
     const rKey = (walkKeys.KeyD || walkKeys.ArrowRight ? 1 : 0) - (walkKeys.KeyA || walkKeys.ArrowLeft ? 1 : 0);
+    const keyMoveActive = (fKey !== 0 || rKey !== 0);
     const joyMag = walkJoy.active ? Math.hypot(walkJoy.x, walkJoy.y) : 0;
     const usingJoy = joyMag > 0.12;
     const fIn = usingJoy ? walkJoy.y : fKey, rIn = usingJoy ? walkJoy.x : rKey;
-    const speed = (usingJoy ? (7.5 + Math.min(1, joyMag) * 9.5) : ((walkKeys.ShiftLeft || walkKeys.ShiftRight) ? 24.0 : 13.5)) * roleSpd;
+    const inMag = Math.hypot(fIn, rIn);
+
+    // 墙钟持续移动满 2.0 秒触发 4× 火影跑（取消同向限制：90° 拐弯/180° 掉头不断档，键盘换键留 0.16s 宽限期）
+    const joyElRef = $('#walkJoystick'), sprintChipRef = $('#walkSprintChip');
+    if (inMag > 0.35) {
+      if (walkJoy.holdStartAt <= 0) walkJoy.holdStartAt = now;
+      walkJoy.holdSec = (now - walkJoy.holdStartAt) * 0.001;
+      walkJoy.releaseSec = 0;
+      walkJoy.fromKey = keyMoveActive && !usingJoy;
+      if (walkJoy.holdSec >= 2.0) walkJoy.sprintReady = true;
+    } else if (walkJoy.holdStartAt > 0 || walkJoy.sprintReady) {
+      if (walkJoy.fromKey && walkJoy.releaseSec < 0.16) {
+        walkJoy.releaseSec += dt;
+      } else {
+        walkJoy.holdStartAt = 0;
+        walkJoy.holdSec = 0;
+        walkJoy.releaseSec = 0;
+        walkJoy.fromKey = false;
+        walkJoy.sprintReady = false;
+      }
+    }
+    const isSprint4x = walkJoy.sprintReady && walkJoy.sprintEnabled;
+    if (sprintChipRef) {
+      const wantHidden = !walkJoy.sprintReady;
+      if (sprintChipRef.hidden !== wantHidden) {
+        sprintChipRef.hidden = wantHidden;
+        if (!wantHidden && window.__syncSprintChip) window.__syncSprintChip();
+      }
+    }
+    if (joyElRef) joyElRef.classList.toggle('sprinting', isSprint4x);
+
+    const walk1xSpd = usingJoy ? (5.4 + Math.min(1, joyMag) * 3.8) : 9.2;
+    const speedMul = isSprint4x ? 4.0 : ((walkKeys.ShiftLeft || walkKeys.ShiftRight) ? 2.0 : 1.0);
+    const speed = walk1xSpd * speedMul * roleSpd;
     let movedDist = 0;
+    const prevX = walkPos.x, prevZ = walkPos.z;
     if (Math.abs(fIn) > 0.02 || Math.abs(rIn) > 0.02) {
       const len = Math.max(1, Math.hypot(fIn, rIn)), nf = fIn / len, nr = rIn / len;
       const fx = Math.sin(walkYaw), fz = Math.cos(walkYaw), rx = -Math.cos(walkYaw), rz = Math.sin(walkYaw);
-      const stride = walkStride(fx*nf+rx*nr,fz*nf+rz*nr,speed*dt);
-      const res = resolveWalkPos(walkPos.x,walkPos.z,walkPos.x+stride.x,walkPos.z+stride.z);
+      const stride = walkStride(fx * nf + rx * nr, fz * nf + rz * nr, speed * dt);
+      const res = resolveWalkPos(walkPos.x, walkPos.z, walkPos.x + stride.x, walkPos.z + stride.z);
       movedDist = Math.hypot(res.x - walkPos.x, res.z - walkPos.z);
       walkPos.x = res.x; walkPos.z = res.z;
-      if (usingJoy && !walkDragged) {
+      if (usingJoy && !walkDragged && !walkOrbit) {
         if (Math.abs(walkJoy.x) > 0.14) walkYawTarget -= walkJoy.x * 1.42 * dt;
-        walkPitchTarget += (-0.12 - walkPitchTarget) * Math.min(1, dt * 3.6);
+      }
+      if (!walkDragged && !walkOrbit && walkThirdPerson && now > walkLookManualUntil) {
+        walkPitchTarget += (-0.16 - walkPitchTarget) * Math.min(1, dt * 3.6);
       }
     } else if (walkTarget) {
       const dx = walkTarget.x - walkPos.x, dz = walkTarget.z - walkPos.z, d = Math.hypot(dx, dz);
       if (d < 0.75) { walkTarget = null; walkMarker.visible = false; }
       else {
-        const step = Math.min(d, 14.5 * roleSpd * dt);
-        const stride=walkStride(dx/d,dz/d,step);
-        const res=resolveWalkPos(walkPos.x,walkPos.z,walkPos.x+stride.x,walkPos.z+stride.z);
+        const step = Math.min(d, 13.5 * roleSpd * dt);
+        const stride = walkStride(dx / d, dz / d, step);
+        const res = resolveWalkPos(walkPos.x, walkPos.z, walkPos.x + stride.x, walkPos.z + stride.z);
         movedDist = Math.hypot(res.x - walkPos.x, res.z - walkPos.z);
         walkPos.x = res.x; walkPos.z = res.z;
-        if (!walkDragged) {
+        if (!walkDragged && !walkOrbit) {
           let diff = Math.atan2(dx, dz) - walkYawTarget;
           while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
           walkYawTarget += diff * Math.min(1, dt * 4.5);
@@ -6829,10 +7256,37 @@ function animate(now) {
         if (movedDist < 0.001) { walkTarget = null; walkMarker.visible = false; }
       }
     }
+    // 解耦人物朝向 walkAvatarYaw 与相机水平角 walkYaw：移动时转向行进方向，站定拖动屏幕可 360° 环看正面与穿搭
+    if (movedDist > 0.002) {
+      const moveYaw = Math.atan2(walkPos.x - prevX, walkPos.z - prevZ);
+      let aDiff = moveYaw - walkAvatarYaw;
+      while (aDiff > Math.PI) aDiff -= Math.PI * 2;
+      while (aDiff < -Math.PI) aDiff += Math.PI * 2;
+      walkAvatarYaw += aDiff * Math.min(1, dt * 14);
+    } else if (!walkThirdPerson) {
+      walkAvatarYaw = walkYaw;
+    }
+
     // 高差在移动前已限步，脚底直接跟随连续高程，避免上坡陷地和下坡悬空。
     const targetY = getWalkGroundY(walkPos.x, walkPos.z);
     walkCurY = targetY;
     walkPos.y = walkCurY;
+
+    // 三连跳抛物线物理 + 第 3 跳 360° 空中前空翻 + 顺坡落地弹性压缩
+    if (walkJump.y > 0 || walkJump.vy !== 0) {
+      walkJump.vy -= 26.0 * dt;
+      walkJump.y += walkJump.vy * dt;
+      if (walkJump.flip > 0) {
+        walkJump.flip = Math.min(Math.PI * 2, walkJump.flip + dt * 11.2);
+      }
+      if (walkJump.y <= 0) {
+        walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0;
+        walkJump.landSquash = 1.0;
+        updateJumpDotsUI();
+      }
+    } else if (walkJump.landSquash > 0) {
+      walkJump.landSquash = Math.max(0, walkJump.landSquash - dt * 6.5);
+    }
 
     walkJoy.elevBlend += ((usingJoy ? 1 : 0) - walkJoy.elevBlend) * Math.min(1, dt * 4.5);
     if (walkMarker.visible) {
@@ -6840,46 +7294,73 @@ function animate(now) {
       walkRingPulse.scale.set(0.85 + pulse * 1.15, 0.85 + pulse * 1.15, 1);
       walkRingPulse.material.opacity = (1 - pulse) * 0.78;
     }
-    const bobAmp = roleCfg.isTeacher ? 0.048 : 0.082;
-    if (movedDist > 0.005) walkBob += movedDist * (roleCfg.isTeacher ? 1.05 : 1.28);
+    if (movedDist > 0.005) {
+      walkBob += movedDist * (roleCfg.isTeacher ? 1.05 : 1.28);
+      walkAvatarPhase += movedDist * (roleCfg.isTeacher ? 1.85 : 2.45);
+    }
     walkAvatar.visible = walkThirdPerson;
-    walkAvatar.position.set(walkPos.x, walkCurY + 0.08 + (movedDist > 0.005 ? Math.abs(Math.sin(walkBob)) * bobAmp : 0), walkPos.z);
-    walkAvatar.rotation.y = walkYaw;
+    walkAvatar.position.set(walkPos.x, walkCurY + 0.02 + walkJump.y, walkPos.z);
+    walkAvatar.rotation.y = walkAvatarYaw;
+    const sqY = 1 - Math.sin(walkJump.landSquash * Math.PI) * 0.12;
+    const sqXZ = 1 + Math.sin(walkJump.landSquash * Math.PI) * 0.06;
+    walkAvatar.scale.set(sqXZ, sqY, sqXZ);
 
-    // 漫步主角腿臂与女生长发丝滑随步摆动（老师步态更稳重、手提包摆幅收敛）
-    if (walkAvatarActiveMesh) {
-      const ud = walkAvatarActiveMesh.userData;
-      if (movedDist > 0.003 && movedDist < 6) {
-        walkAvatarPhase += movedDist * (ud.isTeacher ? 2.55 : 3.15);
-        const s = Math.sin(walkAvatarPhase) * (ud.isTeacher ? 0.44 : 0.60);
-        if (ud.legL) ud.legL.rotation.x = s;
-        if (ud.legR) ud.legR.rotation.x = -s;
-        if (ud.armL) ud.armL.rotation.x = -s * (ud.isTeacher ? 0.62 : 0.74);
-        if (ud.armR) ud.armR.rotation.x = s * (ud.isTeacher ? 0.30 : 0.74);
-        if (ud.hairSways) ud.hairSways.forEach((hs) => { hs.g.rotation.z = hs.baseRz + Math.sin(walkAvatarPhase) * hs.amp; });
-      } else {
-        if (ud.legL) ud.legL.rotation.x *= 0.80;
-        if (ud.legR) ud.legR.rotation.x *= 0.80;
-        if (ud.armL) ud.armL.rotation.x *= 0.80;
-        if (ud.armR) ud.armR.rotation.x *= 0.80;
-        if (ud.hairSways) ud.hairSways.forEach((hs) => { hs.g.rotation.z *= 0.82; });
-      }
+    const kAnim = 1 - Math.exp(-dt * 14);
+    const isMovingNow = movedDist > 0.003;
+    const inAirNow = walkJump.y > 0.05;
+    walkAnim.move += (Number(isMovingNow) - walkAnim.move) * kAnim;
+    walkAnim.air += (Number(inAirNow) - walkAnim.air) * (1 - Math.exp(-dt * 24));
+    walkAnim.run += (Number(isMovingNow && isSprint4x && !inAirNow) - walkAnim.run) * kAnim;
+    walkAnim.clock += dt;
+    walkAnim.phase += dt * (8.4 + walkAnim.run * 8.2 + Number(speedMul > 1.5 && !isSprint4x) * 2.4) * roleSpd * walkAnim.move;
+
+    walkFootShadow.position.y = 0.018 - walkJump.y;
+    walkFootShadow.scale.set(1, 1, 0.74 + 0.30 * walkAnim.move);
+    walkFootShadow.material.opacity = 1 / (1 + walkJump.y * 0.67);
+
+    if (walkAvatarActiveEntry) {
+      walkAvatarActiveEntry.umb.visible = (weatherMode === 'rain');
+      const hasCoatOrSkirt = ['skirt', 'longcoat', 'labcoat'].includes(roleCfg.profile.style);
+      poseWalk(
+        walkAvatarActiveEntry.parts,
+        walkAnim.phase,
+        walkAnim.move,
+        walkAnim.run * (1 - walkAnim.air),
+        walkAnim.air,
+        walkJump.flip,
+        walkAnim.clock,
+        hasCoatOrSkirt
+      );
     }
 
+    // 漫步高位通透第三人称视角（camBack ≈ 6.0m, baseCamY ≈ +4.45m, 微俯角 -0.16）+ 「↻ 绕一圈」特写 + 第一视角
     const cp = Math.cos(walkPitch);
     if (walkThirdPerson) {
       const eb = walkJoy.elevBlend;
-      let camBack = 5.4 + eb * 1.4;
-      const bdx = -Math.sin(walkYaw), bdz = -Math.cos(walkYaw);
-      for (let t = 1.0; t >= 0.40; t -= 0.15) {
-        if (!isWalkBlocked(walkPos.x + bdx * camBack * t, walkPos.z + bdz * camBack * t, 0.4)) { camBack *= t; break; }
+      const sprintRatio = walkAnim.run;
+      const focus = walkOrbit?.focus || 0;
+      const camYaw = walkYaw + (walkOrbit?.angle || 0);
+      let camBack = THREE.MathUtils.lerp(6.0 + eb * 1.4 + sprintRatio * 0.55, 2.55, focus);
+      const bdx = -Math.sin(camYaw), bdz = -Math.cos(camYaw);
+      for (let t = 1.0; t >= 0.38; t -= 0.15) {
+        if (!isWalkBlocked(walkPos.x + bdx * camBack * t, walkPos.z + bdz * camBack * t, 0.35)) { camBack *= t; break; }
       }
       const camX = walkPos.x + bdx * camBack, camZ = walkPos.z + bdz * camBack;
-      const camY = Math.max(walkCurY + 1.95, walkCurY + (2.85 + eb * 1.05) - Math.sin(walkPitch) * 2.2);
+      const baseCamY = Math.max(walkCurY + 2.45, walkCurY + (4.45 + eb * 1.15 + sprintRatio * 0.45) - Math.sin(walkPitch) * 2.2) + walkJump.y * 0.80;
+      const focusCamY = Math.max(walkCurY + 1.48, walkCurY + 1.92 - Math.sin(walkPitch) * 1.25) + walkJump.y * 0.85;
+      const camY = THREE.MathUtils.lerp(baseCamY, focusCamY, focus);
       _walkEye.set(camX, camY, camZ).applyMatrix4(campus.matrixWorld);
-      _walkLook.set(walkPos.x + Math.sin(walkYaw) * (7.2 + eb * 2.2), walkCurY + 1.18 + Math.sin(walkPitch) * 6.0, walkPos.z + Math.cos(walkYaw) * (7.2 + eb * 2.2)).applyMatrix4(campus.matrixWorld);
+      const lookFarX = walkPos.x + Math.sin(camYaw) * (9.0 + eb * 2.2);
+      const lookFarY = walkCurY + (1.62 - eb * 0.14) + Math.sin(walkPitch) * 6.0 + walkJump.y * 0.85;
+      const lookFarZ = walkPos.z + Math.cos(camYaw) * (9.0 + eb * 2.2);
+      _walkLook.set(
+        THREE.MathUtils.lerp(lookFarX, walkPos.x, focus),
+        THREE.MathUtils.lerp(lookFarY, walkCurY + 1.48 + walkJump.y, focus),
+        THREE.MathUtils.lerp(lookFarZ, walkPos.z, focus)
+      ).applyMatrix4(campus.matrixWorld);
     } else {
-      const eyeY = walkCurY + 2.25 + (roleCfg.eyeOffset || 0) + (movedDist > 0.005 ? Math.sin(walkBob) * 0.055 : 0);
+      const bobY = (walkJump.y <= 0.02 && movedDist > 0.005) ? Math.sin(walkBob) * 0.055 : 0;
+      const eyeY = walkCurY + 2.25 + (roleCfg.eyeOffset || 0) + bobY + walkJump.y;
       _walkEye.set(walkPos.x, eyeY, walkPos.z).applyMatrix4(campus.matrixWorld);
       _walkLook.set(walkPos.x + Math.sin(walkYaw) * cp * 14, eyeY + Math.sin(walkPitch) * 14, walkPos.z + Math.cos(walkYaw) * cp * 14).applyMatrix4(campus.matrixWorld);
     }
@@ -6918,7 +7399,7 @@ function animate(now) {
       }
     }
 
-    // 走近 11 处主楼玻璃大门礼貌弹出「仅开放室外漫步」温馨提示
+    // 走近 13 处主楼玻璃大门礼貌弹出「仅开放室外漫步」温馨提示
     if (now > walkDoorCooldown) {
       for (let i = 0; i < buildingDoors.length; i++) {
         const dr = buildingDoors[i];
@@ -6945,12 +7426,12 @@ function animate(now) {
       walkNearbyRef = best;
       const nb = $('#walkNearby'), nm = $('#walkNearbyName');
       if (nb && nm) { if (best) { nm.textContent = best.title; nb.hidden = false; } else nb.hidden = true; }
-      let bestNpc = null, bestNpcD = 14.0;
+      let bestNpc = null, bestNpcD = 15.0;
       for (let i = 0; i < WALK_NPCS.length; i++) {
         const d = Math.hypot(WALK_NPCS[i].x - walkPos.x, WALK_NPCS[i].z - walkPos.z);
         if (d < bestNpcD) { bestNpcD = d; bestNpc = WALK_NPCS[i]; }
       }
-      setNearbyNpc(bestNpc);
+      setNearbyNpc(bestNpc, bestNpcD, now);
     }
   } else if (tourOn) {
     // 电影感连续两段无跳帧巡游：先经二次贝塞尔抬高弧线顺滑转场（绝不穿楼撞山），再按独立 0→1 进度平稳赏景！
@@ -7404,17 +7885,20 @@ requestAnimationFrame(animate);
     ctx.font = '400 20px "PengxiWenKai", "Kaiti SC", serif';
     ctx.fillText('书案山文脉 · 凤凰山下时光明信片', 60, 118);
 
-    // 邮戳圆圈（若已解锁蓬中摄影红章/故事路线打卡章，自动朱砂盖上对应印章！）
+    // 邮戳圆圈（若已解锁蓬中摄影红章/故事路线打卡章/「蓬中全校通」金章，自动盖上对应印章！）
     ctx.save();
     ctx.translate(722, 92);
     ctx.rotate(-0.14);
     const hasSeal = Boolean(latestPostcardSeal);
-    ctx.strokeStyle = hasSeal ? 'rgba(196, 77, 54, 0.72)' : 'rgba(36, 79, 69, 0.34)';
+    const isGoldSeal = Boolean(latestPostcardSeal?.gold);
+    ctx.strokeStyle = isGoldSeal ? '#D8A234' : (hasSeal ? 'rgba(196, 77, 54, 0.72)' : 'rgba(36, 79, 69, 0.34)');
+    ctx.lineWidth = isGoldSeal ? 2.8 : 2;
+    ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = hasSeal ? 'rgba(196, 77, 54, 0.82)' : 'rgba(36, 79, 69, 0.34)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = hasSeal ? 'rgba(196, 77, 54, 0.90)' : 'rgba(36, 79, 69, 0.65)';
-    ctx.font = '600 13px "PengxiSerif", serif';
+    ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = hasSeal ? 'rgba(196, 77, 54, 0.94)' : 'rgba(36, 79, 69, 0.65)';
+    ctx.font = '600 12.5px "PengxiSerif", serif';
     ctx.textAlign = 'center';
     ctx.fillText(hasSeal ? latestPostcardSeal.title : '凤凰山下', 0, -4);
     ctx.font = '400 10.5px "PengxiWenKai", serif';

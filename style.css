@@ -1,13 +1,13 @@
 @font-face {
   font-family: "PengxiSerif";
-  src: url("./fonts/pengxi-serif-sb.woff?v=25") format("woff");
+  src: url("./fonts/pengxi-serif-sb.woff?v=26") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "PengxiWenKai";
-  src: url("./fonts/pengxi-wenkai.woff?v=25") format("woff");
+  src: url("./fonts/pengxi-wenkai.woff?v=26") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -416,7 +416,73 @@ body[data-theme="dark"] .btn-walk { border-color: rgba(218, 106, 82, 0.50); }
 .walk-npc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 13px; color: #244F45; }
 .walk-npc-head .walk-panel-x { background: rgba(36, 79, 69, 0.12); color: #244F45; }
 .walk-npc-modal p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.65; font-family: var(--font-kai); }
-.walk-npc-foot { display: flex; justify-content: flex-end; gap: 6px; }
+.walk-npc-title-wrap { display: flex; align-items: center; gap: 6px; }
+.walk-npc-badge {
+  display: inline-block; padding: 1.5px 7px; border-radius: 999px; font-size: 10px; font-weight: 700;
+  background: rgba(36, 79, 69, 0.14); color: #244F45;
+}
+.walk-npc-hint {
+  margin: 0 0 8px; padding: 5px 8px; border-radius: 8px; font-size: 11px; line-height: 1.45;
+  background: rgba(229, 185, 82, 0.18); color: #6E4F12;
+}
+.walk-npc-hint[hidden], .walk-npc-modal[hidden] { display: none !important; }
+.walk-npc-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.walk-orbit-btn[data-state="playing"] { background: #E5B952; border-color: #F6DC8C; color: #221B0E; font-weight: 700; }
+.walk-orbit-btn[data-state="paused"] { background: #C44D36; border-color: #F4B3A4; color: #FFFDF8; font-weight: 700; }
+.walk-orbit-btn[hidden] { display: none !important; }
+body.walk-orbit #walkNpcModal { visibility: hidden; pointer-events: none; }
+.walk-quest-desc { margin: 0 0 7px; font-size: 11px; color: #635B51; line-height: 1.5; }
+.walk-quest-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 8px; }
+.walk-quest-list { display: flex; flex-direction: column; gap: 4.5px; }
+.walk-quest-item {
+  width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 5.5px 8px; border-radius: 9px; border: 1px solid #DFD6C5; background: #FFFDF8; color: #26221D; cursor: pointer;
+}
+.walk-quest-item.met { border-color: rgba(36, 79, 69, 0.38); background: rgba(36, 79, 69, 0.08); }
+.walk-quest-item.target { border-color: #C98B2B; box-shadow: 0 0 0 2px rgba(229, 185, 82, 0.28); }
+.walk-quest-item-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.walk-quest-item-l strong { font-size: 11.5px; font-weight: 700; }
+.walk-quest-item-l span { font-size: 10px; color: #6F685E; }
+.walk-quest-status { font-size: 10.5px; font-weight: 700; color: #244F45; white-space: nowrap; flex-shrink: 0; }
+.walk-quest-item.target .walk-quest-status { color: #B84A39; }
+.npc-badges-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 15; }
+.npc-badge-chip {
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
+  width: 24px; height: 24px; border-radius: 50%; padding: 0;
+  display: none; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; line-height: 1;
+  border: 2px solid #FFFDF8; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
+  background: #F5BE42; color: #261B0A; transition: transform 0.14s ease;
+}
+.npc-badge-chip.target { background: #D94E3B; color: #FFF5C4; border-color: #FFE27A; }
+.npc-badge-chip.done { background: #244F45; color: #FFFDF8; border-color: #D7ECE4; opacity: 0.86; }
+.npc-badge-chip:hover { filter: brightness(1.08); }
+.walk-joystick.sprinting .walk-joy-base { border-color: #F5BE42; box-shadow: 0 0 18px rgba(245, 190, 66, 0.45); }
+.walk-sprint-chip {
+  position: absolute; left: 50%; top: -32px; transform: translateX(-50%);
+  white-space: nowrap; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid rgba(255, 240, 186, 0.65); background: rgba(25, 28, 32, 0.78);
+  color: #FAF6EE; font-size: 10.5px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+.walk-sprint-chip.active { background: #E5B952; color: #221B0E; border-color: #FFF4C7; }
+.walk-sprint-chip[hidden] { display: none !important; }
+.walk-jump-btn {
+  display: none; position: absolute; right: 16px; bottom: 72px; width: 64px; height: 64px;
+  border-radius: 50%; border: 1.5px solid rgba(255, 250, 240, 0.45);
+  background: rgba(25, 28, 32, 0.46); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  color: #FFFDF8; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none;
+  z-index: 16; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.26); transition: transform 0.1s ease, background 0.15s ease;
+}
+#stage.is-walking .walk-jump-btn { display: flex; }
+.walk-jump-btn:active, .walk-jump-btn.pressed { transform: scale(0.92); background: rgba(36, 79, 69, 0.84); border-color: #F5BE42; }
+.walk-jump-btn.combo3 { background: rgba(196, 77, 54, 0.84); border-color: #FFE082; box-shadow: 0 0 18px rgba(245, 190, 66, 0.55); }
+.walk-jump-icon { font-size: 16px; line-height: 1; font-weight: 800; }
+.walk-jump-txt { font-size: 10.5px; line-height: 1.1; font-weight: 700; letter-spacing: 0.06em; }
+.walk-jump-dots { display: flex; gap: 3px; margin-top: 2px; }
+.walk-jump-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.32); display: inline-block; transition: transform 0.14s ease, background 0.14s ease; }
+.walk-jump-dots i.on { background: #F5BE42; transform: scale(1.25); }
 .walk-nav-banner {
   pointer-events: auto; border: 1px solid rgba(255, 224, 146, 0.55); background: rgba(184, 126, 28, 0.92);
   color: #FFFDF8; padding: 4.5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
@@ -903,6 +969,10 @@ body[data-theme="dark"] .inline-douyin-link { color: #8FD4C2; }
   .walk-spots button { padding: 4px 8px; font-size: 11px; }
   .walk-joystick { left: 10px; bottom: 20px; width: 76px; height: 76px; }
   #stage.is-walking .walk-joystick { bottom: 112px; }
+  .walk-sprint-chip { top: -30px; font-size: 10px; padding: 2.5px 8px; }
+  .walk-jump-btn { right: 10px; bottom: 112px; width: 56px; height: 56px; }
+  .walk-jump-icon { font-size: 15px; }
+  .walk-jump-txt { font-size: 10px; }
   .walk-joy-knob { width: 32px; height: 32px; }
   .walk-joy-lbl { font-size: 9.5px; bottom: -15px; }
   .tb-row2 {

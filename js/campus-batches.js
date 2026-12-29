@@ -8,7 +8,7 @@ export function batchCampus(root, avatar, edgeMaterial) {
   root.updateWorldMatrix(true, true);
   inverse.copy(root.matrixWorld).invert();
   function collect(m) {
-    if (m === avatar) return;
+    if (m === avatar || m.userData?.noBatch) return;
     for (const child of m.children) collect(child);
     if (m.isLineSegments && m.material === edgeMaterial) {
       edges.push(m);
