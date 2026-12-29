@@ -76,7 +76,7 @@ export function batchCampus(root, avatar, edgeMaterial) {
     return true;
   }
   const updates = Array.from(solids.values(),list => packSolids(root,list,inverse,shown));
-  return function sync() {
+  function sync() {
     root.updateWorldMatrix(true,true);
     inverse.copy(root.matrixWorld).invert();
     for (const update of updates) update();
@@ -103,7 +103,30 @@ export function batchCampus(root, avatar, edgeMaterial) {
     }
     outline.geometry.setDrawRange(0,k);
     attr.needsUpdate = true;
+  }
+  sync.audit=()=>{
+    const mismatch=[];
+    let hidden=0;
+    for(const {mesh,items} of batches){
+      let i=0;
+      for(const {m,scale} of items){
+        if(!shown(m)){hidden++;continue}
+        matrix.multiplyMatrices(inverse,m.matrixWorld);
+        if(scale)matrix.scale(scale);
+        const offset=i++*16;
+        if(matrix.elements.some((v,k)=>Math.abs(v-mesh.instanceMatrix.array[offset+k])>0.0001))mismatch.push(m.id);
+      }
+      if(i!==mesh.count||mesh.visible!==(i>0))mismatch.push(mesh.id);
+    }
+    for(const list of solids.values())for(const item of list){
+      if(!shown(item.m))hidden++;
+      if(item.visible!==shown(item.m))mismatch.push(item.m.id);
+    }
+    const expected=edges.reduce((n,e)=>n+(shown(e)?e.geometry.attributes.position.count:0),0);
+    if(expected!==outline.geometry.drawRange.count)mismatch.push(outline.id);
+    return {hidden,outline:expected,mismatch};
   };
+  return sync;
 }
 
 // 少量异形石材、屋面和金属件共享顶点缓冲。仅在变换或颜色改变时重新写入。

@@ -1,4 +1,5 @@
-import { batchCampus } from './js/campus-batches.js?v=24';
+import { buildingLOD } from './js/building-lod.js?v=25';
+import { batchCampus } from './js/campus-batches.js?v=25';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -196,7 +197,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=24').then((r) => r.json()).then((data) => {
+fetch('data.json?v=25').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -553,7 +554,7 @@ function getUnitCylGeo(seg) {
 }
 
 // 全校四季生态与冬雪覆盖统一注册系统
-const snowMeshes = [];
+const snowMeshes = [], snowSupports = new Map();
 const foliageItems = [];
 const blossomNodes = [];
 const blossomInstancedMeshes = [];
@@ -600,6 +601,7 @@ function addSnowMesh(parent, geo, x, y, z, { rx = 0, ry = 0, rz = 0, sx = 1, sy 
   m.castShadow = false; m.receiveShadow = true; m.visible = false;
   parent.add(m);
   snowMeshes.push(m);
+  snowSupports.set(m,parent.children.slice(-9,-1).filter(n=>n.isMesh&&!snowSupports.has(n)));
   return m;
 }
 function addSnowBox(parent, x, y, z, w, h, d, opts = {}) {
@@ -608,10 +610,10 @@ function addSnowBox(parent, x, y, z, w, h, d, opts = {}) {
 function addSnowPitch(parent, x, y, z, w, d, h, axis = 'x') {
   const span = axis === 'x' ? d + 0.9 : w + 0.9;
   const depth = axis === 'x' ? w + 0.9 : d + 0.9;
-  const sh = h + 0.22, thick = 0.24;
+  const sh = h + 0.22, thick = 0.38;
   const s = new THREE.Shape();
   s.moveTo(-span / 2, 0.05); s.lineTo(0, sh); s.lineTo(span / 2, 0.05);
-  s.lineTo(span / 2 - 0.14, -0.02); s.lineTo(0, sh - thick); s.lineTo(-span / 2 + 0.14, -0.02);
+  s.lineTo(span / 2 - 0.18, -0.09); s.lineTo(0, sh - thick); s.lineTo(-span / 2 + 0.14, -0.02);
   s.closePath();
   const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
   geo.translate(0, 0, -depth / 2);
@@ -827,6 +829,11 @@ terraceTopItems.push({ mat: outerGroundMat, summerHex: 0xCFD9C4 });
 
 const campus = new THREE.Group();
 campus.rotation.y = 0.42;
+const _lodHideNodes = new Map();
+function replaceAtCloseRange(id,...nodes) {
+  if (!_lodHideNodes.has(id)) _lodHideNodes.set(id,[]);
+  _lodHideNodes.get(id).push(...nodes);
+}
 world.add(campus);
 campus.updateMatrixWorld(true);
 
@@ -1023,7 +1030,7 @@ function makeFacadeMat({ floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1
     }
     const tex = new THREE.CanvasTexture(c);
     if (mode === 'color' || isEmissive) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = IS_MOBILE ? 1 : 2;
+    tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(),IS_MOBILE ? 2 : 8);
     return tex;
   };
   const matOpts = {
@@ -1218,7 +1225,7 @@ function tree(p, x, z, o = {}) {
       const a = (i / 7) * Math.PI * 2;
       box(g, Math.cos(a) * 1.15, th + 0.32, Math.sin(a) * 1.15, 2.2, 0.12, 0.52, 0x567E56, { ry: -a, rz: -0.26, cast: false });
     }
-    addSnowMesh(g, snowCapGeo, 0, th + 0.52, 0, { sx: 1.35, sy: 0.42, sz: 1.35 });
+    addSnowMesh(g, snowCapGeo, 0, th + 0.17, 0, { sx: 1.35, sy: 0.42, sz: 1.35 });
     swayTrees.push({ g, phase: tid * 1.1, amp: 0.55 });
     return g;
   }
@@ -1258,7 +1265,7 @@ function tree(p, x, z, o = {}) {
       const ba = (bi / 4) * Math.PI * 2 + (tid % 3) * 0.4;
       cyl(tw, Math.cos(ba) * r * 0.28, th + r * 0.42, Math.sin(ba) * r * 0.28, 0.05, 0.11, r * 0.95, 0x624E3E, { seg: 5, rx: Math.sin(ba) * 0.52, rz: -Math.cos(ba) * 0.52, cast: false });
     }
-    addSnowMesh(tw, snowCapGeo, 0, th + r * 0.80, 0, { sx: r * 0.72, sy: r * 0.32, sz: r * 0.72, mat: snowSoftMat });
+    addSnowMesh(tw, snowCapGeo, 0, th + r * 0.55, 0, { sx: r * 0.72, sy: r * 0.32, sz: r * 0.72, mat: snowSoftMat });
     g.add(tw); winterTwigGroups.push(tw);
   }
   if (o.willow) {
@@ -1315,7 +1322,7 @@ function registerClickable(obj, { title, filter, note = '', pinName, pinPos, pin
   }
 }
 
-function makeBlock(parent, { x, z, w, h, d, baseY = GROUND_Y, floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1', stripe = '#B66A58', stripeH = 0.26, kind = 'teaching', ry = 0, roofColor = 0xDDD6C8, endSolidColor = null }) {
+function makeBlock(parent, { x, z, w, h, d, baseY = GROUND_Y, floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1', stripe = '#B66A58', stripeH = 0.26, kind = 'teaching', lod, ry = 0, roofColor = 0xDDD6C8, endSolidColor = null }) {
   const g = new THREE.Group(); g.position.set(x, baseY, z); g.rotation.y = ry;
   // 按楼体真实长短轴自动匹配立面窗列数（彻底修复南北长楼如文昌前廊 126m 正面错算成 248 列导致无窗光秃墙！）
   const isLongZ = d > w * 1.15;
@@ -1330,6 +1337,7 @@ function makeBlock(parent, { x, z, w, h, d, baseY = GROUND_Y, floors = 5, cols =
   body.position.y = h / 2; body.castShadow = true; body.receiveShadow = true;
   body.add(new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry), edgeMat));
   g.add(body);
+  if (lod) replaceAtCloseRange(lod,body);
   box(g, 0, 0.38, 0, w + 0.5, 0.76, d + 0.5, 0xD2CABB);
   box(g, 0, h + 0.34, 0, w + 0.35, 0.68, d + 0.35, 0xEAE4D8);
   const mw = Math.min(4.6, w * 0.15), md = Math.min(3.8, d * 0.36);
@@ -1735,7 +1743,9 @@ let hillShrubCount = 0;
   registerFoliage(decIM, false);
   registerFoliage(hillBushIM, true);
   snowIM.visible = false; snowMeshes.push(snowIM);
+  snowSupports.set(snowIM,everIM);
   hillBushSnowIM.visible = false; snowMeshes.push(hillBushSnowIM);
+  snowSupports.set(hillBushSnowIM,hillBushIM);
 }
 // 凤凰山顶优雅八角亭（精准稳坐连续凤凰山主峰峰顶 + 林间登山石阶！）
 
@@ -1884,8 +1894,9 @@ tree(gateGroup, 151.0, -76.5, { baseY: Y_PLAZA, h: 2.9, r: 2.7, leaf: 0x527853 }
 
 // 门房 + 琥珀黄「接待室」门框 + 三道递减弧形百叶风帆拱肋 + 严密人车分流门禁通道（紧扣南墙 z=-20.5 与北碑 z=-58.5！）
 const guardHouse = new THREE.Group(); guardHouse.position.set(151.4, Y_PLAZA, -27.5); gateGroup.add(guardHouse);
-box(guardHouse, 0, 1.85, 0, 9.2, 3.7, 13.6, 0xEFECE6, { edge: true });
+replaceAtCloseRange('gate',box(guardHouse, 0, 1.85, 0, 9.2, 3.7, 13.6, 0xEFECE6, { edge: true }));
 box(guardHouse, 0, 3.85, 0, 9.7, 0.34, 14.2, 0x7A7F84);
+addSnowBox(guardHouse,0,4.073,0,9.64,.12,14.14);
 // 朝学苑路（东侧）四组方格铝框大窗 + 琥珀黄「接待室」高框门楣
 for (const wz of [-4.6, -1.8, 2.2, 5.0]) {
   box(guardHouse, 4.64, 2.1, wz, 0.08, 1.7, 2.0, 0x5E7786);
@@ -1901,29 +1912,35 @@ const num289 = new THREE.Mesh(
 num289.position.set(4.68, 3.15, -6.1); num289.rotation.y = Math.PI / 2; guardHouse.add(num289);
 
 // 三道由南向北（左到右）高度递减、优雅弧挑的银灰百叶风帆拱肋（1:1 实拍特征！）
-[
-  { z: 0.6, topY: 7.7, topZ: 4.0, w: 1.5 },
-  { z: -2.0, topY: 6.7, topZ: 1.2, w: 1.4 },
-  { z: -4.4, topY: 5.5, topZ: -1.6, w: 1.2 },
-].forEach((rib) => {
-  for (const dx of [-0.55, 0.55]) {
-    const curve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(3.2 + dx, 0.4, rib.z),
-      new THREE.Vector3(2.9 + dx, rib.topY * 0.68, rib.z + (rib.topZ - rib.z) * 0.42),
-      new THREE.Vector3(2.6 + dx, rib.topY, rib.topZ)
-    );
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.14, 6, false), MAT(0xC2C6C8, { roughness: 0.48, metalness: 0.34 }));
-    tube.castShadow = true; guardHouse.add(tube);
-  }
-  for (let s = 1; s <= 7; s++) {
-    const t = s / 7.5;
-    const py = (1 - t) * (1 - t) * 0.4 + 2 * (1 - t) * t * (rib.topY * 0.68) + t * t * rib.topY;
-    const pz = (1 - t) * (1 - t) * rib.z + 2 * (1 - t) * t * (rib.z + (rib.topZ - rib.z) * 0.42) + t * t * rib.topZ;
-    box(guardHouse, 2.9, py, pz, 1.15, 0.08, 0.24, 0x9CA2A6);
-  }
-});
+{
+  const start = guardHouse.children.length;
+  [
+    { z: 0.6, topY: 7.7, topZ: 4.0, w: 1.5 },
+    { z: -2.0, topY: 6.7, topZ: 1.2, w: 1.4 },
+    { z: -4.4, topY: 5.5, topZ: -1.6, w: 1.2 },
+  ].forEach((rib) => {
+    for (const dx of [-0.55, 0.55]) {
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(3.2 + dx, 0.4, rib.z),
+        new THREE.Vector3(2.9 + dx, rib.topY * 0.68, rib.z + (rib.topZ - rib.z) * 0.42),
+        new THREE.Vector3(2.6 + dx, rib.topY, rib.topZ)
+      );
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.14, 6, false), MAT(0xC2C6C8, { roughness: 0.48, metalness: 0.34 }));
+      tube.castShadow = true; guardHouse.add(tube);
+    }
+    for (let s = 1; s <= 7; s++) {
+      const t = s / 7.5;
+      const py = (1 - t) * (1 - t) * 0.4 + 2 * (1 - t) * t * (rib.topY * 0.68) + t * t * rib.topY;
+      const pz = (1 - t) * (1 - t) * rib.z + 2 * (1 - t) * t * (rib.z + (rib.topZ - rib.z) * 0.42) + t * t * rib.topZ;
+      box(guardHouse, 2.9, py, pz, 1.15, 0.08, 0.24, 0x9CA2A6);
+    }
+  });
+
+  replaceAtCloseRange('gate', ...guardHouse.children.slice(start));
+}
 // 门房北侧紧接轻盈平顶门岗雨棚（z = -34.3 ~ -41.5 行人刷脸通道，设 3 条不锈钢翼闸！）
 box(guardHouse, 1.4, 3.45, -10.4, 6.0, 0.32, 7.2, 0xE6E1D6);
+addSnowBox(guardHouse,1.4,3.66,-10.4,5.95,.12,7.14);
 for (const px of [-1.2, 4.0]) cyl(guardHouse, px, 1.72, -13.8, 0.18, 0.20, 3.4, 0x7A7E82, { seg: 8 });
 for (const gz of [-8.0, -9.8, -11.6, -13.2]) {
   box(guardHouse, 2.6, 0.56, gz, 1.35, 1.02, 0.24, 0xD2D6DA, { matOpts: { metalness: 0.55, roughness: 0.32 } });
@@ -1956,6 +1973,7 @@ addSlopedRoad(166, -110.5, GROUND_Y, 158, -110.5, Y_PLAZA, 8.2, 0xE2DBD0, 'back'
 for (const pz of [-41.6, -58.4]) {
   box(gateGroup, 155.4, Y_PLAZA + 1.55, pz, 1.35, 3.1, 1.35, 0xD2CCC0, { edge: true });
   box(gateGroup, 155.4, Y_PLAZA + 3.22, pz, 1.60, 0.24, 1.60, 0xE6E0D4);
+  addSnowBox(gateGroup,155.4,Y_PLAZA+3.39,pz,1.56,.12,1.56);
 }
 // 中央安全岛 + 车牌识别立柱 + 伸缩门导轨
 box(gateGroup, 154.6, Y_PLAZA + 0.14, -50.0, 5.2, 0.28, 1.35, 0xC8C2B6);
@@ -2146,6 +2164,7 @@ const adminEndMat = makeFacadeMat({ floors: 5, cols: 3, wall: '#ECEAE4', win: '#
 const adminMain = new THREE.Mesh(new THREE.BoxGeometry(66, 17.2, 13.5), [adminEndMat, adminEndMat, MAT(0xDDD6C8), MAT(0xDDD6C8), adminMat, adminMat]);
 adminMain.position.set(78, Y_PLAZA + 8.6, -88); adminMain.castShadow = true; adminMain.receiveShadow = true;
 adminGroup.add(adminMain);
+replaceAtCloseRange('admin',adminMain);
 box(adminGroup, 78, Y_PLAZA + 17.55, -88, 66.5, 0.72, 13.9, 0xEAE4D8);
 addSnowBox(adminGroup, 78, Y_PLAZA + 18.06, -88, 66.2, 0.30, 13.6);
 addContactShadow(adminGroup, 78, -88, 66, 13.5, Y_PLAZA + 0.06);
@@ -2154,6 +2173,7 @@ for (let my = 3.2; my <= 16.0; my += 3.2) box(adminGroup, 83, Y_PLAZA + my, -80.
 
 // 勤政楼正门花岗岩入口门廊雨棚与双柱（与主入口玻璃大门严密咬合，大气庄重！）
 box(adminGroup, 76, Y_PLAZA + 3.85, -79.4, 8.8, 0.42, 3.8, 0xEAE4D8, { edge: true });
+addSnowBox(adminGroup,76,Y_PLAZA+4.11,-79.4,8.77,.12,3.76);
 for (const px of [72.2, 79.8]) cyl(adminGroup, px, Y_PLAZA + 1.92, -77.9, 0.24, 0.26, 3.7, 0xEFECE6, { seg: 10 });
 box(adminGroup, 76, Y_PLAZA + 0.10, -79.4, 8.2, 0.20, 3.6, 0xDDD6C8, { cast: false });
 
@@ -2170,7 +2190,7 @@ roofBanner.position.set(76, Y_PLAZA + 19.2, -80.8); adminGroup.add(roofBanner);
 const eastWing = new THREE.Group(); eastWing.position.set(119.5, Y_PLAZA, -86.6); eastWing.rotation.y = -0.22; adminGroup.add(eastWing);
 box(eastWing, -3, 8.8, 0, 14, 17.6, 14.5, 0xEEECE6, { edge: true });
 cyl(eastWing, 4.0, 8.8, 0, 7.25, 7.25, 17.6, 0xEEECE6, { seg: 20 });
-addSnowBox(eastWing, -3, 17.78, 0, 14.2, 0.28, 14.7);
+addSnowBox(eastWing, -3, 17.73, 0, 14.2, 0.28, 14.7);
 for (let fl = 0; fl < 5; fl++) {
   for (let wi = 0; wi < 4; wi++) {
     const wa = -0.5 + wi * 0.34;
@@ -2192,6 +2212,7 @@ const wallGroup = new THREE.Group(); adminGroup.add(wallGroup);
   { x: 54, z: -74.5, w: 8.0, h: 2.1, title: null },
 ].forEach((cw) => {
   box(wallGroup, cw.x, Y_PLAZA + cw.h / 2, cw.z, cw.w, cw.h, 0.72, 0xCCC9C2, { edge: true });
+  addSnowBox(wallGroup,cw.x,Y_PLAZA+cw.h+.09,cw.z,cw.w,.20,.72);
   box(wallGroup, cw.x, Y_PLAZA + 0.32, cw.z + 1.4, cw.w + 1.2, 0.64, 2.2, 0xB8B4AC);
   box(wallGroup, cw.x, Y_PLAZA + 0.72, cw.z + 1.4, cw.w + 0.4, 0.34, 1.5, 0x5A7E56);
   if (cw.title) {
@@ -2216,7 +2237,7 @@ cyl(planetGroup, 0, -1.1, 0, 11.2, 12.6, 2.2, 0xC6C0B4, { seg: 26 });
 cyl(planetGroup, 0, -0.35, 0, 9.6, 10.4, 0.9, 0xDAD4C8, { seg: 26 });
 addSolidStairs(planetGroup, { x: 0, z: 9.6, baseY: -1.4, width: 5.4, steps: 5, totalH: 1.4, depth: 2.8, dirX: 0, dirZ: 1, color: 0xDDD6C8 });
 // 底层两层玻璃幕墙门厅
-box(planetGroup, 0, 4.4, 0, 12.2, 8.8, 12.2, 0x5A7682, { matOpts: { roughness: 0.24, metalness: 0.28 } });
+replaceAtCloseRange('planet',box(planetGroup, 0, 4.4, 0, 12.2, 8.8, 12.2, 0x5A7682, { matOpts: { roughness: 0.24, metalness: 0.28 } }));
 for (const mx of [-4.2, -1.4, 1.4, 4.2]) box(planetGroup, mx, 4.4, 6.14, 0.16, 8.8, 0.12, 0xE6E2DA);
 box(planetGroup, 0, 8.9, 0, 12.8, 0.62, 12.8, 0xEAE4D8);
 const txSign = new THREE.Mesh(
@@ -2230,8 +2251,8 @@ const dome = new THREE.Mesh(
   MAT(0xEEF0EE, { map: makeGeodesicTex(), roughness: 0.36, metalness: 0.20 })
 );
 dome.position.y = 9.0; dome.castShadow = true; dome.receiveShadow = true; planetGroup.add(dome);
-addSnowMesh(planetGroup, new THREE.SphereGeometry(5.96, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.36), 0, 9.12, 0);
-addSnowBox(planetGroup, 0, 9.35, 0, 12.6, 0.24, 12.6);
+addSnowMesh(planetGroup, new THREE.SphereGeometry(5.67, 26, 12, 0, Math.PI * 2, 0, Math.PI * 0.36), 0, 9.0, 0, { sy: 1.093 });
+addSnowBox(planetGroup, 0, 9.32, 0, 12.6, 0.24, 12.6);
 const finial = new THREE.Group(); finial.position.set(0, 15.2, 0); planetGroup.add(finial);
 const ringMat = MAT(0xCCA856, { metalness: 0.65, roughness: 0.28 });
 finial.add(new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.08, 8, 18), ringMat));
@@ -2286,11 +2307,11 @@ const wcBlocks = [
   { x: -34, z: +20, w: 68, h: 17.8, d: 12.8, ry: 0 },
 ];
 wcBlocks.forEach((b) => {
-  const blk = makeBlock(wenchangGroup, { ...b, baseY: Y_MID, floors: 5, cols: 14, ...wcStyle });
+  const blk = makeBlock(wenchangGroup, { lod: 'wenchang', ...b, baseY: Y_MID, floors: 5, cols: 14, ...wcStyle });
   pitchedRoof(blk, -b.w * 0.18, b.h + 0.65, 0, b.w * 0.52, b.d * 0.86, 2.2, 0x5C636B, 'x');
 });
 
-makeBlock(wenchangGroup, { x: 1.0, z: -36, w: 11.2, h: 13.4, d: 126, baseY: Y_MID, floors: 4, cols: 22, wall: '#EEECE6', win: '#637F91', stripe: '#C68876', stripeH: 0.18 });
+makeBlock(wenchangGroup, { lod: 'wenchang', x: 1.0, z: -36, w: 11.2, h: 13.4, d: 126, baseY: Y_MID, floors: 4, cols: 22, wall: '#EEECE6', win: '#637F91', stripe: '#C68876', stripeH: 0.18 });
 
 // 实拍逐栋放大核实确认的三组八字标语（A/C 栋属客观盲区，保持素雅留白不臆造）
 const bWallSign = makeSignTex(['B栋', '治学严谨', '为人师表'], { bg: '#EEF0F2', fg: '#B49149', vertical: true, font: 'bold 54px "Songti SC", serif', cw: 360, ch: 680 });
@@ -2314,6 +2335,7 @@ portalBody.position.set(-2, 8.4, 0); portalBody.castShadow = true; portalBody.re
 portal.add(portalBody);
 // 门厅入口雨棚与 4 根迎宾立柱（精准衔接 14.2m 宽上段石梯与敞亮玻璃门厅！）
 box(portal, 3.0, 6.45, 0, 3.2, 0.36, 11.4, 0xE6E1D6);
+addSnowBox(portal,3,6.68,0,3.16,.12,11.36);
 for (const pz of [-4.8, -1.8, 1.8, 4.8]) cyl(portal, 4.1, 4.65, pz, 0.18, 0.20, 3.4, 0xEFECE6, { seg: 8 });
 const led = new THREE.Mesh(
   new THREE.PlaneGeometry(16.8, 1.15),
@@ -2396,37 +2418,43 @@ registerClickable(wenchangGroup, {
 const labGroup = new THREE.Group(); campus.add(labGroup);
 const labMatStyle = { wall: '#F2EEE7', win: '#6D899B', stripe: '#CF9384', stripeH: 0.25, endSolidColor: 0xECE8E0 };
 
-makeBlock(labGroup, { x: -158, z: +20, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floors: 5, cols: 16, ...labMatStyle });
-makeBlock(labGroup, { x: -158, z: -26, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floors: 5, cols: 16, ...labMatStyle });
+makeBlock(labGroup, { lod: 'lab', x: -158, z: +20, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floors: 5, cols: 16, ...labMatStyle });
+makeBlock(labGroup, { lod: 'lab', x: -158, z: -26, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floors: 5, cols: 16, ...labMatStyle });
 makeBlock(labGroup, { x: -162, z: -3, w: 12, h: 15.2, d: 34, baseY: Y_AUX, floors: 4, cols: 6, wall: '#EFEBE2', win: '#6D899B', stripe: '#B87466', stripeH: 0.32 });
 
 // 灰白方盒楼梯塔（顶部「口」字方框）+ 正面外凸微弧暖黄高墙板（底层留出门厅开口，东接带扶手入口石阶直通书案路！）
 for (const tz of [-26, 20]) {
   const yTower = new THREE.Group(); yTower.position.set(-113.5, Y_AUX, tz); labGroup.add(yTower);
-  box(yTower, -0.4, 9.2, 0, 4.2, 18.4, 6.2, 0xEAE6DD, { edge: true });
+  replaceAtCloseRange('lab',box(yTower, -0.4, 9.2, 0, 4.2, 18.4, 6.2, 0xEAE6DD, { edge: true }));
   box(yTower, -0.4, 20.6, 0, 4.4, 0.55, 6.4, 0xEFECE4);
+  addSnowBox(yTower,-.4,20.93,0,4.37,.12,6.37);
   for (const [cx, cz] of [[-2.1, -2.7], [-2.1, 2.7], [1.4, -2.7], [1.4, 2.7]]) {
     box(yTower, cx, 19.4, cz, 0.55, 2.2, 0.55, 0xE6E2D9);
   }
-  const segs = 12, panelH = 18.6;
-  for (let s = 2; s < segs; s++) {
-    const t = (s + 0.5) / segs;
-    const bulge = Math.sin(t * Math.PI) * 1.35;
-    const py = t * panelH;
-    const sh = panelH / segs + 0.06;
-    const isWindowBand = (s >= 2 && s <= 9) && (s % 3 !== 1);
-    if (isWindowBand) {
-      box(yTower, 1.95 + bulge, py, -1.75, 0.42, sh, 1.45, 0xD2AA3B);
-      box(yTower, 1.95 + bulge, py, +1.75, 0.42, sh, 1.45, 0xD2AA3B);
-      box(yTower, 1.72 + bulge, py, 0, 0.16, sh, 2.05, 0x5B7180);
-    } else {
-      box(yTower, 1.95 + bulge, py, 0, 0.44, sh, 4.95, 0xD2AA3B);
+  {
+    const start = yTower.children.length;
+    const segs = 12, panelH = 18.6;
+    for (let s = 2; s < segs; s++) {
+      const t = (s + 0.5) / segs;
+      const bulge = Math.sin(t * Math.PI) * 1.35;
+      const py = t * panelH;
+      const sh = panelH / segs + 0.06;
+      const isWindowBand = (s >= 2 && s <= 9) && (s % 3 !== 1);
+      if (isWindowBand) {
+        box(yTower, 1.95 + bulge, py, -1.75, 0.42, sh, 1.45, 0xD2AA3B);
+        box(yTower, 1.95 + bulge, py, +1.75, 0.42, sh, 1.45, 0xD2AA3B);
+        box(yTower, 1.72 + bulge, py, 0, 0.16, sh, 2.05, 0x5B7180);
+      } else {
+        box(yTower, 1.95 + bulge, py, 0, 0.44, sh, 4.95, 0xD2AA3B);
+      }
+      box(yTower, 2.20 + bulge, py - sh / 2, 0, 0.08, 0.08, 4.98, 0x9C7C28);
     }
-    box(yTower, 2.20 + bulge, py - sh / 2, 0, 0.08, 0.08, 4.98, 0x9C7C28);
+    // 底层实心入口门台（严密衔接东侧 4 级石阶至楼体，杜绝大门悬空！）+ 抬高黄色雨棚与双柱
+    replaceAtCloseRange('lab', ...yTower.children.slice(start));
   }
-  // 底层实心入口门台（严密衔接东侧 4 级石阶至楼体，杜绝大门悬空！）+ 抬高黄色雨棚与双柱
   box(yTower, 0.5, 0.36, 0, 5.6, 0.72, 6.4, 0xDFD9CE);
   box(yTower, 2.5, 3.74, 0, 2.6, 0.32, 5.6, 0xD2AA3B);
+  addSnowBox(yTower,2.5,3.95,0,2.56,.12,5.57);
   for (const pz of [-2.4, 2.4]) box(yTower, 3.15, 2.15, pz, 0.36, 3.0, 0.36, 0xC8A035);
   addSolidStairs(labGroup, { x: -110.2, z: tz, baseY: Y_AUX, width: 5.2, steps: 4, totalH: 0.72, depth: 2.2, dirX: 1, dirZ: 0, color: 0xE2DBD0, rails: true });
 }
@@ -2452,7 +2480,7 @@ registerClickable(labGroup, {
 
 // 逸夫楼（Tier 3 = 9.00：烟熏赭红主塔 + 暖白翼 + 艺术教学中心玻璃门厅）
 const yifuGroup = new THREE.Group(); yifuGroup.position.set(-158, Y_AUX, -90); campus.add(yifuGroup);
-makeBlock(yifuGroup, { x: -8, z: 0, w: 50, h: 17.5, d: 14, baseY: 0, floors: 5, cols: 10, wall: '#F2EFE8', win: '#6C8798', stripe: '#E4DFD6', stripeH: 0.22 });
+makeBlock(yifuGroup, { lod: 'yifu', x: -8, z: 0, w: 50, h: 17.5, d: 14, baseY: 0, floors: 5, cols: 10, wall: '#F2EFE8', win: '#6C8798', stripe: '#E4DFD6', stripeH: 0.22 });
 box(yifuGroup, 19, 9.8, 1.0, 10.5, 19.6, 15.2, 0x98746C, { edge: true });
 const yfSign = new THREE.Mesh(
   new THREE.PlaneGeometry(3.8, 12.5),
@@ -2460,6 +2488,7 @@ const yfSign = new THREE.Mesh(
 );
 yfSign.position.set(19, 10.5, 8.65); yifuGroup.add(yfSign);
 box(yifuGroup, 30.5, 4.4, 2.2, 13.5, 8.8, 12.2, 0xF2EEE6, { edge: true });
+addSnowBox(yifuGroup,30.5,8.86,2.2,13.46,.14,12.16);
 box(yifuGroup, 30.5, 3.8, 8.34, 11.4, 6.8, 0.16, 0x3D5261, { matOpts: { roughness: 0.20, metalness: 0.36 } });
 for (const gx of [26.8, 30.5, 34.2]) box(yifuGroup, gx, 3.8, 8.44, 0.14, 6.8, 0.08, 0xD8D4CC);
 box(yifuGroup, 30.5, 4.8, 8.44, 11.4, 0.14, 0.08, 0xD8D4CC);
@@ -2470,6 +2499,7 @@ const artSign = new THREE.Mesh(
 artSign.position.set(30.5, 8.0, 8.44); yifuGroup.add(artSign);
 // 逸夫楼艺术教学中心南侧玻璃门厅现代挑檐雨棚与入口踏步（与大门严密咬合！）
 box(yifuGroup, 30.5, 3.55, 9.65, 6.8, 0.28, 2.8, 0xDCE0E4);
+addSnowBox(yifuGroup,30.5,3.76,9.65,6.76,.16,2.76);
 for (const px of [27.4, 33.6]) cyl(yifuGroup, px, 1.80, 10.75, 0.14, 0.16, 3.4, 0x8A9096, { seg: 8 });
 box(yifuGroup, 30.5, 0.08, 9.6, 6.4, 0.16, 2.6, 0xDDD6C8, { cast: false });
 
@@ -2551,17 +2581,17 @@ for (let i = 0; i < 22; i++) {
 
 // 复古砖红仿老校二道门「蓬溪县立初级中學 / 求是·团结」（三段巴洛克波浪山花 + 十字镂空红砖窗！）
 const oldGate = new THREE.Group(); oldGate.position.set(16.5, 0, -4); oldGate.rotation.y = Math.PI / 2; gardenGroup.add(oldGate);
-box(oldGate, -4.6, 2.5, 0, 4.6, 5.0, 0.88, 0xA4493D);
-box(oldGate, 4.6, 2.5, 0, 4.6, 5.0, 0.88, 0xA4493D);
+replaceAtCloseRange('huaixi',box(oldGate, -4.6, 2.5, 0, 4.6, 5.0, 0.88, 0xA4493D));
+replaceAtCloseRange('huaixi',box(oldGate, 4.6, 2.5, 0, 4.6, 5.0, 0.88, 0xA4493D));
 box(oldGate, 0, 4.4, 0, 4.8, 2.5, 0.96, 0xA4493D);
 cyl(oldGate, 0, 5.65, 0, 2.35, 2.35, 0.94, 0xA4493D, { rx: Math.PI / 2, seg: 16 });
 cyl(oldGate, 0, 5.82, 0, 2.48, 2.48, 0.90, 0xF2EDE4, { rx: Math.PI / 2, seg: 16 });
 for (const ax of [-4.6, 4.6]) {
-  cyl(oldGate, ax, 5.05, 0, 1.55, 1.55, 0.92, 0xA4493D, { rx: Math.PI / 2, seg: 14 });
-  cyl(oldGate, ax, 5.20, 0, 1.66, 1.66, 0.88, 0xF2EDE4, { rx: Math.PI / 2, seg: 14 });
+  replaceAtCloseRange('huaixi',cyl(oldGate, ax, 5.05, 0, 1.55, 1.55, 0.92, 0xA4493D, { rx: Math.PI / 2, seg: 14 }));
+  replaceAtCloseRange('huaixi',cyl(oldGate, ax, 5.20, 0, 1.66, 1.66, 0.88, 0xF2EDE4, { rx: Math.PI / 2, seg: 14 }));
   for (const hx of [ax - 1.55, ax + 1.55]) {
-    box(oldGate, hx, 3.65, 0.45, 0.42, 0.14, 0.1, 0x2E2420);
-    box(oldGate, hx, 3.65, 0.45, 0.14, 0.42, 0.1, 0x2E2420);
+    replaceAtCloseRange('huaixi',box(oldGate, hx, 3.65, 0.45, 0.42, 0.14, 0.1, 0x2E2420));
+    replaceAtCloseRange('huaixi',box(oldGate, hx, 3.65, 0.45, 0.14, 0.42, 0.1, 0x2E2420));
   }
 }
 const ogTop = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 0.95), MAT(0xFFFFFF, { map: makeSignTex(['蓬溪县立初级中學'], { bg: '#F4EFE5', fg: '#332E29', font: 'bold 42px "Songti SC", serif', cw: 440, ch: 96 }) }));
@@ -2581,7 +2611,7 @@ const bridge = new THREE.Group(); bridge.position.set(7.2, 0.18, 2.0); bridge.ro
   const bShape = new THREE.Shape();
   bShape.moveTo(-spanHalf, 0);
   bShape.lineTo(-archR, 0);
-  bShape.absarc(0, 0.05, archR, Math.PI, 0, true);
+  bShape.bezierCurveTo(-archR*.72,2.27,archR*.72,2.27,archR,0);
   bShape.lineTo(spanHalf, 0);
   bShape.lineTo(spanHalf, 0.42);
   bShape.quadraticCurveTo(0, 4.10, -spanHalf, 0.42);
@@ -2770,11 +2800,12 @@ registerClickable(gardenGroup, {
 const lifeGroup = new THREE.Group(); campus.add(lifeGroup);
 
 const canteen = new THREE.Group(); canteen.position.set(-158, Y_LIFE, -134); lifeGroup.add(canteen);
-box(canteen, 0, 5.8, 0, 52, 11.6, 22, 0xF2EFE7, { edge: true });
-box(canteen, 0, 6.2, 11.1, 38, 8.6, 0.18, 0x72A699, { matOpts: { roughness: 0.28, metalness: 0.18 } });
+replaceAtCloseRange('canteen',box(canteen, 0, 5.8, 0, 52, 11.6, 22, 0xF2EFE7, { edge: true }));
+replaceAtCloseRange('canteen',box(canteen, 0, 6.2, 11.1, 38, 8.6, 0.18, 0x72A699, { matOpts: { roughness: 0.28, metalness: 0.18 } }));
 for (let mx = -18; mx <= 18; mx += 4.5) box(canteen, mx, 6.2, 11.22, 0.14, 8.6, 0.1, 0xECEAE4);
+box(canteen, 0, 11.56, 0, 52.22, .12, 22.22, 0xEAE4D8);
 box(canteen, 0, 12.6, 4.5, 48, 0.72, 12, 0xF3F0E9);
-addSnowBox(canteen, 0, 11.78, 0, 52.2, 0.28, 22.2);
+addSnowBox(canteen, 0, 11.73, 0, 52.2, 0.28, 22.2);
 addSnowBox(canteen, 0, 13.08, 4.5, 48.2, 0.24, 12.2);
 addContactShadow(canteen, 0, 0, 52, 22, 0.06);
 for (let cx = -20; cx <= 20; cx += 8) box(canteen, cx, 11.8, 10.0, 0.52, 1.8, 0.52, 0xEAE4D9);
@@ -2803,29 +2834,34 @@ sphere(canteen, -28, 1.25, 11.5, 1.3, 0xD8D2C6, { sx: 1.1, sy: 1.35, sz: 0.7 });
 function makeDormBuilding(parent, x, z, w, d, ry = 0, nameText = null) {
   const dg = new THREE.Group(); dg.position.set(x, Y_LIFE, z); dg.rotation.y = ry; parent.add(dg);
   const h = 20.2;
-  const body = makeBlock(dg, { x: 0, z: 0, w, h, d, baseY: 0, floors: 6, cols: Math.max(8, Math.round(w / 5)), wall: '#D18E7E', win: '#6C8695', stripe: '#F1EDE6', stripeH: 0.14, kind: 'dorm', endSolidColor: 0xCC8A7B });
+  const body = makeBlock(dg, { lod: 'dorms', x: 0, z: 0, w, h, d, baseY: 0, floors: 6, cols: Math.max(8, Math.round(w / 5)), wall: '#D18E7E', win: '#6C8695', stripe: '#F1EDE6', stripeH: 0.14, kind: 'dorm', endSolidColor: 0xCC8A7B });
   body.position.y = 0;
-  box(dg, 0, h - 1.5, 0, w + 0.16, 3.1, d + 0.16, 0xEFECE6);
+  replaceAtCloseRange('dorms',box(dg, 0, h - 1.5, 0, w + 0.16, 3.1, d + 0.16, 0xEFECE6));
   // 一楼正中实心单元入户门斗（从主体墙内 d/2-0.4 整体挑出至 d/2+1.45，顶部现浇雨棚无缝承托二楼，彻底告别大门被阳台隔板切穿！）
   box(dg, 0, 1.75, d / 2 + 0.52, 5.6, 3.5, 1.90, 0xECE8E0, { edge: true });
   box(dg, 0, 3.60, d / 2 + 0.86, 6.4, 0.32, 2.55, 0xDDD6C8);
+  addSnowBox(dg,0,3.81,d/2+.86,6.37,.12,2.51);
   box(dg, 0, 0.06, d / 2 + 1.85, 5.8, 0.12, 1.25, 0xE2DBD0, { cast: false });
-  const bays = Math.max(4, Math.floor((w - 6) / 7.5));
-  const clothCols = [0x5B7FA8, 0xECEAE4, 0xC97A82, 0x6A967A, 0xD8BE7A];
-  for (let b = 0; b < bays; b++) {
-    const bx = -w / 2 + 5 + b * ((w - 10) / Math.max(1, bays - 1));
-    const wallX = bx - 2.6;
-    // 避开一楼中央入户门厅（|wallX| < 3.4 时隔墙从二楼起建，绝不插穿大门！）
-    if (Math.abs(wallX) < 3.4) {
-      box(dg, wallX, (h + 3.5) / 2, d / 2 + 1.05, 0.4, h - 3.5, 2.1, 0xEFECE4);
-    } else {
-      box(dg, wallX, h / 2, d / 2 + 1.05, 0.4, h, 2.1, 0xEFECE4);
+  {
+    const start = dg.children.length;
+    const bays = Math.max(4, Math.floor((w - 6) / 7.5));
+    const clothCols = [0x5B7FA8, 0xECEAE4, 0xC97A82, 0x6A967A, 0xD8BE7A];
+    for (let b = 0; b < bays; b++) {
+      const bx = -w / 2 + 5 + b * ((w - 10) / Math.max(1, bays - 1));
+      const wallX = bx - 2.6;
+      // 避开一楼中央入户门厅（|wallX| < 3.4 时隔墙从二楼起建，绝不插穿大门！）
+      if (Math.abs(wallX) < 3.4) {
+        box(dg, wallX, (h + 3.5) / 2, d / 2 + 1.05, 0.4, h - 3.5, 2.1, 0xEFECE4);
+      } else {
+        box(dg, wallX, h / 2, d / 2 + 1.05, 0.4, h, 2.1, 0xEFECE4);
+      }
+      for (let fl = 1; fl < 6; fl++) {
+        const fy = fl * 3.18 + 0.7;
+        box(dg, bx, fy, d / 2 + 0.98, 4.3, 1.12, 1.85, 0xDBD6CE);
+        if ((b + fl) % 2 === 0) box(dg, bx + ((fl % 3) - 1) * 0.85, fy + 0.96, d / 2 + 1.4, 0.62, 0.82, 0.1, clothCols[(b + fl) % clothCols.length], { cast: false });
+      }
     }
-    for (let fl = 1; fl < 6; fl++) {
-      const fy = fl * 3.18 + 0.7;
-      box(dg, bx, fy, d / 2 + 0.98, 4.3, 1.12, 1.85, 0xDBD6CE);
-      if ((b + fl) % 2 === 0) box(dg, bx + ((fl % 3) - 1) * 0.85, fy + 0.96, d / 2 + 1.4, 0.62, 0.82, 0.1, clothCols[(b + fl) % clothCols.length], { cast: false });
-    }
+    replaceAtCloseRange('dorms', ...dg.children.slice(start));
   }
   if (nameText) {
     const sign = new THREE.Mesh(
@@ -2857,9 +2893,10 @@ addRoad(-206,106.5,8.6,9,Y_AUX);
 // 2025 建成投用「新建综合楼（9407.55㎡）」——坐落 Tier 3（9.00）原「怡园」地块，背倚文凤居高台！
 const zhl = new THREE.Group(); zhl.position.set(-168, Y_AUX, 108); lifeGroup.add(zhl);
 box(zhl, 0, 0.08, 15, 58, 0.16, 20, 0xE2DBD0, { cast: false });
-makeBlock(zhl, { x: 0, z: 0, w: 54, h: 18.2, d: 18, baseY: 0, floors: 5, cols: 12, wall: '#EDE6D8', win: '#4C6274', stripe: '#C4775E', stripeH: 0.18 });
-for (let vx = -22; vx <= 22; vx += 8.8) box(zhl, vx, 9.1, 9.14, 2.1, 18.2, 0.34, 0xC67B62);
+makeBlock(zhl, { lod: 'zhl', x: 0, z: 0, w: 54, h: 18.2, d: 18, baseY: 0, floors: 5, cols: 12, wall: '#EDE6D8', win: '#4C6274', stripe: '#C4775E', stripeH: 0.18 });
+for (let vx = -22; vx <= 22; vx += 8.8) replaceAtCloseRange('zhl',box(zhl, vx, 9.1, 9.14, 2.1, 18.2, 0.34, 0xC67B62));
 box(zhl, 0, 4.1, 12.0, 22, 0.85, 5.6, 0x52575E);
+addSnowBox(zhl,0,4.59,12,21.96,.16,5.57);
 for (const px of [-8.5, -2.8, 2.8, 8.5]) cyl(zhl, px, 2.0, 14.2, 0.36, 0.36, 4.0, 0xE6E0D4, { seg: 10 });
 
 registerClickable(lifeGroup, {
@@ -2895,7 +2932,7 @@ for (const gz of [43, 133]) {
 
 // 2026 雾霾湖蓝 + 麦穗暖黄分段露天看台 + 端庄花岗岩五环主席台（柔和莫兰迪质感！）
 const stand = new THREE.Group(); stand.position.set(40, GROUND_Y, 88); sportsGroup.add(stand);
-box(stand, 0.8, 1.25, 0, 8.6, 2.5, 22, 0xDDD8CE, { edge: true });
+replaceAtCloseRange('stand',box(stand, 0.8, 1.25, 0, 8.6, 2.5, 22, 0xDDD8CE, { edge: true }));
 // 2026 贡嘎杯 4K 实拍确认：主席台正面白瓷砖矮墙镶嵌五色奥运五环装饰！
 [
   [-2.6, 1.56, 0x2F70B3], [0, 1.56, 0x2A2D32], [2.6, 1.56, 0xC83E37],
@@ -2926,8 +2963,12 @@ const standSegs = [
   [20.5, 7, 0x5A83A8], [34, 16, 0xD4B364], [52, 16, 0x5A83A8],
 ];
 standSegs.forEach(([sz, slen, col]) => {
-  box(stand, -1.2, 1.75, sz, 7.8, 3.5, slen, 0xE2DDD3);
-  for (let st = 0; st < 5; st++) box(stand, -0.4 + st * 1.05, 0.52 + (4 - st) * 0.60, sz, 1.08, 0.54, slen - 0.35, col);
+  box(stand, -3.02, 1.75, sz, 4.14, 3.5, slen, 0xE2DDD3);
+  for (let st=0;st<5;st++) {
+    const x=-0.4+st*1.05, top=3.19-st*.60;
+    box(stand,x,top/2,sz,1.055,top,slen-.35,col);
+    addSnowBox(stand,x,top+.036,sz,.99,.084,slen-.42);
+  }
 });
 
 // 1:1 复刻实拍「马鞍双翼四飘带波浪」多功能体育馆（高踞看台上方 Tier 2 = 5.40 独立台地！）
@@ -2952,7 +2993,13 @@ function roundedRectLoop(hx, hz, rad, segPerCorner = 12) {
       pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]);
     }
   }
-  return pts;
+  // 长边也要逐段采样，避免只在两个圆角之间按同一高度直连。
+  if(segPerCorner!==14)return pts;
+  return pts.flatMap(([x,z],i)=>{
+    const [ex,ez]=pts[(i+1)%pts.length];
+    const n=Math.abs(ez-z)>20?36:1;
+    return Array.from({length:n},(_,k)=>[x+(ex-x)*k/n,z+(ez-z)*k/n]);
+  });
 }
 
 // 9K 实拍核心马鞍波浪曲线：正中（z=0）柔美下凹，南北双翼（|z|→hz）优雅高高飞翘！
@@ -3002,7 +3049,7 @@ const metalTex = makeMetalPanelTex('#D8DCDE');
 const glassCoreMat = MAT(0x2F4352, { roughness: 0.22, metalness: 0.34, side: THREE.DoubleSide });
 gym.add(makeWaveRibbonMesh(24.8, 35.8, 6.5, 3.2, 12.2, 0.42, glassCoreMat));
 const glassPts = roundedRectLoop(24.82, 35.82, 6.5, 6);
-glassPts.forEach(([gx, gz]) => box(gym, gx, 6.6, gz, 0.18, 6.8, 0.18, 0xC8CED2, { cast: false }));
+glassPts.forEach(([gx, gz]) => replaceAtCloseRange('gym',box(gym, gx, 6.6, gz, 0.18, 6.8, 0.18, 0xC8CED2, { cast: false })));
 
 // 四道逐层向外优雅展开、随马鞍波浪飞扬的银白铝板飘带 + 层间深邃阴影凹槽！
 const darkSlotMat = MAT(0x404952, { roughness: 0.72, side: THREE.DoubleSide });
@@ -3046,7 +3093,20 @@ ribbonSpecs.forEach((rb, i) => {
   const roofMesh = new THREE.Mesh(roofGeo, MAT(0xE8EAEB, { roughness: 0.46, metalness: 0.16, side: THREE.DoubleSide }));
   roofMesh.castShadow = true; roofMesh.receiveShadow = true;
   gym.add(roofMesh);
-  addSnowMesh(gym, roofGeo, 0, 0.28, 0);
+  // 在双曲面边缘向内收边，消除冬雪与檐口间的透光缝。
+  const cap=roofGeo.clone(), a=cap.attributes.position;
+  for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)+(i>=rings*n?0.018:0.21));
+  // 沿屋面一周落到原壳内，封闭雪层断面。
+  const skirt=Array.from(a.array), faces=Array.from(cap.index.array);
+  for(let i=0;i<n;i++){
+    const j=rings*n+i,k=rings*n+(i+1)%n;
+    skirt.push(a.getX(j),a.getY(j)-.09,a.getZ(j));
+    faces.push(j,k,j+n,j+n,k,k+n);
+  }
+  cap.setAttribute('position',new THREE.Float32BufferAttribute(skirt,3));
+  cap.setIndex(faces);
+  cap.computeVertexNormals();
+  addSnowMesh(gym,cap,0,0,0);
 }
 
 // 2021–2026 现状实拍确认的东立面金色「体育馆」三字（置于最上层飘带正中波谷上沿！）
@@ -3140,8 +3200,8 @@ const rp2 = new THREE.Mesh(rpGeo2, roundPoolMat); rp2.position.set(-67, Y_POOL +
 waterReflectMeshes.push(rp1, rp2);
 const rpDry1 = cyl(sportsGroup, -78, Y_POOL + 0.21, 154, 7.5, 7.5, 0.06, 0, { mat: poolDryMat, seg: 24, cast: false }); rpDry1.visible = false;
 const rpDry2 = cyl(sportsGroup, -67, Y_POOL + 0.21, 166, 5.3, 5.3, 0.06, 0, { mat: poolDryMat, seg: 20, cast: false }); rpDry2.visible = false;
-addSnowMesh(sportsGroup, new THREE.CircleGeometry(7.2, 22).rotateX(-Math.PI / 2), -78, Y_POOL + 0.28, 154, { mat: snowSoftMat });
-addSnowMesh(sportsGroup, new THREE.CircleGeometry(5.0, 20).rotateX(-Math.PI / 2), -67, Y_POOL + 0.28, 166, { mat: snowSoftMat });
+addSnowMesh(sportsGroup, new THREE.CylinderGeometry(7.2,7.2,0.06,22), -78, Y_POOL + 0.265, 154, { mat: snowSoftMat });
+addSnowMesh(sportsGroup, new THREE.CylinderGeometry(5,5,0.06,20), -67, Y_POOL + 0.265, 166, { mat: snowSoftMat });
 
 // 注入蓬溪两处水体（怀昔园跪象池 + 露天泳池）四季联动！
 applyWaterSeason = (season) => {
@@ -3252,8 +3312,8 @@ applyWaterSeason = (season) => {
   // 避开 x=83 的竖向玻璃幕墙柱（col 9），严丝合缝贴齐两侧教室窗格！
   [[1, 3], [2, 6], [3, 12], [2, 14], [4, 4]].forEach(([fl, c], i) => addAlignedSwingWin(spAdmin, 'south', fl, c, i % 2 ? 'right' : 'left', i * 0.7, i === 0));
   const spWcE = { x: 1.0, z: -36, baseY: Y_MID, w: 11.2, h: 13.4, d: 126, floors: 4, cols: 22, stripeH: 0.18 };
-  // 避开正中门廊（col 9–12），精准对齐文昌前廊东面真实教室窗格！
-  [[1, 2], [2, 5], [1, 15], [2, 18], [3, 19]].forEach(([fl, c], i) => addAlignedSwingWin(spWcE, 'east', fl, c, i % 2 ? 'left' : 'right', i * 0.9, i === 1));
+  // 避开正中门廊、帆船塔和两座天桥的斜撑，精准对齐文昌前廊东面真实教室窗格！
+  [[0, 5], [0, 18], [1, 13], [2, 13], [3, 13]].forEach(([fl, c], i) => addAlignedSwingWin(spWcE, 'east', fl, c, i % 2 ? 'left' : 'right', i * 0.9, i === 1));
   const spWcB = { x: -34, z: -64, baseY: Y_MID, w: 66, h: 17.8, d: 12.6, floors: 5, cols: 14, stripeH: 0.24 };
   const spWcD = { x: -34, z: -12, baseY: Y_MID, w: 66, h: 17.8, d: 12.6, floors: 5, cols: 14, stripeH: 0.24 };
   const spWc5 = { x: -34, z: 20,  baseY: Y_MID, w: 68, h: 17.8, d: 12.8, floors: 5, cols: 14, stripeH: 0.24 };
@@ -3419,7 +3479,7 @@ const treeSpots = [
   bushSpots.forEach(([bx, bz, by, sc], idx) => {
     bdm.position.set(bx, by, bz); bdm.rotation.set(0, idx * 0.8, 0); bdm.scale.set(sc * 1.18, sc * 0.62, sc * 1.18); bdm.updateMatrix();
     bushIM.setMatrixAt(idx, bdm.matrix); bushIM.setColorAt(idx, bPal[idx % bPal.length]);
-    bdm.position.set(bx, by + sc * 0.36, bz); bdm.scale.set(sc * 1.05, sc * 0.34, sc * 1.05); bdm.updateMatrix();
+    bdm.position.set(bx, by + sc * 0.23, bz); bdm.scale.set(sc * .98, sc * .47, sc * .98); bdm.updateMatrix();
     bSnowIM.setMatrixAt(idx, bdm.matrix);
   });
   bushIM.instanceMatrix.needsUpdate = true; if (bushIM.instanceColor) bushIM.instanceColor.needsUpdate = true;
@@ -3427,6 +3487,7 @@ const treeSpots = [
   campus.add(bushIM, bSnowIM);
   registerFoliage(bushIM, true);
   snowMeshes.push(bSnowIM);
+  snowSupports.set(bSnowIM,bushIM);
 }
 treeSpots.forEach(([tx, tz], i) => tree(campus, tx, tz, {
   baseY: getWalkGroundY(tx, tz),
@@ -3771,6 +3832,7 @@ const campusGreenAudit = { extraTrees: [], extraBushes: [], blossomClusters: 0, 
     registerFoliage(tEverSubIM, true);
     registerFoliage(tDecIM, false);
     tSnowIM.visible = false; snowMeshes.push(tSnowIM);
+  snowSupports.set(tSnowIM,tEverIM);
   }
 
   if (extraBushes.length > 0) {
@@ -3790,6 +3852,7 @@ const campusGreenAudit = { extraTrees: [], extraBushes: [], blossomClusters: 0, 
     campus.add(ebIM, ebSnowIM);
     registerFoliage(ebIM, true);
     snowMeshes.push(ebSnowIM);
+  snowSupports.set(ebSnowIM,ebIM);
   }
 
   if (extraBlossoms.length > 0) {
@@ -6160,6 +6223,8 @@ function teleport(x,z,yaw=walkYaw) {
   walkTarget=null; walkMarker.visible=false; return true;
 }
 window.__pengxiDebug = Object.freeze({
+  lod:()=>({...lod.stats(),batch:syncCampus.audit(),angles:openWindows.map(w=>w.piv.rotation.y)}),
+  snow:async()=> (await import('./js/snow-audit.js?v=25')).audit(campus,snowMeshes,snowSupports),
   getMetrics:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
     textures:renderer.info.memory.textures,jsHeap:performance.memory?.usedJSHeapSize/1048576 || null,
     mode:walkOn?'walk':tourOn?'tour':'overview',walkPos:{x:walkPos.x,y:walkPos.y,z:walkPos.z},groundY:getWalkGroundY(walkPos.x,walkPos.z)}),
@@ -6211,6 +6276,7 @@ window.__pengxiDebug = Object.freeze({
 });
 
 const syncCampus = batchCampus(campus, walkAvatar, edgeMat);
+const lod = buildingLOD(campus,IS_MOBILE,_lodHideNodes);
 let lastNow = performance.now(), animMs = 0;
 function animate(now) {
   requestAnimationFrame(animate);
@@ -6268,7 +6334,9 @@ function animate(now) {
   }
   skyUniforms.uGround.value.copy(skyUniforms.uHorizon.value).multiplyScalar(0.86);
   scene.background.copy(skyUniforms.uHorizon.value); scene.fog.color.copy(skyUniforms.uHorizon.value);
-  scene.fog.near = isRain ? 260 : (isSnow ? 320 : 420); scene.fog.far = isRain ? 820 : (isSnow ? 920 : 1080);
+  const clarity = IS_MOBILE ? 1.06 : 1.24;
+  scene.fog.near = (isRain ? 260 : isSnow ? 320 : 420) * clarity;
+  scene.fog.far = (isRain ? 820 : isSnow ? 920 : 1080) * clarity;
   skyUniforms.uSunDir.value.set(sunRelX, sunRelY, sunRelZ).normalize();
   skyUniforms.uSunCol.value.setHex(golden > 0.25 ? 0xFFB870 : 0xFFF4DA);
   skyUniforms.uSunPower.value = (1 - nightK) * (isRain ? 0.14 : (isSnow ? 0.38 : 0.96));
@@ -6937,6 +7005,7 @@ function animate(now) {
   if ($('#view-campus').classList.contains('active')) {
     shadowFrameTick = (shadowFrameTick + 1) % (IS_MOBILE ? 8 : 3);
     if (shadowFrameTick === 0) renderer.shadowMap.needsUpdate = true;
+    if (lod.update(camera,teachingWinMats[0].emissiveIntensity,dormWinMats[0].emissiveIntensity)) renderer.shadowMap.needsUpdate=true;
     syncCampus();
     updateWaterReflection();
     renderer.render(scene, camera);
