@@ -1,13 +1,13 @@
 @font-face {
   font-family: "PengxiSerif";
-  src: url("./fonts/pengxi-serif-sb.woff?v=29") format("woff");
+  src: url("./fonts/pengxi-serif-sb.woff?v=30") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "PengxiWenKai";
-  src: url("./fonts/pengxi-wenkai.woff?v=29") format("woff");
+  src: url("./fonts/pengxi-wenkai.woff?v=30") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -2239,4 +2239,294 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   }
   .mp-select { width: 88px; }
   .mp-peer-list { max-height: 104px; }
+}
+
+/* ---------- 零食有鸣旗舰店、过街红绿灯与首币「!」引导 ---------- */
+.snack-coin-tip-pill {
+  position: absolute;
+  top: 48px;
+  left: 10px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(330px, calc(100% - 20px));
+  padding: 6px 11px 6px 8px;
+  border: 1px solid rgba(255, 210, 0, 0.85);
+  border-radius: 999px;
+  background: rgba(34, 24, 16, 0.82);
+  color: #FFF8D6;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+}
+.snack-coin-tip-pill[hidden] { display: none !important; }
+.snack-coin-tip-pill .bang-dot {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFD200;
+  color: #B91C1C;
+  font-weight: 900;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.snack-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: min(460px, calc(100vw - 140px));
+  margin-bottom: 12px;
+  pointer-events: auto;
+}
+.snack-action-bar[hidden] { display: none !important; }
+.sn-ctx-btn {
+  border: 1px solid rgba(255, 210, 0, 0.78);
+  border-radius: 999px;
+  background: rgba(32, 24, 18, 0.80);
+  color: #FFF9DC;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+}
+.sn-ctx-btn.primary {
+  background: linear-gradient(135deg, #FFD200, #FFB800);
+  color: #2B1A0E;
+  border-color: #E52820;
+}
+.sn-ctx-btn.traffic-go {
+  background: rgba(20, 118, 66, 0.86);
+  border-color: rgba(110, 231, 163, 0.85);
+  color: #ECFFF4;
+}
+.sn-ctx-btn.traffic-wait {
+  background: rgba(168, 36, 32, 0.86);
+  border-color: rgba(255, 198, 130, 0.85);
+  color: #FFF4EC;
+}
+.walk-spot-snack {
+  background: linear-gradient(135deg, #FFE45C, #FFD200) !important;
+  color: #9A1B14 !important;
+  border-color: rgba(229, 40, 32, 0.48) !important;
+  font-weight: 700;
+}
+.walk-snack-panel {
+  width: min(350px, calc(100% - 20px));
+  max-height: calc(100% - 108px);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: rgba(255, 251, 240, 0.96);
+  border: 1.5px solid rgba(229, 40, 32, 0.45);
+}
+.walk-snack-panel[hidden] { display: none !important; }
+.snack-panel-head {
+  background: linear-gradient(90deg, #FFD200, #FFE45E);
+  margin: -10px -10px 0;
+  padding: 8px 10px;
+  border-radius: 11px 11px 0 0;
+  color: #9A1B14;
+}
+.snack-bal-badge {
+  margin-left: auto;
+  margin-right: 6px;
+  background: rgba(154, 27, 20, 0.12);
+  color: #7F1D1D;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.sn-welcome-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #FFF3C4;
+  border: 1px dashed #E52820;
+  font-size: 11.5px;
+  color: #7C2D12;
+  font-weight: 600;
+}
+.sn-welcome-banner[hidden] { display: none !important; }
+.sn-claim-btn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  background: #E52820;
+  color: #FFFDF5;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sn-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.sn-mode-tabs button {
+  border: 1px solid rgba(120, 90, 50, 0.22);
+  border-radius: 7px;
+  background: #FFFDF7;
+  color: #4A3B2C;
+  padding: 5px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sn-mode-tabs button.active {
+  background: #E52820;
+  color: #FFFDF5;
+  border-color: #C41C16;
+}
+.sn-carrier-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: rgba(255, 210, 0, 0.16);
+}
+.sn-carrier-lbl { font-size: 11px; color: #6B4F32; font-weight: 700; margin-right: 2px; }
+.sn-carrier-strip button {
+  border: 1px solid rgba(160, 120, 40, 0.32);
+  border-radius: 999px;
+  background: #FFFDF7;
+  color: #3D2F20;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sn-carrier-strip button.active {
+  background: #FFD200;
+  border-color: #D97706;
+  color: #7C1D16;
+  font-weight: 700;
+}
+.sn-panel-body {
+  overflow-y: auto;
+  max-height: 290px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+.sn-item-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  background: #FFFFFF;
+  border: 1px solid rgba(130, 100, 60, 0.16);
+}
+.sn-item-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.sn-item-info { flex: 1; min-width: 0; }
+.sn-item-name { font-size: 12.5px; font-weight: 700; color: #2B2118; display: flex; align-items: center; gap: 5px; }
+.sn-item-price { color: #C41C16; font-weight: 800; font-size: 12px; }
+.sn-item-desc { font-size: 10.5px; color: #6E5D4B; margin-top: 2px; line-height: 1.3; }
+.sn-item-btns { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+.sn-btn-add, .sn-btn-buy {
+  border: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sn-btn-add { background: #FFD200; color: #7C1D16; }
+.sn-btn-buy { background: #E52820; color: #FFFDF5; }
+.sn-qty-row { display: inline-flex; align-items: center; gap: 4px; }
+.sn-qty-btn {
+  width: 22px; height: 22px; border-radius: 6px;
+  border: 1px solid rgba(120, 90, 50, 0.25);
+  background: #FFF9E6; color: #4A3724; font-weight: 800; cursor: pointer;
+}
+.sn-receipt-box {
+  background: #FFFDF7;
+  border: 1px dashed rgba(154, 27, 20, 0.35);
+  border-radius: 9px;
+  padding: 9px;
+  font-size: 12px;
+  color: #322419;
+}
+.sn-receipt-row {
+  display: flex; justify-content: space-between; padding: 3px 0;
+  border-bottom: 1px dotted rgba(120, 90, 50, 0.16);
+}
+.sn-receipt-total {
+  display: flex; justify-content: space-between; padding-top: 7px;
+  font-size: 13.5px; font-weight: 800; color: #B91C1C;
+}
+.sn-bag-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.sn-bag-opt {
+  border: 1.5px solid rgba(120, 90, 50, 0.25);
+  border-radius: 9px;
+  background: #FFFFFF;
+  padding: 7px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #3A2C1E;
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.35;
+}
+.sn-bag-opt.active {
+  border-color: #E52820;
+  background: #FFF6CC;
+  color: #8E1812;
+}
+.sn-pay-btn {
+  width: 100%;
+  margin-top: 8px;
+  border: none;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #E52820, #C41C16);
+  color: #FFFDF5;
+  padding: 9px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sn-pay-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sn-empty-note { text-align: center; padding: 18px 10px; font-size: 12px; color: #7A6957; line-height: 1.5; }
+@media (max-width: 600px) {
+  .snack-coin-tip-pill { top: 42px; left: 8px; font-size: 11px; padding: 5px 9px 5px 7px; }
+  .snack-action-bar { max-width: calc(100vw - 126px); gap: 4px; }
+  .sn-ctx-btn { padding: 4px 8px; font-size: 11px; }
+  .walk-snack-panel { left: 8px; right: 8px; width: auto; top: 42px; max-height: calc(100% - 156px); }
+  .sn-panel-body { max-height: 195px; }
 }

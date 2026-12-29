@@ -32,8 +32,8 @@ export function buildingLOD(root,mobile,hide) {
     loading.add(g.id);
     peak=Math.max(peak,loading.size);
     try {
-      loader ??= import('three/addons/loaders/GLTFLoader.js?v=29').then(({GLTFLoader})=>new GLTFLoader());
-      const {scene} = await (await loader).loadAsync(new URL('../assets/models/px_'+g.id+'.glb?v=29',import.meta.url).href);
+      loader ??= import('three/addons/loaders/GLTFLoader.js?v=30').then(({GLTFLoader})=>new GLTFLoader());
+      const {scene} = await (await loader).loadAsync(new URL('../assets/models/px_'+g.id+'.glb?v=30',import.meta.url).href);
       scene.visible=false;
       scene.traverse(m=>{
         if(!m.isMesh)return;

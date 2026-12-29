@@ -1,5 +1,5 @@
-import { buildingLOD } from './js/building-lod.js?v=29';
-import { batchCampus } from './js/campus-batches.js?v=29';
+import { buildingLOD } from './js/building-lod.js?v=30';
+import { batchCampus } from './js/campus-batches.js?v=30';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -7,12 +7,14 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=29';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=29';
-import { createAlumniWallController } from './js/alumni-wall.js?v=29';
-import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=29';
-import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/multiplayer.js?v=29';
-import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=29';
+} from './js/people.js?v=30';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=30';
+import { createAlumniWallController } from './js/alumni-wall.js?v=30';
+import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=30';
+import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/multiplayer.js?v=30';
+import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=30';
+import { PengxiSnackShopSystem } from './js/snack-shop.js?v=30';
+import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=30';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -235,7 +237,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=29').then((r) => r.json()).then((data) => {
+fetch('data.json?v=30').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -1814,6 +1816,7 @@ for(let i=1;i<hillPathPts.length;i++) {
 const ghostWall = MAT(0xE2DCD0, { transparent: true, opacity: 0.44, roughness: 0.94 });
 const ghostRoof = MAT(0xB89382, { transparent: true, opacity: 0.42, roughness: 0.92 });
 for (let vz = -120; vz <= 140; vz += 36) {
+  if (vz === -48) continue; // 让出学苑路正门正对面地块给「零食有鸣」旗舰店
   box(campus, 218, GROUND_Y + 8, vz, 24, 16, 13, 0, { mat: ghostWall, cast: false });
   box(campus, 218, GROUND_Y + 16.4, vz, 24.4, 0.8, 13.4, 0, { mat: ghostRoof, cast: false });
 }
@@ -1831,7 +1834,7 @@ for (let z = -172; z <= 188; z += 11.5) {
   if (z > -84 && z < -14) continue; // 避开正门前坪菱形斜坡与门房入口
   if (z > -120 && z < -102) continue; // 避开东北角后校门通道
   tree(campus, 161.2, z, { whitewash: true, h: 2.55, r: 2.35 });
-  tree(campus, 193.5, z, { whitewash: true, h: 2.55, r: 2.45 });
+  if (!(z > -64 && z < -32)) tree(campus, 193.5, z, { whitewash: true, h: 2.55, r: 2.45 });
 }
 
 /* ============================================================================
@@ -1866,10 +1869,10 @@ gateForecourt.receiveShadow = true; gateGroup.add(gateForecourt);
   entry.base=wm; wm.position.set(0, 0, -49); wm.receiveShadow = true; gateGroup.add(wm);
 }
 for (let pz = -76; pz <= -20; pz += 4.2) {
-  if (pz > -59 && pz < -45) continue;
+  if (pz > -59 && pz < -43) continue;
   stoneBall(gateGroup, 167.2, pz, getWalkGroundY(167.2,pz)+0.07);
 }
-for (let zb = -56; zb <= -36; zb += 2.6) box(gateGroup, 174.5, 0.54, zb, 7.2, 0.03, 1.1, 0xF2EFE6, { cast: false });
+// 斑马线、停止线、双向红绿灯与电子眼摄像头由 js/snack-shop.js 全宽精建
 
 function buildGoldFence(x0, z0, x1, z1, segs = 12, baseY = GROUND_Y) {
   const dx = (x1 - x0) / segs, dz = (z1 - z0) / segs;
@@ -4599,6 +4602,7 @@ const WALK_SPOTS = {
   canteen:  { x: -146, z: -118.2, yaw: -Math.PI * 0.72, pitch: -0.15, name: '高台沁馨苑食堂' },
   gym:      { x: -44,  z: 122,    yaw: Math.PI * 0.5,   pitch: -0.15, name: '波浪体育馆高台' },
   track:    { x: 64,   z: 88,     yaw: Math.PI * 0.45,  pitch: -0.16, name: '400米标准田径场' },
+  snackshop:{ x: 193.4,z: -48,    yaw: Math.PI * 0.5,   pitch: -0.10, name: '零食有鸣旗舰店' },
 };
 const walkPos = new THREE.Vector3(112, Y_PLAZA, -41);
 let walkCurY = Y_PLAZA;
@@ -5558,6 +5562,7 @@ const MAP_POIS = [
   { id: 'pool',     name: '游泳池',   x: -94,  z: 160,  w: 64, d: 38, col: '#5AAEC6', tx: -58,  tz: 150,  yaw: -Math.PI * 0.6 },
   { id: 'gym',      name: '体育馆',   x: -4,   z: 122,  w: 62, d: 86, col: '#8E99A2', tx: -44,  tz: 122,  yaw: Math.PI * 0.5 },
   { id: 'track',    name: '田径场',   x: 100,  z: 88,   w: 96, d: 148,col: '#699B62', tx: 64,   tz: 88,   yaw: Math.PI * 0.45 },
+  { id: 'snackshop',name: '零食有鸣', x: 196,  z: -48,  w: 16, d: 18, col: '#FFD200', tx: 193.4,tz: -48,  yaw: Math.PI * 0.5 },
 ];
 let mapOpen = false, mapAutoOpenedByWalk = false, mapSelectedPoi = null, mapDrawTick = 0, activeNavGoal = null;
 
@@ -5902,7 +5907,7 @@ function setWalkClean(on) {
   if (active) closeAllWalkSidePanels();
 }
 function closeAllWalkSidePanels(exceptEl = null) {
-  ['#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel', '#walkNpcModal', '#walkParkourPanel'].forEach((sel) => {
+  ['#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel', '#walkNpcModal', '#walkParkourPanel', '#walkSnackPanel'].forEach((sel) => {
     const el = $(sel);
     if (el && el !== exceptEl) el.hidden = true;
   });
@@ -6161,7 +6166,7 @@ multiplayerUI = new PengxiMultiplayerUI({
 async function ensureParkourReady() {
   if (parkourSys) return parkourSys;
   if (!parkourInitPromise) {
-    parkourInitPromise = import('./js/parkour.js?v=29').then(({ PengxiParkourSystem }) => {
+    parkourInitPromise = import('./js/parkour.js?v=30').then(({ PengxiParkourSystem }) => {
       const sys = new PengxiParkourSystem({
         isBlocked: isParkourBlocked,
         groundYAt: getWalkGroundY,
@@ -6169,6 +6174,10 @@ async function ensureParkourReady() {
         onHudUpdate: (stats, pulse) => {
           syncParkourHud(stats, pulse);
           if ($('#walkParkourPanel') && !$('#walkParkourPanel').hidden) renderParkourDex();
+          if (typeof syncSnackShopPanel === 'function') syncSnackShopPanel();
+        },
+        onCoinCollected: (ev) => {
+          if (typeof triggerFirstCoinSnackTip === 'function') triggerFirstCoinSnackTip(ev);
         },
         onItemCollected: (ev) => {
           showParkourCollectPill(ev);
@@ -6364,6 +6373,384 @@ multiplayerUI = new PengxiMultiplayerUI({
   onStatusHint: (msg) => showWalkToast(msg, 2800),
 });
 
+/* ---------- 学苑路智能红绿灯过街系统 + 街对面「零食有鸣」旗舰店完整购物闭环 ---------- */
+let snackCoinTipShown = false;
+let snackCoinTipTimer = null;
+let snackPanelTab = 'browse'; // 'browse' | 'cart' | 'checkout' | 'bag'
+let snackZoneFilter = 'all';
+let snackBagChoice = 'store_bag'; // 'store_bag' | 'own_bag'
+let snackCtxKey = '';
+let snackCtxTick = 0;
+
+function readParkourCoinsNow() {
+  if (parkourSys) return Math.max(0, Number(parkourSys.state.coins) || 0);
+  return readParkourSavedSummary().coins;
+}
+function addParkourCoinsNow(delta) {
+  const n = Math.max(0, Math.floor(Number(delta) || 0));
+  if (!n) return readParkourCoinsNow();
+  if (parkourSys) return parkourSys.addCoins(n);
+  try {
+    const raw = JSON.parse(localStorage.getItem('pengxi_parkour_v1') || '{}');
+    raw.coins = Math.max(0, Number(raw.coins) || 0) + n;
+    if (!raw.collected) raw.collected = {};
+    localStorage.setItem('pengxi_parkour_v1', JSON.stringify(raw));
+  } catch (_) {}
+  syncParkourHud(null, true);
+  return readParkourCoinsNow();
+}
+function spendParkourCoinsNow(amount) {
+  const n = Math.max(0, Math.floor(Number(amount) || 0));
+  if (!n) return false;
+  if (parkourSys) return parkourSys.spendCoins(n);
+  const cur = readParkourCoinsNow();
+  if (cur < n) return false;
+  try {
+    const raw = JSON.parse(localStorage.getItem('pengxi_parkour_v1') || '{}');
+    raw.coins = Math.max(0, cur - n);
+    if (!raw.collected) raw.collected = {};
+    localStorage.setItem('pengxi_parkour_v1', JSON.stringify(raw));
+  } catch (_) { return false; }
+  syncParkourHud(null, true);
+  return true;
+}
+
+const snackShop = new PengxiSnackShopSystem({
+  campus,
+  walkAvatar,
+  isMuted: () => (typeof window.__pengxiBgmMuted === 'function' ? window.__pengxiBgmMuted() : false),
+  getCoins: readParkourCoinsNow,
+  spendCoins: spendParkourCoinsNow,
+  addCoins: addParkourCoinsNow,
+  onStateChange: () => {
+    syncSnackShopPanel();
+    snackCtxKey = '';
+  },
+  onToast: (msg, ms) => showWalkToast(msg, ms || 3000),
+});
+
+function triggerFirstCoinSnackTip() {
+  if (snackCoinTipShown || !walkOn) return;
+  snackCoinTipShown = true;
+  const pill = $('#snackCoinTipPill');
+  if (!pill) return;
+  pill.hidden = false;
+  clearTimeout(snackCoinTipTimer);
+  snackCoinTipTimer = setTimeout(() => { pill.hidden = true; }, 11000);
+}
+if ($('#snackCoinTipPill')) {
+  $('#snackCoinTipPill').addEventListener('click', (e) => {
+    e.stopPropagation();
+    $('#snackCoinTipPill').hidden = true;
+    clearTimeout(snackCoinTipTimer);
+    setActiveNav({ name: '街对面 · 零食有鸣旗舰店', x: 193.4, z: -48.0 });
+    showWalkToast('🧭 已开启金线导航！沿正门斜坡过斑马线（等绿灯）就到「零食有鸣」啦！', 3800);
+  });
+}
+
+function openSnackPanel(tab = null, zoneId = null) {
+  const panel = $('#walkSnackPanel');
+  if (!panel) return;
+  if (tab) snackPanelTab = tab;
+  if (zoneId) snackZoneFilter = zoneId;
+  setWalkMoreOpen(false);
+  closeAllWalkSidePanels(panel);
+  panel.hidden = false;
+  syncSnackShopPanel();
+}
+function closeSnackPanel() {
+  const panel = $('#walkSnackPanel');
+  if (panel) panel.hidden = true;
+}
+if ($('#walkSnackClose')) $('#walkSnackClose').addEventListener('click', (e) => { e.stopPropagation(); closeSnackPanel(); });
+if ($('#snClaimWelcomeBtn')) $('#snClaimWelcomeBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  snackShop.claimWelcomeBonus();
+});
+document.querySelectorAll('#walkSnackPanel .sn-mode-tabs button').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    snackPanelTab = btn.dataset.sntab || 'browse';
+    syncSnackShopPanel();
+  });
+});
+document.querySelectorAll('#snCarrierStrip button').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    snackShop.setCarrierMode(btn.dataset.carrier || 'none');
+  });
+});
+
+function syncSnackShopPanel() {
+  const bal = readParkourCoinsNow();
+  const cart = snackShop.getCartSummary();
+  const ownedTotal = snackShop.getOwnedTotalCount();
+  if ($('#snBalCoins')) $('#snBalCoins').textContent = String(bal);
+  if ($('#snCartBadge')) $('#snCartBadge').textContent = String(cart.totalQty);
+  if ($('#snBagBadge')) $('#snBagBadge').textContent = String(ownedTotal);
+  if ($('#snWelcomeBanner')) $('#snWelcomeBanner').hidden = Boolean(snackShop.persisted.welcomeClaimed);
+
+  document.querySelectorAll('#walkSnackPanel .sn-mode-tabs button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.sntab === snackPanelTab);
+  });
+  document.querySelectorAll('#snCarrierStrip button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.carrier === snackShop.carrierMode);
+  });
+  const zWrap = $('#snZoneTabs');
+  const body = $('#snPanelBody');
+  const panel = $('#walkSnackPanel');
+  if (!body || !panel || panel.hidden) return;
+
+  if (zWrap) {
+    if (snackPanelTab === 'browse') {
+      zWrap.hidden = false;
+      const allZones = [{ id: 'all', short: '全部货架', icon: '✨' }, ...SNACK_ZONES];
+      zWrap.innerHTML = allZones.map((z) => (
+        `<button type="button" data-snzone="${z.id}" class="${snackZoneFilter === z.id ? 'active' : ''}">${z.icon} ${esc(z.short)}</button>`
+      )).join('');
+      zWrap.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          snackZoneFilter = b.dataset.snzone || 'all';
+          syncSnackShopPanel();
+        });
+      });
+    } else {
+      zWrap.hidden = true;
+    }
+  }
+
+  if (snackPanelTab === 'browse') {
+    const list = snackZoneFilter === 'all' ? SNACK_ITEMS : SNACK_ITEMS.filter((it) => it.zoneId === snackZoneFilter);
+    body.innerHTML = list.map((it) => {
+      const inCart = snackShop.cartItems.get(it.id) || 0;
+      return `<div class="sn-item-card">
+        <div class="sn-item-swatch" style="background:${it.colorHex};color:#fff">${it.icon}</div>
+        <div class="sn-item-info">
+          <div class="sn-item-name"><span>${esc(it.name)}</span><span class="sn-item-price">🪙 ${it.price}</span></div>
+          <div class="sn-item-desc">${esc(it.desc)}</div>
+        </div>
+        <div class="sn-item-btns">
+          <button type="button" class="sn-btn-add" data-snadd="${it.id}">${inCart > 0 ? `+ 放车里(${inCart})` : '+ 放购物车'}</button>
+          <button type="button" class="sn-btn-buy" data-snbuy="${it.id}">⚡ 直接拿走</button>
+        </div>
+      </div>`;
+    }).join('');
+    body.querySelectorAll('[data-snadd]').forEach((b) => {
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        snackShop.addToCart(b.dataset.snadd, 1);
+      });
+    });
+    body.querySelectorAll('[data-snbuy]').forEach((b) => {
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const res = snackShop.buyItemNow(b.dataset.snbuy, snackBagChoice);
+        if (!res.ok && res.reason === 'insufficient_coins') {
+          showWalkToast(`🪙 金币不够啦（需 ${res.need}，当前 ${res.balance}）！可点上方领体验币，或过街回校跑酷吃金币！`, 3600);
+        }
+      });
+    });
+  } else if (snackPanelTab === 'cart') {
+    if (!cart.lines.length) {
+      body.innerHTML = '<div class="sn-empty-note">🛒 购物车还是空的～<br>去逛逛满墙挂钩零食和冰饮冷柜，把喜欢的放进车里吧！</div>';
+    } else {
+      body.innerHTML = cart.lines.map(({ item, qty, subtotal }) => (
+        `<div class="sn-item-card">
+          <div class="sn-item-swatch" style="background:${item.colorHex};color:#fff">${item.icon}</div>
+          <div class="sn-item-info">
+            <div class="sn-item-name"><span>${esc(item.name)}</span><span class="sn-item-price">🪙 ${subtotal}</span></div>
+            <div class="sn-item-desc">单价 ${item.price} 金币 × ${qty} 件</div>
+          </div>
+          <div class="sn-qty-row">
+            <button type="button" class="sn-qty-btn" data-sndec="${item.id}">-</button>
+            <span>${qty}</span>
+            <button type="button" class="sn-qty-btn" data-sninc="${item.id}">+</button>
+          </div>
+        </div>`
+      )).join('') + `<button type="button" class="sn-pay-btn" id="snGoCheckoutBtn">💳 去收银台结账（共 ${cart.totalQty} 件 · 🪙 ${cart.totalCoins}）</button>`;
+      body.querySelectorAll('[data-sndec]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); snackShop.addToCart(b.dataset.sndec, -1); }));
+      body.querySelectorAll('[data-sninc]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); snackShop.addToCart(b.dataset.sninc, 1); }));
+      const goBtn = body.querySelector('#snGoCheckoutBtn');
+      if (goBtn) goBtn.addEventListener('click', (ev) => { ev.stopPropagation(); snackPanelTab = 'checkout'; syncSnackShopPanel(); });
+    }
+  } else if (snackPanelTab === 'checkout') {
+    if (!cart.lines.length) {
+      body.innerHTML = '<div class="sn-empty-note">💁‍♀️ 服务员：欢迎光临零食有鸣！<br>先挑选零食放进购物车，再到收银台我帮你扫码算账装袋哦～</div>';
+    } else {
+      const canAfford = bal >= cart.totalCoins;
+      const rows = cart.lines.map(({ item, qty, subtotal }) => (
+        `<div class="sn-receipt-row"><span>${item.icon} ${esc(item.name)} × ${qty}</span><span>🪙 ${subtotal}</span></div>`
+      )).join('');
+      body.innerHTML = `
+        <div class="sn-receipt-box">
+          <div style="font-weight:800;margin-bottom:5px;color:#9A1B14">🧾 零食有鸣收银小票（服务员扫码核算）</div>
+          ${rows}
+          <div class="sn-receipt-total"><span>合计 ${cart.totalQty} 件</span><span>🪙 ${cart.totalCoins} 金币</span></div>
+          <div style="margin-top:5px;font-size:11px;color:${canAfford ? '#166534' : '#B91C1C'}">
+            当前跑酷金币：<b>${bal}</b> 枚${canAfford ? ` · 结账后剩余 <b>${bal - cart.totalCoins}</b> 枚` : ` · 还差 <b>${cart.totalCoins - bal}</b> 枚（可回校跑酷吃币或减选几件）`}
+          </div>
+          <div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#4A3724">选择装袋方式：</div>
+          <div class="sn-bag-choices">
+            <button type="button" class="sn-bag-opt ${snackBagChoice === 'store_bag' ? 'active' : ''}" data-bagopt="store_bag">🛍️ 店员给「零食有鸣」大黄袋装好</button>
+            <button type="button" class="sn-bag-opt ${snackBagChoice === 'own_bag' ? 'active' : ''}" data-bagopt="own_bag">🎒 从身上掏出自己的环保袋装进去</button>
+          </div>
+          <button type="button" class="sn-pay-btn" id="snConfirmPayBtn" ${canAfford ? '' : 'disabled'}>
+            ${canAfford ? `✅ 确认支付 🪙 ${cart.totalCoins} 金币并装袋` : '🪙 金币不足 · 先去校内跑酷赚金币'}
+          </button>
+        </div>`;
+      body.querySelectorAll('[data-bagopt]').forEach((b) => {
+        b.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          snackBagChoice = b.dataset.bagopt === 'own_bag' ? 'own_bag' : 'store_bag';
+          syncSnackShopPanel();
+        });
+      });
+      const payBtn = body.querySelector('#snConfirmPayBtn');
+      if (payBtn) {
+        payBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const res = snackShop.checkoutCart(snackBagChoice);
+          if (res.ok) {
+            snackPanelTab = 'bag';
+            syncSnackShopPanel();
+          }
+        });
+      }
+    }
+  } else if (snackPanelTab === 'bag') {
+    const entries = Object.entries(snackShop.persisted.owned).filter(([, cnt]) => cnt > 0);
+    if (!entries.length) {
+      body.innerHTML = '<div class="sn-empty-note">🎒 你的零食袋空空的～<br>快去挑几包魔芋爽、大薯片或冰气泡水结账装袋吧！</div>';
+    } else {
+      const bagLabel = snackShop.persisted.bagType === 'own_bag' ? '🎒 自带随身环保袋' : '🛍️ 零食有鸣大黄手提袋';
+      body.innerHTML = `<div style="font-size:11.5px;font-weight:700;color:#7C2D12;padding:2px 4px">${bagLabel} · 共 ${ownedTotal} 件（累计消费 ${snackShop.persisted.totalSpent} 金币）</div>` +
+        entries.map(([id, cnt]) => {
+          const it = SNACK_ITEM_MAP.get(id);
+          if (!it) return '';
+          return `<div class="sn-item-card">
+            <div class="sn-item-swatch" style="background:${it.colorHex};color:#fff">${it.icon}</div>
+            <div class="sn-item-info">
+              <div class="sn-item-name"><span>${esc(it.name)}</span><span class="sn-item-price">× ${cnt}</span></div>
+              <div class="sn-item-desc">${esc(it.desc)}</div>
+            </div>
+            <button type="button" class="sn-btn-add" data-sneat="${it.id}">😋 吃一口</button>
+          </div>`;
+        }).join('');
+      body.querySelectorAll('[data-sneat]').forEach((b) => {
+        b.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          snackShop.eatOwnedSnack(b.dataset.sneat);
+        });
+      });
+    }
+  }
+}
+
+function handleSnackPickTag(tag) {
+  if (!tag) return false;
+  if (tag === 'crosswalk_btn') {
+    snackShop.requestCrosswalkGreen();
+    return true;
+  }
+  if (tag === 'store_door') {
+    snackShop.toggleDoor();
+    return true;
+  }
+  if (tag === 'cart_bay') {
+    snackShop.setCarrierMode(snackShop.carrierMode === 'cart' ? 'basket' : 'cart');
+    openSnackPanel('browse');
+    return true;
+  }
+  if (tag === 'checkout') {
+    openSnackPanel('checkout');
+    return true;
+  }
+  if (tag.startsWith('shelf:')) {
+    const zid = tag.slice(6);
+    openSnackPanel('browse', zid);
+    return true;
+  }
+  return false;
+}
+
+function updateSnackActionBar() {
+  const bar = $('#snackActionBar');
+  if (!bar) return;
+  if (!walkOn || $('#stage')?.classList.contains('hud-clean')) {
+    if (!bar.hidden) bar.hidden = true;
+    return;
+  }
+  const ctx = snackShop.getNearbyContext(walkPos);
+  const cart = snackShop.getCartSummary();
+  const owned = snackShop.getOwnedTotalCount();
+  const btns = [];
+
+  if (ctx.nearCrosswalkWait || ctx.onCrosswalk) {
+    const tr = ctx.traffic;
+    if (tr.pedColor === 'green') {
+      btns.push({ act: 'crosswalk', cls: 'traffic-go', txt: `🟢 行人绿灯 ${tr.remainSec}s · 车已停请过街` });
+    } else {
+      btns.push({ act: 'crosswalk', cls: 'traffic-wait', txt: `🚦 红灯 ${tr.remainSec}s · 按按钮过街` });
+    }
+  }
+  if (ctx.nearDoor) {
+    btns.push({
+      act: 'door',
+      cls: 'primary',
+      txt: snackShop.door.open ? '🚪 关上玻璃门 (E)' : '🚪 点击开门 · 进零食有鸣 (E)',
+    });
+  }
+  if (ctx.inside) {
+    if (!snackShop.persisted.welcomeClaimed) {
+      btns.push({ act: 'welcome', cls: 'primary', txt: `🎉 领开业福利 +${WELCOME_BONUS_COINS} 金币` });
+    }
+    if (ctx.nearCartBay || snackShop.carrierMode === 'none') {
+      btns.push({
+        act: 'cart_toggle',
+        cls: '',
+        txt: snackShop.carrierMode === 'cart' ? '🧺 改提购物篮' : '🛒 推购物车',
+      });
+    }
+    if (ctx.nearZone) {
+      btns.push({ act: `shelf:${ctx.nearZone.id}`, cls: 'primary', txt: `${ctx.nearZone.icon} 选${ctx.nearZone.short} (E)` });
+    } else {
+      btns.push({ act: 'browse', cls: '', txt: '🛍 逛全部零食' });
+    }
+    if (ctx.nearCheckout || cart.totalQty > 0) {
+      btns.push({ act: 'checkout', cls: ctx.nearCheckout ? 'primary' : '', txt: `💳 收银台结账(${cart.totalQty}件·🪙${cart.totalCoins})` });
+    }
+  }
+  if (owned > 0 && (ctx.inside || ctx.nearDoor || ctx.nearCrosswalkWait)) {
+    btns.push({ act: 'bag', cls: '', txt: `🎒 零食袋(${owned})` });
+  }
+
+  const key = btns.map((b) => `${b.act}:${b.txt}`).join('|');
+  if (key === snackCtxKey) return;
+  snackCtxKey = key;
+  if (!btns.length) {
+    bar.hidden = true;
+    bar.innerHTML = '';
+    return;
+  }
+  bar.hidden = false;
+  bar.innerHTML = btns.map((b) => `<button type="button" class="sn-ctx-btn ${b.cls}" data-snact="${esc(b.act)}">${esc(b.txt)}</button>`).join('');
+  bar.querySelectorAll('button').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const act = btn.dataset.snact || '';
+      if (act === 'crosswalk') snackShop.requestCrosswalkGreen();
+      else if (act === 'door') snackShop.toggleDoor();
+      else if (act === 'welcome') snackShop.claimWelcomeBonus();
+      else if (act === 'cart_toggle') snackShop.setCarrierMode(snackShop.carrierMode === 'cart' ? 'basket' : 'cart');
+      else if (act === 'browse') openSnackPanel('browse', 'all');
+      else if (act === 'checkout') openSnackPanel('checkout');
+      else if (act === 'bag') openSnackPanel('bag');
+      else if (act.startsWith('shelf:')) openSnackPanel('browse', act.slice(6));
+    });
+  });
+}
+
 function isWalkBlocked(x, z, pad = 1.2) {
   // 护栏留出两端开口，阻止横穿扶手。
   for(const r of WALK_RAMPS) {
@@ -6373,7 +6760,13 @@ function isWalkBlocked(x, z, pad = 1.2) {
     const offset=r.kind==='stairs'?r.hw+(r.topHalf-r.hw)*along/r.len+0.17:r.hw-0.19;
     if(along>0.5 && along<r.len-0.5 && Math.abs(cross-offset)<0.29) return true;
   }
-  if (x < -262 || x > 186 || z < -156 || z > 204) return true;
+  // 街对面「零食有鸣」门店与斑马线走廊（x=186..209.2, z=-58..-38）使用门店精细室内碰撞
+  const inSnackCorridor = z >= -58.5 && z <= -37.5 && x >= 184 && x <= 209.4;
+  if (inSnackCorridor) {
+    if (snackShop.isBlocked(x, z)) return true;
+  } else {
+    if (x < -262 || x > 195.2 || z < -156 || z > 204) return true;
+  }
   for (let i = 0; i < walkColliders.length; i++) {
     const c = walkColliders[i];
     if (x > c.minX - pad && x < c.maxX + pad && z > c.minZ - pad && z < c.maxZ + pad) return true;
@@ -6468,6 +6861,9 @@ function setWalk(on, spotKey = null) {
     if (parkourSys) parkourSys.setVisible(false);
     if ($('#parkourCombo')) $('#parkourCombo').hidden = true;
     if ($('#parkourCollectNotice')) $('#parkourCollectNotice').hidden = true;
+    if ($('#snackCoinTipPill')) $('#snackCoinTipPill').hidden = true;
+    if ($('#snackActionBar')) $('#snackActionBar').hidden = true;
+    snackCtxKey = '';
     if (multiplayerUI) multiplayerUI.close();
     if (multiplayerSys && multiplayerSys.status !== 'offline') multiplayerSys.disconnect({ reason: '' });
     walkTarget = null; walkMarker.visible = false; walkAvatar.visible = false;
@@ -6516,6 +6912,14 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (walkOn && e.code === 'KeyB') { toggleParkourPanel(); return; }
+  if (walkOn && e.code === 'KeyE') {
+    const ctx = snackShop.getNearbyContext(walkPos);
+    if (ctx.nearDoor) { snackShop.toggleDoor(); return; }
+    if (ctx.nearCheckout) { openSnackPanel('checkout'); return; }
+    if (ctx.nearZone) { openSnackPanel('browse', ctx.nearZone.id); return; }
+    if (ctx.nearCartBay) { snackShop.setCarrierMode(snackShop.carrierMode === 'cart' ? 'basket' : 'cart'); return; }
+    if (ctx.nearCrosswalkWait) { snackShop.requestCrosswalkGreen(); return; }
+  }
   if (walkOn && e.code === 'KeyV') { setWalkViewMode(!walkThirdPerson); return; }
   if (walkOn && e.code === 'KeyC') { cycleWalkRole(); return; }
   if (walkOn && e.code === 'KeyQ') {
@@ -6994,6 +7398,11 @@ canvas.addEventListener('pointerup', (e) => {
       openNpcDialog(npcHits[0].object.userData.npcObj, false);
       return;
     }
+    // 检测是否点击了「零食有鸣」玻璃门、货架、购物车区、收银台/店员或红绿灯过街按钮
+    const snackHits = raycaster.intersectObjects(snackShop.pickables, false);
+    if (snackHits.length && snackHits[0].distance < 28 && snackHits[0].object.userData?.snackPick) {
+      if (handleSnackPickTag(snackHits[0].object.userData.snackPick)) return;
+    }
     // 漫步模式下轻点任意台地路面，发射射线落点并自动顺坡走到那里！
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -walkCurY);
     if (raycaster.ray.intersectPlane(plane, _hitW)) {
@@ -7189,7 +7598,7 @@ function teleport(x,z,yaw=walkYaw) {
 }
 window.__pengxiDebug = Object.freeze({
   lod:()=>({...lod.stats(),batch:syncCampus.audit(),angles:openWindows.map(w=>w.piv.rotation.y)}),
-  snow:async()=> (await import('./js/snow-audit.js?v=29')).audit(campus,snowMeshes,snowSupports),
+  snow:async()=> (await import('./js/snow-audit.js?v=30')).audit(campus,snowMeshes,snowSupports),
   multiplayer: () => multiplayerSys,
   multiplayerUI: () => multiplayerUI,
   multiplayerConfig: () => ({ ...MULTIPLAYER_CONFIG }),
@@ -7245,6 +7654,29 @@ window.__pengxiDebug = Object.freeze({
     };
   },
   parkourStep: (dt = 0.05) => { if (parkourSys && parkourSys.group.visible) parkourSys.update(dt, walkPos, walkJump.y); },
+  getSnackShopState: () => ({
+    ...snackShop.getDebugSnapshot(),
+    coins: readParkourCoinsNow(),
+    insideStore: snackShop.isInsideStore(walkPos.x, walkPos.z),
+    nearby: snackShop.getNearbyContext(walkPos),
+    coinTipVisible: Boolean($('#snackCoinTipPill') && !$('#snackCoinTipPill').hidden),
+    coinTipText: $('#snackCoinTipText')?.textContent || '',
+    panelOpen: Boolean($('#walkSnackPanel') && !$('#walkSnackPanel').hidden),
+    actionBarVisible: Boolean($('#snackActionBar') && !$('#snackActionBar').hidden),
+    actionBarText: $('#snackActionBar')?.textContent || '',
+  }),
+  snackToggleDoor: (open) => snackShop.toggleDoor(open),
+  snackSetCarrier: (mode) => snackShop.setCarrierMode(mode),
+  snackClaimWelcome: () => snackShop.claimWelcomeBonus(),
+  snackAddCart: (id, qty = 1) => snackShop.addToCart(id, qty),
+  snackBuyNow: (id, bag = 'store_bag') => snackShop.buyItemNow(id, bag),
+  snackCheckout: (bag = 'store_bag') => snackShop.checkoutCart(bag),
+  snackEat: (id) => snackShop.eatOwnedSnack(id),
+  snackRequestGreen: () => snackShop.requestCrosswalkGreen(),
+  snackStep: (dt = 0.05) => { snackShop.update(dt, dt, walkOn, walkPos, roadCars, false); updateSnackActionBar(); },
+  walkMove: (dx, dz) => { const r = resolveWalkPos(walkPos.x, walkPos.z, walkPos.x + dx, walkPos.z + dz); walkPos.x = r.x; walkPos.z = r.z; walkCurY = getWalkGroundY(walkPos.x, walkPos.z); walkPos.y = walkCurY; return { x: walkPos.x, y: walkPos.y, z: walkPos.z }; },
+  openSnackPanel: (tab = 'browse', zoneId = 'all') => openSnackPanel(tab, zoneId),
+  getRoadCarsState: () => roadCars.map((c) => ({ lane: c.lane, dir: c.dir, z: Number(c.z.toFixed(2)), speed: Number((c.curSpeed ?? c.speed).toFixed(2)) })),
   parkourReloadState: () => { if (parkourSys) { parkourSys.state = parkourSys._loadState(); syncParkourHud(parkourSys.getHudStats(), false); } else { syncParkourHud();
 
 /* ---------- 蓬溪中学零费用轻量多人在线同屏（默认单机冷启 0 增量，点击 #walkOnlineBtn 后按需建连） ---------- */
@@ -7688,14 +8120,8 @@ function animate(now) {
       }
     }
   }
-  // 学苑路行驶车辆 + 遇漫步玩家前方自动刹停礼让！
-  for (const c of roadCars) {
-    const blockedByPlayer = walkOn && Math.abs(walkPos.x - c.lane) < 3.4 && (walkPos.z - c.z) * c.dir > 1.5 && (walkPos.z - c.z) * c.dir < 11.5;
-    if (!blockedByPlayer) {
-      c.z += c.dir * c.speed * dtSim; if (c.z > 270) c.z = -250; if (c.z < -250) c.z = 270;
-    }
-    c.mesh.position.set(c.lane, 0.52, c.z); c.mesh.rotation.y = c.dir > 0 ? 0 : Math.PI;
-  }
+  // 学苑路智能红绿灯、电子眼、车流排队停线礼让 + 「零食有鸣」自动滑门与店员动画
+  snackShop.update(dt, dtSim, walkOn, walkPos, roadCars, isNight);
 
   // 400米标准田径场 16 人迷你 7v7 足球赛（周一早升旗期间礼让暂停，晴/春/秋活跃对阵，冬雪留 3 位棉服赏雪同学！）
   {
@@ -8166,21 +8592,34 @@ function animate(now) {
     if (parkourSys && parkourSys.group.visible) {
       parkourSys.update(dt, walkPos, walkJump.y);
     }
+    if (++snackCtxTick % 8 === 0) updateSnackActionBar();
 
-    // 漫步高位通透第三人称视角（camBack ≈ 6.0m, baseCamY ≈ +4.45m, 微俯角 -0.16）+ 「↻ 绕一圈」特写 + 第一视角
+    // 漫步高位通透第三人称视角（进入零食有鸣室内自动压低机位贴合 4.2m 吊顶，绝不穿屋顶！）+ 「↻ 绕一圈」特写 + 第一视角
     const cp = Math.cos(walkPitch);
     if (walkThirdPerson) {
       const eb = walkJoy.elevBlend;
       const sprintRatio = walkAnim.run;
       const focus = walkOrbit?.focus || 0;
       const camYaw = walkYaw + (walkOrbit?.angle || 0);
-      let camBack = THREE.MathUtils.lerp(6.0 + eb * 1.4 + sprintRatio * 0.55, 2.55, focus);
+      const inStore = snackShop.isInsideStore(walkPos.x, walkPos.z);
+      let camBack = inStore
+        ? THREE.MathUtils.lerp(2.65, 2.05, focus)
+        : THREE.MathUtils.lerp(6.0 + eb * 1.4 + sprintRatio * 0.55, 2.55, focus);
       const bdx = -Math.sin(camYaw), bdz = -Math.cos(camYaw);
-      for (let t = 1.0; t >= 0.38; t -= 0.15) {
-        if (!isWalkBlocked(walkPos.x + bdx * camBack * t, walkPos.z + bdz * camBack * t, 0.35)) { camBack *= t; break; }
+      const isCamOccluded = (cx, cz) => {
+        if (isWalkBlocked(cx, cz, 0.35)) return true;
+        // 在门店外时防止高位机位倒退穿进门店外挑黄色招牌/门楣内部
+        if (!inStore && cx >= 195.0 && cx <= 210.2 && cz >= -57.2 && cz <= -38.8) return true;
+        return false;
+      };
+      for (let t = 1.0; t >= 0.32; t -= 0.12) {
+        if (!isCamOccluded(walkPos.x + bdx * camBack * t, walkPos.z + bdz * camBack * t)) { camBack *= t; break; }
       }
+      if (isCamOccluded(walkPos.x + bdx * camBack, walkPos.z + bdz * camBack)) camBack = 1.9;
       const camX = walkPos.x + bdx * camBack, camZ = walkPos.z + bdz * camBack;
-      const baseCamY = Math.max(walkCurY + 2.45, walkCurY + (4.45 + eb * 1.15 + sprintRatio * 0.45) - Math.sin(walkPitch) * 2.2) + walkJump.y * 0.80;
+      const baseCamY = inStore
+        ? Math.min(SNACK_SHOP_BOUNDS.floorY + 2.82, Math.max(walkCurY + 1.85, walkCurY + 2.35 - Math.sin(walkPitch) * 0.85))
+        : Math.max(walkCurY + 2.45, walkCurY + (4.45 + eb * 1.15 + sprintRatio * 0.45) - Math.sin(walkPitch) * 2.2) + walkJump.y * 0.80;
       const focusCamY = Math.max(walkCurY + 1.48, walkCurY + 1.92 - Math.sin(walkPitch) * 1.25) + walkJump.y * 0.85;
       const camY = THREE.MathUtils.lerp(baseCamY, focusCamY, focus);
       _walkEye.set(camX, camY, camZ).applyMatrix4(campus.matrixWorld);

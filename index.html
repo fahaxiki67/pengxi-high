@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=29" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff?v=29" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=30" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=30" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=30">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -157,6 +157,37 @@
             <span class="bang-dot">!</span>
             <span id="parkourCollectText"></span>
           </button>
+          <!-- 漫步碰到第一枚金币时的缩小半透明「!」边角提示：告知金币可去街对面「零食有鸣」购物 -->
+          <button id="snackCoinTipPill" type="button" class="snack-coin-tip-pill" aria-live="polite" hidden title="点击导航前往街对面「零食有鸣」消费金币">
+            <span class="bang-dot">!</span>
+            <span id="snackCoinTipText">收集的金币可去正门对面「零食有鸣」买零食！👉 去看看</span>
+          </button>
+          <!-- 右侧折叠式「零食有鸣」货架选品 / 购物车 / 收银台结账 / 我的零食袋面板 -->
+          <div id="walkSnackPanel" class="walk-side-panel walk-snack-panel" hidden>
+            <div class="walk-panel-head snack-panel-head">
+              <strong>🛍 零食有鸣 · 蓬中店</strong>
+              <span class="snack-bal-badge">🪙 <b id="snBalCoins">0</b></span>
+              <button id="walkSnackClose" type="button" class="walk-panel-x" aria-label="关闭零食有鸣面板">✕</button>
+            </div>
+            <div id="snWelcomeBanner" class="sn-welcome-banner" hidden>
+              <span>🎉 新店开业福利：领 10 枚体验金币逛吃！</span>
+              <button id="snClaimWelcomeBtn" type="button" class="sn-claim-btn">领取 +10 🪙</button>
+            </div>
+            <div class="sn-mode-tabs" role="tablist" aria-label="零食有鸣功能页签">
+              <button type="button" data-sntab="browse" class="active">🏪 选零食</button>
+              <button type="button" data-sntab="cart">🛒 购物车(<span id="snCartBadge">0</span>)</button>
+              <button type="button" data-sntab="checkout">💳 结账</button>
+              <button type="button" data-sntab="bag">🎒 零食袋(<span id="snBagBadge">0</span>)</button>
+            </div>
+            <div id="snCarrierStrip" class="sn-carrier-strip">
+              <span class="sn-carrier-lbl">逛店方式</span>
+              <button type="button" data-carrier="cart" id="snCarrierCartBtn">🛒 推购物车</button>
+              <button type="button" data-carrier="basket" id="snCarrierBasketBtn">🧺 提购物篮</button>
+              <button type="button" data-carrier="none" id="snCarrierNoneBtn">👐 空手</button>
+            </div>
+            <div id="snZoneTabs" class="pk-cat-tabs sn-zone-tabs"></div>
+            <div id="snPanelBody" class="sn-panel-body"></div>
+          </div>
           <!-- 右侧折叠式 18 件蓬中校园跑酷情怀图鉴抽屉 -->
           <div id="walkParkourPanel" class="walk-side-panel walk-parkour-panel" hidden>
             <div class="walk-panel-head">
@@ -252,6 +283,7 @@
           </div>
           <div class="walk-hud-bottom">
             <div class="walk-bottom-pills">
+              <div id="snackActionBar" class="snack-action-bar" hidden></div>
               <button id="walkNavBanner" type="button" class="walk-nav-banner" hidden>🧭 导航中：<span id="walkNavTarget"></span>（点击取消）</button>
               <button id="walkNpcPill" type="button" class="walk-npc-pill" hidden><span class="bang-dot">!</span><span id="walkNpcPillName"></span></button>
               <button id="walkNearby" type="button" class="walk-nearby" hidden>📍 <span id="walkNearbyName"></span> · 看实拍 →</button>
@@ -314,6 +346,7 @@
           <button type="button" data-spot="canteen">沁馨苑</button>
           <button type="button" data-spot="gym">体育馆</button>
           <button type="button" data-spot="track">田径场</button>
+          <button type="button" data-spot="snackshop" class="walk-spot-snack">🛍 零食有鸣</button>
         </div>
       </div>
 
@@ -711,6 +744,6 @@
   <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网、严禁商用；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 <a class="inline-douyin-link" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="打开宁静De太阳族抖音主页">ningjingDetyz</a> 或点击上方「ⓘ 说明与免责」第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=29"></script>
+<script type="module" src="app.js?v=30"></script>
 </body>
 </html>

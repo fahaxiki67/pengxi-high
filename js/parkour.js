@@ -1,7 +1,7 @@
 // 蓬溪中学 · 3D 四级台地校园跑酷金币收集与 3 种奇趣块爆裂掉落引擎
 // 设计约束：首次进自由漫游惰性创建，冷启/导览/全景 0 内存/0 纹理/0 三角面增量；漫步态 5 个 InstancedMesh、<= 5 DrawCalls、<= 2,400 面、0 新增纹理
 import * as THREE from 'three';
-import { PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=29';
+import { PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=30';
 
 const STORAGE_KEY = 'pengxi_parkour_v1';
 const _m4 = new THREE.Matrix4();
@@ -51,6 +51,7 @@ export class PengxiParkourSystem {
     this.onHudUpdate = ctx.onHudUpdate || (() => {});
     this.onItemCollected = ctx.onItemCollected || (() => {});
     this.onComboChange = ctx.onComboChange || (() => {});
+    this.onCoinCollected = ctx.onCoinCollected || (() => {});
 
     this.group = new THREE.Group();
     this.group.name = 'pengxiParkourSystem';
@@ -129,6 +130,24 @@ export class PengxiParkourSystem {
       totalItems: PARKOUR_ITEMS.length,
       combo: this.combo,
     };
+  }
+
+  addCoins(amount) {
+    const n = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!n) return this.state.coins;
+    this.state.coins += n;
+    this._saveState();
+    this.onHudUpdate(this.getHudStats(), true);
+    return this.state.coins;
+  }
+
+  spendCoins(amount) {
+    const n = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!n || this.state.coins < n) return false;
+    this.state.coins -= n;
+    this._saveState();
+    this.onHudUpdate(this.getHudStats(), true);
+    return true;
   }
 
   _buildRoadSamplers() {
@@ -791,6 +810,7 @@ export class PengxiParkourSystem {
     this._playCoinSound(this.combo, coin.big);
     this.onComboChange(this.combo);
     this.onHudUpdate(this.getHudStats(), true);
+    this.onCoinCollected({ value: coin.value, totalCoins: this.state.coins, big: Boolean(coin.big) });
   }
 
   // 4× 极速防穿隧扫掠碰撞 + 轻磁吸 + 粒子与 3D 掉落更新
