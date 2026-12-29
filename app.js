@@ -1,5 +1,5 @@
-import { buildingLOD } from './js/building-lod.js?v=27';
-import { batchCampus } from './js/campus-batches.js?v=27';
+import { buildingLOD } from './js/building-lod.js?v=28';
+import { batchCampus } from './js/campus-batches.js?v=28';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -7,7 +7,10 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=27';
+} from './js/people.js?v=28';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=28';
+import { createAlumniWallController } from './js/alumni-wall.js?v=28';
+import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=28';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -36,8 +39,33 @@ const favs = new Set(JSON.parse(localStorage.getItem('pengxi-favs-v2') || '[]'))
 const saveFavs = () => localStorage.setItem('pengxi-favs-v2', JSON.stringify([...favs]));
 
 let lastView = 'campus';
-let timelineBuilt = false, placesBuilt = false, historyBuilt = false;
+let timelineBuilt = false, placesBuilt = false, historyBuilt = false, alumniBuilt = false;
+let alumniCtrl = null;
+function openPengxiContribute(opts = {}) {
+  return openContributeModal({
+    ...(typeof opts === 'string' ? { preset: opts } : (opts || {})),
+    onOpenAlumniCreator: () => {
+      showView('alumni');
+      if (alumniCtrl) alumniCtrl.openCreatorModal();
+    },
+  });
+}
+function ensureAlumniCtrl() {
+  if (!alumniCtrl) {
+    alumniCtrl = createAlumniWallController({
+      openLightbox,
+      openContribute: openPengxiContribute,
+    });
+  }
+  return alumniCtrl;
+}
 function ensureViewRendered(name) {
+  if (name === 'alumni' && !alumniBuilt) {
+    alumniBuilt = true;
+    const ctrl = ensureAlumniCtrl();
+    if (ctrl) ctrl.init();
+    return;
+  }
   if (!PHOTOS.length) return;
   if (name === 'timeline' && !timelineBuilt) { timelineBuilt = true; buildTimeline(); }
   else if (name === 'places' && !placesBuilt) { placesBuilt = true; buildPlaces(); }
@@ -205,7 +233,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=27').then((r) => r.json()).then((data) => {
+fetch('data.json?v=28').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -5047,7 +5075,7 @@ function showWalkToast(msg, ms = 3200) {
   clearTimeout(walkToastTimer); walkToastTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
 
-// 左下角全局通用虚拟小摇杆（全景模式水平平移镜头；漫步模式持续移动满 2 秒触发 4× 火影跑，任意拐弯/掉头不断档，键盘换键留 0.16s 宽限）
+// 左下角全局通用虚拟小摇杆（全景模式水平平移镜头；漫步模式持续移动满 2 秒触发 3× 火影跑，任意拐弯/掉头不断档，键盘换键留 0.16s 宽限）
 const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0, holdSec: 0, holdStartAt: 0, releaseSec: 0, fromKey: false, sprintReady: false, sprintEnabled: true };
 const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
 {
@@ -5056,7 +5084,7 @@ const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
   if (sprintChip) {
     const syncSprintChip = () => {
       sprintChip.classList.toggle('active', walkJoy.sprintEnabled);
-      sprintChip.textContent = walkJoy.sprintEnabled ? '⚡ 快走 4×' : '🚶 正常 1×';
+      sprintChip.textContent = walkJoy.sprintEnabled ? '⚡ 快走 3×' : '🚶 正常 1×';
     };
     sprintChip.addEventListener('pointerdown', (e) => e.stopPropagation());
     sprintChip.addEventListener('click', (e) => {
@@ -5872,7 +5900,7 @@ function setWalkClean(on) {
   if (active) closeAllWalkSidePanels();
 }
 function closeAllWalkSidePanels(exceptEl = null) {
-  ['#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel', '#walkNpcModal'].forEach((sel) => {
+  ['#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel', '#walkNpcModal', '#walkParkourPanel'].forEach((sel) => {
     const el = $(sel);
     if (el && el !== exceptEl) el.hidden = true;
   });
@@ -5948,6 +5976,247 @@ if ($('#walkStampClose')) $('#walkStampClose').addEventListener('click', (e) => 
 renderStampUI();
 renderRouteUI();
 
+/* ---------- 蓬中校园跑酷惰性加载、四重防穿模过滤、18 件图鉴 UI 与朱砂金章 ---------- */
+let parkourSys = null;
+let parkourInitPromise = null;
+let parkourActiveCat = 'all';
+let parkourNoticeTimer = null;
+let parkourLastNoticeItemId = null;
+let parkourResetConfirmTimer = null;
+
+function isParkourBlocked(x, z, pad = 0.72) {
+  // 1) 建筑 OBB、步行阻挡、护栏与边界
+  if (isWalkBlocked(x, z, pad)) return true;
+  // 2) 13 处主楼深嵌门斗防穿模（保持水平安全净距）
+  for (let i = 0; i < buildingDoors.length; i++) {
+    const d = buildingDoors[i];
+    if (Math.hypot(x - d.x, z - d.z) < 3.2 + pad * 0.4) return true;
+  }
+  // 3) 怀昔园跪象池椭圆水域 + 露天标准主泳池 + 双圆戏水池
+  const rx = 16.5 + pad, rz = 9.5 + pad;
+  const gx = (x + 136.5) / rx, gz = (z + 56.0) / rz;
+  if (gx * gx + gz * gz <= 1.0) return true;
+  if (x >= -124 - pad && x <= -92 + pad && z >= 141 - pad && z <= 179 + pad) return true;
+  if (Math.hypot(x + 78, z - 154) <= 8.8 + pad) return true;
+  if (Math.hypot(x + 67, z - 166) <= 6.6 + pad) return true;
+  // 4) 操场北角施工围挡全区（额外安全余量）
+  if (x >= 119.5 - pad && x <= 150.0 + pad && z >= -11.0 - pad && z <= 8.2 + pad) return true;
+  return false;
+}
+
+function readParkourSavedSummary() {
+  try {
+    const raw = localStorage.getItem('pengxi_parkour_v1');
+    if (!raw) return { coins: 0, bestCombo: 0, collectedCount: 0, totalItems: PARKOUR_ITEMS.length };
+    const p = JSON.parse(raw);
+    const col = p && p.collected && typeof p.collected === 'object'
+      ? Object.keys(p.collected).filter((k) => PARKOUR_ITEM_MAP.has(k)).length
+      : 0;
+    return {
+      coins: Math.max(0, Number(p?.coins) || 0),
+      bestCombo: Math.max(0, Number(p?.bestCombo) || 0),
+      collectedCount: col,
+      totalItems: PARKOUR_ITEMS.length,
+    };
+  } catch (_) {
+    return { coins: 0, bestCombo: 0, collectedCount: 0, totalItems: PARKOUR_ITEMS.length };
+  }
+}
+
+function syncParkourHud(stats, pulse = false) {
+  const s = stats || (parkourSys ? parkourSys.getHudStats() : readParkourSavedSummary());
+  const cEl = $('#pkCoinCnt'), dEl = $('#pkDexCnt');
+  if (cEl) cEl.textContent = String(s.coins);
+  if (dEl) dEl.textContent = `${s.collectedCount}/${s.totalItems}`;
+  const btn = $('#walkParkourBtn');
+  if (btn && pulse) {
+    btn.classList.remove('pulse');
+    void btn.offsetWidth;
+    btn.classList.add('pulse');
+  }
+  const pCnt = $('#pkPanelCount'), sc = $('#pkStatCoins'), sb = $('#pkStatCombo'), sp = $('#pkStatProg');
+  if (pCnt) pCnt.textContent = String(s.collectedCount);
+  if (sc) sc.textContent = String(s.coins);
+  if (sb) sb.textContent = String(s.bestCombo);
+  if (sp) sp.textContent = `${s.collectedCount}/${s.totalItems}`;
+  const note = $('#pkMilestoneNote'), cardBtn = $('#pkCardBtn');
+  if (s.collectedCount >= s.totalItems) {
+    latestPostcardSeal = { title: '跑酷全图鉴', sub: '蓬中18件全集', gold: true };
+    if (note) note.textContent = '🎉 已集齐全部 18 件蓬溪中学跑酷情怀图鉴！已解锁「蓬中跑酷全图鉴」明信片朱砂金章！';
+    if (cardBtn) cardBtn.hidden = false;
+  } else {
+    if (note) {
+      const nextTier = s.collectedCount < 6 ? 6 : (s.collectedCount < 12 ? 12 : 18);
+      note.textContent = `已收集 ${s.collectedCount}/${s.totalItems} 件（距下一里程碑 ${nextTier} 件还差 ${nextTier - s.collectedCount} 件）；集齐 18 件解锁「蓬中跑酷全图鉴」明信片朱砂金章！`;
+    }
+    if (cardBtn) cardBtn.hidden = true;
+  }
+}
+
+function showParkourCollectPill(ev) {
+  const pill = $('#parkourCollectNotice'), txt = $('#parkourCollectText');
+  if (!pill || !txt || !ev || !ev.item) return;
+  parkourLastNoticeItemId = ev.item.id;
+  const tag = ev.isNew ? '新收集' : `×${ev.count}`;
+  txt.textContent = `${ev.item.icon} ${tag}「${ev.item.name}」+${ev.bonusCoins}币 (${ev.totalCollected}/${ev.totalItems})`;
+  pill.hidden = false;
+  clearTimeout(parkourNoticeTimer);
+  parkourNoticeTimer = setTimeout(() => { pill.hidden = true; }, 6000);
+}
+
+function renderParkourDex(highlightId = null) {
+  syncParkourHud();
+  const tabs = $('#pkCatTabs'), listEl = $('#pkDexList');
+  if (!tabs || !listEl) return;
+  const collected = parkourSys ? parkourSys.state.collected : (() => {
+    try { return JSON.parse(localStorage.getItem('pengxi_parkour_v1') || '{}').collected || {}; } catch (_) { return {}; }
+  })();
+
+  tabs.innerHTML = PARKOUR_CATEGORIES.map((c) => {
+    const cnt = c.id === 'all'
+      ? PARKOUR_ITEMS.filter((it) => Boolean(collected[it.id])).length
+      : PARKOUR_ITEMS.filter((it) => it.cat === c.id && Boolean(collected[it.id])).length;
+    const tot = c.id === 'all' ? PARKOUR_ITEMS.length : PARKOUR_ITEMS.filter((it) => it.cat === c.id).length;
+    return `<button type="button" data-pcat="${c.id}" class="${parkourActiveCat === c.id ? 'active' : ''}">${esc(c.label)} ${cnt}/${tot}</button>`;
+  }).join('');
+  tabs.querySelectorAll('button[data-pcat]').forEach((b) => {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      parkourActiveCat = b.dataset.pcat || 'all';
+      renderParkourDex();
+    });
+  });
+
+  const shown = parkourActiveCat === 'all' ? PARKOUR_ITEMS : PARKOUR_ITEMS.filter((it) => it.cat === parkourActiveCat);
+  listEl.innerHTML = shown.map((it) => {
+    const rec = collected[it.id];
+    const got = Boolean(rec);
+    return `<div class="pk-dex-card ${got ? 'got' : 'locked'}${highlightId === it.id ? ' flash' : ''}" data-item-id="${esc(it.id)}">
+      <div class="pk-dex-head">
+        <span class="pk-dex-title">${it.icon} ${esc(got ? it.name : '？？？ · 待发现')}</span>
+        <span class="pk-dex-tag">${got ? `${esc(it.rarity)} ×${rec.count || 1}` : '未收集'}</span>
+      </div>
+      <p class="pk-dex-desc">${esc(got ? it.desc : `线索：${it.clue}`)}</p>
+      ${got ? `<div class="pk-dex-meta">首次拾取于：${esc(rec.firstRoad || '德才广场中轴大道')}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  if (highlightId) {
+    const card = listEl.querySelector(`[data-item-id="${highlightId}"]`);
+    if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+async function ensureParkourReady() {
+  if (parkourSys) return parkourSys;
+  if (!parkourInitPromise) {
+    parkourInitPromise = import('./js/parkour.js?v=28').then(({ PengxiParkourSystem }) => {
+      const sys = new PengxiParkourSystem({
+        isBlocked: isParkourBlocked,
+        groundYAt: getWalkGroundY,
+        isMuted: () => (typeof window.__pengxiBgmMuted === 'function' ? window.__pengxiBgmMuted() : false),
+        onHudUpdate: (stats, pulse) => {
+          syncParkourHud(stats, pulse);
+          if ($('#walkParkourPanel') && !$('#walkParkourPanel').hidden) renderParkourDex();
+        },
+        onItemCollected: (ev) => {
+          showParkourCollectPill(ev);
+          if (ev.totalCollected >= ev.totalItems) {
+            latestPostcardSeal = { title: '跑酷全图鉴', sub: '蓬中18件全集', gold: true };
+            showWalkToast('🎉 集齐全部 18 件蓬中跑酷情怀图鉴！已解锁「蓬中跑酷全图鉴」明信片朱砂金章！', 5000);
+          }
+          if ($('#walkParkourPanel') && !$('#walkParkourPanel').hidden) renderParkourDex(ev.item.id);
+        },
+        onComboChange: (combo) => {
+          const el = $('#parkourCombo');
+          if (!el) return;
+          if (combo >= 2 && walkOn) {
+            el.textContent = `🔥 ${combo} 连击`;
+            el.hidden = false;
+          } else {
+            el.hidden = true;
+          }
+        },
+      });
+      campus.add(sys.group);
+      parkourSys = sys;
+      syncParkourHud(sys.getHudStats(), false);
+      if (walkOn) sys.setVisible(true, walkPos, walkYaw);
+      return sys;
+    }).catch((err) => {
+      parkourInitPromise = null;
+      throw err;
+    });
+  }
+  return parkourInitPromise;
+}
+
+function toggleParkourPanel(forceOpen = null, highlightId = null) {
+  const panel = $('#walkParkourPanel');
+  if (!panel) return;
+  const next = forceOpen !== null ? Boolean(forceOpen) : panel.hidden;
+  setWalkMoreOpen(false);
+  if (next) {
+    closeAllWalkSidePanels(panel);
+    if ($('#parkourCollectNotice')) $('#parkourCollectNotice').hidden = true;
+    if ($('#parkourCombo')) $('#parkourCombo').hidden = true;
+    panel.hidden = false;
+    renderParkourDex(highlightId);
+  } else {
+    panel.hidden = true;
+  }
+}
+
+if ($('#walkParkourBtn')) $('#walkParkourBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleParkourPanel(); });
+if ($('#walkParkourClose')) $('#walkParkourClose').addEventListener('click', (e) => { e.stopPropagation(); toggleParkourPanel(false); });
+if ($('#parkourCollectNotice')) $('#parkourCollectNotice').addEventListener('click', (e) => {
+  e.stopPropagation();
+  $('#parkourCollectNotice').hidden = true;
+  parkourActiveCat = 'all';
+  toggleParkourPanel(true, parkourLastNoticeItemId);
+});
+if ($('#pkFindNearBtn')) $('#pkFindNearBtn').addEventListener('click', async (e) => {
+  e.stopPropagation();
+  if (!walkOn) setWalk(true, 'gate');
+  const sys = await ensureParkourReady();
+  const res = sys.findNearestSpecial(walkPos);
+  if (res) {
+    walkCurY = getWalkGroundY(res.x, res.z);
+    walkPos.set(res.x, walkCurY, res.z);
+    walkYaw = walkYawTarget = walkAvatarYaw = res.yaw;
+    walkPitch = walkPitchTarget = -0.14;
+    walkTarget = null; walkMarker.visible = false;
+    toggleParkourPanel(false);
+    showWalkToast(`🧭 已来到「${res.block.roadName}」奇趣块前，冲刺跳跃撞碎它！`);
+  }
+});
+if ($('#pkCardBtn')) $('#pkCardBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  latestPostcardSeal = { title: '跑酷全图鉴', sub: '蓬中18件全集', gold: true };
+  if (window.__pengxiOpenPostcard) window.__pengxiOpenPostcard(true);
+});
+if ($('#pkResetBtn')) $('#pkResetBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const btn = $('#pkResetBtn');
+  if (!btn.classList.contains('confirm')) {
+    btn.classList.add('confirm');
+    btn.textContent = '再点确认清空';
+    clearTimeout(parkourResetConfirmTimer);
+    parkourResetConfirmTimer = setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = '重置进度'; }, 3200);
+    return;
+  }
+  btn.classList.remove('confirm');
+  btn.textContent = '重置进度';
+  if (parkourSys) parkourSys.resetProgress();
+  else {
+    try { localStorage.removeItem('pengxi_parkour_v1'); } catch (_) {}
+    syncParkourHud();
+  }
+  renderParkourDex();
+  showWalkToast('已清空本机跑酷金币与图鉴进度');
+});
+syncParkourHud();
+
 function isWalkBlocked(x, z, pad = 1.2) {
   // 护栏留出两端开口，阻止横穿扶手。
   for(const r of WALK_RAMPS) {
@@ -6014,6 +6283,7 @@ function teleportWalkSpot(key) {
   resetWalkOrbit();
   walkTarget = null; walkMarker.visible = false;
   document.querySelectorAll('#walkSpots button').forEach((b) => b.classList.toggle('active', b.dataset.spot === key));
+  if (parkourSys && parkourSys.group.visible) parkourSys.ensureNearby(walkPos, walkYaw);
 }
 function setShadowRange(closeMode) {
   const r = closeMode ? 90 : 310;
@@ -6044,7 +6314,13 @@ function setWalk(on, spotKey = null) {
     setWalkMoreOpen(false);
     setWalkHelpOpen(false);
     if (mapOpen) setMapOpen(false);
+    ensureParkourReady().then((sys) => {
+      if (walkOn && sys) sys.setVisible(true, walkPos, walkYaw);
+    }).catch(() => {});
   } else {
+    if (parkourSys) parkourSys.setVisible(false);
+    if ($('#parkourCombo')) $('#parkourCombo').hidden = true;
+    if ($('#parkourCollectNotice')) $('#parkourCollectNotice').hidden = true;
     walkTarget = null; walkMarker.visible = false; walkAvatar.visible = false;
     walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
     updateJumpDotsUI();
@@ -6090,6 +6366,7 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) triggerWalkJump();
     return;
   }
+  if (walkOn && e.code === 'KeyB') { toggleParkourPanel(); return; }
   if (walkOn && e.code === 'KeyV') { setWalkViewMode(!walkThirdPerson); return; }
   if (walkOn && e.code === 'KeyC') { cycleWalkRole(); return; }
   if (walkOn && e.code === 'KeyQ') {
@@ -6147,17 +6424,17 @@ function shortStatus(m) {
   return '静谧校园';
 }
 
-// 9 站电影航拍级拉远完整建筑巡游（距每栋建筑 90~290m 经典 45° 构图，零怼脸、零穿墙、弧线顺滑转场！）
+// 9 站电影航拍级拉远完整建筑巡游（距每栋建筑 90~290m 经典 45° 构图，节奏明快流畅，零怼脸、零穿墙、弧线顺滑转场！）
 const TOUR_STOPS = [
-  { name: '全景俯瞰 · 凤凰山与学苑路', desc: '背靠连绵凤凰山、依山逐级展开的四级立体校园全景', tgt: [-18, 12, -12], from: [285, 165, 158], to: [232, 156, 224], dur: 9.0 },
-  { name: '学苑路 289 号正门 · 德才广场', desc: '风帆拱肋门房、红砂岩校名碑、闭环门禁与校前广场', tgt: [108, Y_PLAZA + 6, -48], from: [248, 68, 16], to: [236, 62, -98], dur: 8.5 },
-  { name: '勤政楼 · 校史馆 · 天象馆', desc: '背倚凤凰山密林的五层红砖弧楼、楼前车位与银白穹顶', tgt: [74, Y_PLAZA + 10, -86], from: [156, 66, 22], to: [34, 68, 28], dur: 8.5 },
-  { name: '文昌大楼 A–E 栋', desc: '五栋连廊教学群、宏伟石梯步、钢拱与全排教室大窗', tgt: [-16, Y_MID + 12, -36], from: [118, 72, 24], to: [108, 76, -98], dur: 9.0 },
-  { name: '怀昔园 · 文化园区', desc: '仿老校红砖门、镂空状元拱桥、叠石假山飞瀑与池中锦鲤', tgt: [-134, Y_AUX + 5, -58], from: [-68, 52, -8], to: [-84, 54, -108], dur: 8.5 },
-  { name: '明谦楼 · 文杰楼 · 逸夫楼', desc: '实验与信息双翼楼、明黄楼梯塔、波浪天桥与艺术中心', tgt: [-156, Y_AUX + 12, -26], from: [-56, 74, 56], to: [-64, 72, -104], dur: 8.5 },
-  { name: '沁馨苑 · 高台公寓 · 新综合楼', desc: '稳坐高台的食堂与三栋宿舍、切坡绿荫与 2025 新综合楼', tgt: [-194, Y_LIFE + 10, -24], from: [-68, 96, 138], to: [-88, 92, -158], dur: 9.0 },
-  { name: '400米田径场 · 周一升旗广场', desc: '鲜红跑道、蓝黄看台、五环主席台与周一升旗方阵 / 足球赛', tgt: [84, GROUND_Y + 6, 88], from: [232, 74, 152], to: [198, 72, 12], dur: 8.5 },
-  { name: '波浪体育馆 · 篮球场 · 盛夏泳池', desc: '马鞍波浪大馆、双侧入口门厅、室外篮球场与露天泳池畅游', tgt: [-48, Y_MID + 10, 130], from: [76, 76, 256], to: [-138, 74, 248], dur: 9.0 },
+  { name: '全景俯瞰 · 凤凰山与学苑路', desc: '背靠连绵凤凰山、依山逐级展开的四级立体校园全景', tgt: [-18, 12, -12], from: [285, 165, 158], to: [232, 156, 224], dur: 5.5 },
+  { name: '学苑路 289 号正门 · 德才广场', desc: '风帆拱肋门房、红砂岩校名碑、闭环门禁与校前广场', tgt: [108, Y_PLAZA + 6, -48], from: [248, 68, 16], to: [236, 62, -98], dur: 6.4 },
+  { name: '勤政楼 · 校史馆 · 天象馆', desc: '背倚凤凰山密林的五层红砖弧楼、楼前车位与银白穹顶', tgt: [74, Y_PLAZA + 10, -86], from: [156, 66, 22], to: [34, 68, 28], dur: 6.4 },
+  { name: '文昌大楼 A–E 栋', desc: '五栋连廊教学群、宏伟石梯步、钢拱与全排教室大窗', tgt: [-16, Y_MID + 12, -36], from: [118, 72, 24], to: [108, 76, -98], dur: 6.8 },
+  { name: '怀昔园 · 文化园区', desc: '仿老校红砖门、镂空状元拱桥、叠石假山飞瀑与池中锦鲤', tgt: [-134, Y_AUX + 5, -58], from: [-68, 52, -8], to: [-84, 54, -108], dur: 6.4 },
+  { name: '明谦楼 · 文杰楼 · 逸夫楼', desc: '实验与信息双翼楼、明黄楼梯塔、波浪天桥与艺术中心', tgt: [-156, Y_AUX + 12, -26], from: [-56, 74, 56], to: [-64, 72, -104], dur: 6.4 },
+  { name: '沁馨苑 · 高台公寓 · 新综合楼', desc: '稳坐高台的食堂与三栋宿舍、切坡绿荫与 2025 新综合楼', tgt: [-194, Y_LIFE + 10, -24], from: [-68, 96, 138], to: [-88, 92, -158], dur: 6.8 },
+  { name: '400米田径场 · 周一升旗广场', desc: '鲜红跑道、蓝黄看台、五环主席台与周一升旗方阵 / 足球赛', tgt: [84, GROUND_Y + 6, 88], from: [232, 74, 152], to: [198, 72, 12], dur: 6.4 },
+  { name: '波浪体育馆 · 篮球场 · 盛夏泳池', desc: '马鞍波浪大馆、双侧入口门厅、室外篮球场与露天泳池畅游', tgt: [-48, Y_MID + 10, 130], from: [76, 76, 256], to: [-138, 74, 248], dur: 6.8 },
 ];
 
 const _tStartPos = DEFAULT_CAM.clone(), _tStartTgt = DEFAULT_TGT.clone();
@@ -6241,7 +6518,7 @@ function updateTourBar() {
     el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length}${pauseTag} · ${esc(s.name)}${esc(showBadge)}</strong> — ${esc(s.desc)}`;
     updateTourProgressBar();
   } else if (walkOn) {
-    el.innerHTML = `<strong>四级台地自由漫游中</strong> · 左下摇杆或 WASD 顺坡漫步 / 长移 2 秒 4× 火影跑 / 空格三连跳前空翻`;
+    el.innerHTML = `<strong>四级台地自由漫游中</strong> · 左下摇杆或 WASD 顺坡漫步 / 长移 2 秒 3× 火影跑 / 空格三连跳前空翻`;
   } else {
     el.innerHTML = `<strong>校园全景中</strong> · 左下摇杆或方向键平移 / 拖动旋转 / 滚轮缩放 / 上方可一键切换自由漫游`;
   }
@@ -6278,6 +6555,11 @@ if ($('#tourSkipWalkBtn')) $('#tourSkipWalkBtn').addEventListener('click', () =>
 document.querySelectorAll('#campusModeGroup .mode-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const targetMode = btn.dataset.mode;
+    if (targetMode === 'tour' && getCampusMode() === 'tour' && tourPaused) {
+      tourPaused = false;
+      updateTourBar();
+      return;
+    }
     if (targetMode !== getCampusMode()) switchCampusMode(targetMode);
   });
 });
@@ -6543,7 +6825,7 @@ canvas.addEventListener('pointermove', (e) => {
     walkPitchTarget = Math.max(-0.52, Math.min(0.62, walkPitchTarget - dy * sens * 0.85));
     return;
   }
-  if (tourOn && moved > 6) setTour(false, true);
+  if (tourOn && moved > 18) setTour(false, true);
 });
 canvas.addEventListener('wheel', () => { if (tourOn) setTour(false, true); }, { passive: true });
 const raycaster = new THREE.Raycaster();
@@ -6758,7 +7040,49 @@ function teleport(x,z,yaw=walkYaw) {
 }
 window.__pengxiDebug = Object.freeze({
   lod:()=>({...lod.stats(),batch:syncCampus.audit(),angles:openWindows.map(w=>w.piv.rotation.y)}),
-  snow:async()=> (await import('./js/snow-audit.js?v=27')).audit(campus,snowMeshes,snowSupports),
+  snow:async()=> (await import('./js/snow-audit.js?v=28')).audit(campus,snowMeshes,snowSupports),
+  hasParkour: () => Boolean(parkourSys),
+  ensureParkour: () => ensureParkourReady(),
+  auditParkour: () => (parkourSys ? parkourSys.audit() : null),
+  getParkourState: () => {
+    const hud = parkourSys ? parkourSys.getHudStats() : readParkourSavedSummary();
+    let sampleGroundCoin = null, sampleCloudCoin = null, sampleBlock = null;
+    if (parkourSys) {
+      for (const g of parkourSys.coinGroups) {
+        for (const c of g.coins) {
+          if (c.collected) continue;
+          if (!sampleGroundCoin && c.offsetY <= 1.2) sampleGroundCoin = { x: c.x, y: c.y, z: c.z, offsetY: c.offsetY, groundY: c.groundY, roadId: g.roadId };
+          if (!sampleCloudCoin && c.offsetY >= 4.5) sampleCloudCoin = { x: c.x, y: c.y, z: c.z, offsetY: c.offsetY, groundY: c.groundY, roadId: g.roadId };
+        }
+      }
+      const blk = parkourSys.specialBlocks.find((b) => !b.collected);
+      if (blk) sampleBlock = { id: blk.id, kind: blk.kind, x: blk.x, y: blk.y, z: blk.z, offsetY: blk.offsetY, groundY: blk.groundY, roadName: blk.roadName };
+    }
+    return {
+      hasParkour: Boolean(parkourSys),
+      visible: Boolean(parkourSys && parkourSys.group.visible),
+      ...hud,
+      burstCount: parkourSys ? parkourSys.burstParticles.length : 0,
+      dropCount: parkourSys ? parkourSys.activeDrops.length : 0,
+      sampleGroundCoin,
+      sampleCloudCoin,
+      sampleBlock,
+      collectNoticeVisible: Boolean($('#parkourCollectNotice') && !$('#parkourCollectNotice').hidden),
+      collectNoticeText: $('#parkourCollectText')?.textContent || '',
+      panelOpen: Boolean($('#walkParkourPanel') && !$('#walkParkourPanel').hidden),
+      seal: latestPostcardSeal,
+    };
+  },
+  parkourStep: (dt = 0.05) => { if (parkourSys && parkourSys.group.visible) parkourSys.update(dt, walkPos, walkJump.y); },
+  parkourReloadState: () => { if (parkourSys) { parkourSys.state = parkourSys._loadState(); syncParkourHud(parkourSys.getHudStats(), false); } else { syncParkourHud(); } },
+  parkourReset: () => { if (parkourSys) parkourSys.resetProgress(); else { try { localStorage.removeItem('pengxi_parkour_v1'); } catch (_) {} syncParkourHud(); } },
+  setWalkJumpY: (y) => { walkJump.y = Math.max(0, Number(y) || 0); },
+  toggleParkourPanel: (open = null) => toggleParkourPanel(open),
+  openContribute: (opts) => openPengxiContribute(opts),
+  closeContribute: () => closeContributeModal(),
+  openAbout: () => (window.__pengxiOpenAbout ? window.__pengxiOpenAbout() : false),
+  closeAbout: () => (window.__pengxiCloseAbout ? window.__pengxiCloseAbout() : false),
+  alumni: () => ensureAlumniCtrl(),
   getMetrics:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
     textures:renderer.info.memory.textures,jsHeap:performance.memory?.usedJSHeapSize/1048576 || null,
     mode:getCampusMode(),walkPos:{x:walkPos.x,y:walkPos.y,z:walkPos.z},groundY:getWalkGroundY(walkPos.x,walkPos.z)}),
@@ -6829,6 +7153,8 @@ window.__pengxiDebug = Object.freeze({
     yaw: Number(walkYaw.toFixed(4)), avatarYaw: Number(walkAvatarYaw.toFixed(4)), pitch: Number(walkPitch.toFixed(4)),
     yawTarget: Number(walkYawTarget.toFixed(4)), pitchTarget: Number(walkPitchTarget.toFixed(4)),
     holdSec: Number(walkJoy.holdSec.toFixed(2)), sprintReady: walkJoy.sprintReady, sprintEnabled: walkJoy.sprintEnabled,
+    sprintMult: 3.0,
+    isSprint3x: Boolean(walkJoy.sprintReady && walkJoy.sprintEnabled),
     isSprint4x: Boolean(walkJoy.sprintReady && walkJoy.sprintEnabled),
     runAnim: Number(walkAnim.run.toFixed(2)),
     jumpCount: walkJump.count, jumpY: Number(walkJump.y.toFixed(2)), jumpFlip: Number(walkJump.flip.toFixed(2)),
@@ -7428,7 +7754,7 @@ function animate(now) {
     const fIn = usingJoy ? walkJoy.y : fKey, rIn = usingJoy ? walkJoy.x : rKey;
     const inMag = Math.hypot(fIn, rIn);
 
-    // 墙钟持续移动满 2.0 秒触发 4× 火影跑（取消同向限制：90° 拐弯/180° 掉头不断档，键盘换键留 0.16s 宽限期）
+    // 墙钟持续移动满 2.0 秒触发 3× 火影跑（取消同向限制：90° 拐弯/180° 掉头不断档，键盘换键留 0.16s 宽限期）
     const joyElRef = $('#walkJoystick'), sprintChipRef = $('#walkSprintChip');
     if (inMag > 0.35) {
       if (walkJoy.holdStartAt <= 0) walkJoy.holdStartAt = now;
@@ -7447,7 +7773,7 @@ function animate(now) {
         walkJoy.sprintReady = false;
       }
     }
-    const isSprint4x = walkJoy.sprintReady && walkJoy.sprintEnabled;
+    const isSprintFast = walkJoy.sprintReady && walkJoy.sprintEnabled;
     if (sprintChipRef) {
       const wantHidden = !walkJoy.sprintReady;
       if (sprintChipRef.hidden !== wantHidden) {
@@ -7455,10 +7781,10 @@ function animate(now) {
         if (!wantHidden && window.__syncSprintChip) window.__syncSprintChip();
       }
     }
-    if (joyElRef) joyElRef.classList.toggle('sprinting', isSprint4x);
+    if (joyElRef) joyElRef.classList.toggle('sprinting', isSprintFast);
 
     const walk1xSpd = usingJoy ? (5.4 + Math.min(1, joyMag) * 3.8) : 9.2;
-    const speedMul = isSprint4x ? 4.0 : ((walkKeys.ShiftLeft || walkKeys.ShiftRight) ? 2.0 : 1.0);
+    const speedMul = isSprintFast ? 3.0 : ((walkKeys.ShiftLeft || walkKeys.ShiftRight) ? 2.0 : 1.0);
     const speed = walk1xSpd * speedMul * roleSpd;
     let movedDist = 0;
     const prevX = walkPos.x, prevZ = walkPos.z;
@@ -7546,9 +7872,9 @@ function animate(now) {
     const inAirNow = walkJump.y > 0.05;
     walkAnim.move += (Number(isMovingNow) - walkAnim.move) * kAnim;
     walkAnim.air += (Number(inAirNow) - walkAnim.air) * (1 - Math.exp(-dt * 24));
-    walkAnim.run += (Number(isMovingNow && isSprint4x && !inAirNow) - walkAnim.run) * kAnim;
+    walkAnim.run += (Number(isMovingNow && isSprintFast && !inAirNow) - walkAnim.run) * kAnim;
     walkAnim.clock += dt;
-    walkAnim.phase += dt * (8.4 + walkAnim.run * 8.2 + Number(speedMul > 1.5 && !isSprint4x) * 2.4) * roleSpd * walkAnim.move;
+    walkAnim.phase += dt * (8.4 + walkAnim.run * 8.2 + Number(speedMul > 1.5 && !isSprintFast) * 2.4) * roleSpd * walkAnim.move;
 
     walkFootShadow.position.y = 0.018 - walkJump.y;
     walkFootShadow.scale.set(1, 1, 0.74 + 0.30 * walkAnim.move);
@@ -7567,6 +7893,11 @@ function animate(now) {
         walkAnim.clock,
         hasCoatOrSkirt
       );
+    }
+
+    // 蓬中校园跑酷实时更新（4× 极速防穿隧扫掠碰撞 + 轻磁吸 + 12 星屑爆裂粒子 + 3D 掉落）
+    if (parkourSys && parkourSys.group.visible) {
+      parkourSys.update(dt, walkPos, walkJump.y);
     }
 
     // 漫步高位通透第三人称视角（camBack ≈ 6.0m, baseCamY ≈ +4.45m, 微俯角 -0.16）+ 「↻ 绕一圈」特写 + 第一视角
@@ -7743,7 +8074,7 @@ function animate(now) {
   if (q.get('t')) simMin = Math.max(420, Math.min(1379, Number(q.get('t')) || 445));
   if (q.get('pins') === '0') { pinsVisible = false; $('#pinsBtn').classList.remove('active'); pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); }
   if (q.get('danmu') === '0') { danmuEnabled = false; if ($('#danmuToggle')) { $('#danmuToggle').classList.remove('active'); $('#danmuToggle').textContent = '弹幕 关'; } danmuLayer.innerHTML = ''; }
-  if (q.get('view') && ['campus', 'timeline', 'places', 'history'].includes(q.get('view'))) showView(q.get('view'));
+  if (q.get('view') && ['campus', 'timeline', 'places', 'history', 'alumni'].includes(q.get('view'))) showView(q.get('view'));
   if (q.get('walk') === '1') setWalk(true, q.get('spot') || 'gate');
   if (q.get('tour') === '0' || q.get('walk') === '1') tourOn = false;
   if (tourOn && !hasW && q.get('intro') !== '0' && !walkOn) startSeasonShowcase();
@@ -7931,31 +8262,63 @@ requestAnimationFrame(animate);
   updateBgmUI();
 }
 
-/* ---------- 页脚抖音号一键复制 ---------- */
+/* ---------- 页脚抖音号一键复制 + 补图建校四入口 + 「ⓘ 说明与免责」弹窗 ---------- */
 {
-  const dyBtn = $('#copyDouyinBtn');
-  if (dyBtn) {
-    dyBtn.addEventListener('click', () => {
-      const id = dyBtn.dataset.id || 'ningjingDetyz';
-      const done = () => {
-        dyBtn.textContent = '已复制';
-        setTimeout(() => { dyBtn.textContent = '复制号'; }, 2000);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(id).then(done).catch(() => {
-          const ta = document.createElement('textarea');
-          ta.value = id; document.body.appendChild(ta); ta.select();
-          try { document.execCommand('copy'); } catch (_) {}
-          ta.remove(); done();
-        });
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = id; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); } catch (_) {}
-        ta.remove(); done();
-      }
+  const bindCopyHandle = (btn, idleLabel) => {
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id || DOUYIN_HANDLE;
+      await copyPlainText(id);
+      btn.textContent = '已复制';
+      setTimeout(() => { btn.textContent = idleLabel; }, 2000);
     });
-  }
+  };
+  bindCopyHandle($('#copyDouyinBtn'), '复制号');
+  bindCopyHandle($('#aboutCopyDouyinBtn'), '📋 复制抖音号');
+
+  // 补图建校四入口：页眉 / 抽屉底栏 / 百年校史 / 页脚
+  if ($('#contribNavBtn')) $('#contribNavBtn').addEventListener('click', () => openPengxiContribute({ tab: 'model' }));
+  if ($('#footerContribBtn')) $('#footerContribBtn').addEventListener('click', () => openPengxiContribute({ tab: 'model' }));
+  if ($('#historyContribBtn')) $('#historyContribBtn').addEventListener('click', () => openPengxiContribute({ preset: '老校旧照', tab: 'model' }));
+  if ($('#drawerContribBtn')) $('#drawerContribBtn').addEventListener('click', () => {
+    const title = $('#drawerTitle')?.textContent || '';
+    let preset = null;
+    if (title.includes('文昌')) preset = '文昌 A/C 栋标语';
+    else if (title.includes('怀昔')) preset = '怀昔园棂星门';
+    else if (title.includes('公寓') || title.includes('沁馨')) preset = '三苑宿舍门牌';
+    else if (title.includes('正门')) preset = '2025 南校门近照';
+    openPengxiContribute({ preset, tab: 'model' });
+  });
+
+  // 全站「ⓘ 说明与免责」弹窗控制
+  const aboutModal = $('#aboutModal');
+  const openAboutModal = () => {
+    if (!aboutModal) return null;
+    aboutModal.classList.add('open');
+    aboutModal.setAttribute('aria-hidden', 'false');
+    const dlg = aboutModal.querySelector('.about-dialog');
+    const r = dlg ? dlg.getBoundingClientRect() : null;
+    return {
+      opened: aboutModal.classList.contains('open'),
+      insideViewport: Boolean(r && r.left >= -1 && r.top >= -1 && r.right <= window.innerWidth + 1 && r.bottom <= window.innerHeight + 1),
+    };
+  };
+  const closeAboutModal = () => {
+    if (!aboutModal) return false;
+    aboutModal.classList.remove('open');
+    aboutModal.setAttribute('aria-hidden', 'true');
+    return true;
+  };
+  if ($('#aboutNavBtn')) $('#aboutNavBtn').addEventListener('click', openAboutModal);
+  if ($('#footerAboutBtn')) $('#footerAboutBtn').addEventListener('click', openAboutModal);
+  if ($('#aboutCloseBtn')) $('#aboutCloseBtn').addEventListener('click', closeAboutModal);
+  if (aboutModal) aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) closeAboutModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && aboutModal?.classList.contains('open')) closeAboutModal(); });
+  if ($('#aboutOpenContribBtn')) $('#aboutOpenContribBtn').addEventListener('click', () => { closeAboutModal(); openPengxiContribute({ tab: 'model' }); });
+  if ($('#aboutOpenAlumniBtn')) $('#aboutOpenAlumniBtn').addEventListener('click', () => { closeAboutModal(); showView('alumni'); });
+
+  window.__pengxiOpenAbout = openAboutModal;
+  window.__pengxiCloseAbout = closeAboutModal;
 }
 
 /* ---------- 穿越三十年 · 今昔对照滑块（纯宽度裁切 + 固定全宽内图，100% 兼容 iOS Safari / 微信） ---------- */

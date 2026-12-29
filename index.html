@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=27" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff?v=27" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=28" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=28" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=28">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -35,8 +35,10 @@
           <button type="submit" class="btn-soft">搜索</button>
         </form>
         <button id="favNavBtn" class="btn-soft" title="查看我的收藏">♡ 收藏</button>
+        <button id="contribNavBtn" type="button" class="btn-soft btn-contrib" title="补拍蓬中实景细节或投稿校园老照片">📷 补图建校</button>
         <span class="btn-soft btn-badge" title="收录 219 幅校园实拍、历史老照与平面图">219 幅实拍</span>
         <button id="themeBtn" class="btn-soft" title="切换暖纸 / 暗房">暗房</button>
+        <button id="aboutNavBtn" type="button" class="btn-soft" title="查看公益免责声明与联系站长">ⓘ 说明</button>
       </div>
     </div>
     <nav id="mainNav" class="main-tabs" aria-label="主视图">
@@ -44,6 +46,7 @@
       <button data-view="timeline">时光影集</button>
       <button data-view="places">逛地方</button>
       <button data-view="history">百年校史</button>
+      <button data-view="alumni">🎞 同学回忆</button>
       <button id="postcardNavBtn" type="button" class="tab-postcard" title="填届别写寄语，一键生成 3:4 蓬中纪念明信片">🪪 领明信片</button>
     </nav>
   </div>
@@ -57,7 +60,7 @@
         <h2>3D 校园</h2>
         <nav class="pill-group mode-group" id="campusModeGroup" aria-label="校园浏览模式">
           <button type="button" id="btnModeTour" class="mode-btn active" data-mode="tour" aria-pressed="true" title="自动巡游全校 9 处代表建筑，播完自动进入正门德才广场自由漫游">自动导览</button>
-          <button type="button" id="btnModeWalk" class="mode-btn" data-mode="walk" aria-pressed="false" title="落到地面顺着斜坡与石梯步自由逛蓬中四级台地：8位角色、10位向导、360°绕拍与4×火影跑">自由漫游</button>
+          <button type="button" id="btnModeWalk" class="mode-btn" data-mode="walk" aria-pressed="false" title="落到地面顺着斜坡与石梯步自由逛蓬中四级台地：8位角色、10位向导、360°绕拍与3×火影跑">自由漫游</button>
           <button type="button" id="btnModeOverview" class="mode-btn" data-mode="overview" aria-pressed="false" title="高空全景俯瞰蓬溪中学，自由旋转平移缩放并点击建筑看实拍">校园全景</button>
         </nav>
         <span class="campus-tip">摇杆平移 · 拖动旋转 · 滚轮缩放 · 点击建筑看实拍</span>
@@ -140,11 +143,37 @@
         <div id="walkHud" class="walk-hud" aria-hidden="true">
           <div class="walk-hud-top">
             <div class="walk-top-btns">
-              <!-- 预留批次 5/6 跑酷与同屏槽位 -->
+              <button id="walkParkourBtn" type="button" class="walk-mini-btn walk-parkour-btn" title="查看蓬中校园跑酷金币与 18 件情怀图鉴（快捷键 B）">🪙 <span id="pkCoinCnt">0</span> · <span id="pkDexCnt">0/18</span></button>
               <button id="walkMoreBtn" type="button" class="walk-mini-btn walk-more-btn" aria-expanded="false" aria-controls="walkMoreMenu" title="展开更多漫步功能（第一视角、绕一圈、故事路线、摄影集章、向导寻访、小地图、操作说明）">更多 ▾</button>
               <button id="walkCleanBtn" type="button" class="walk-mini-btn walk-clean-btn" aria-pressed="false" title="纯净视角：一键隐藏画布内按钮、摇杆与提示，纯享 3D 校园风景">👁 纯净视角</button>
               <button id="walkExitBtn" type="button" class="walk-exit-btn">退出</button>
             </div>
+          </div>
+          <!-- 跑酷连击极小半透明微标 & 边角缩小半透明「!」奇趣块拾取提示胶囊（严守零挡屏规范） -->
+          <div id="parkourCombo" class="parkour-combo" aria-live="polite" hidden></div>
+          <button id="parkourCollectNotice" type="button" class="parkour-collect-pill" aria-live="polite" hidden title="点击展开 18 件蓬中跑酷情怀图鉴">
+            <span class="bang-dot">!</span>
+            <span id="parkourCollectText"></span>
+          </button>
+          <!-- 右侧折叠式 18 件蓬中校园跑酷情怀图鉴抽屉 -->
+          <div id="walkParkourPanel" class="walk-side-panel walk-parkour-panel" hidden>
+            <div class="walk-panel-head">
+              <strong>🪙 蓬中跑酷图鉴（<span id="pkPanelCount">0</span>/18）</strong>
+              <button id="walkParkourClose" type="button" class="walk-panel-x" aria-label="关闭跑酷图鉴">✕</button>
+            </div>
+            <div class="pk-summary-bar">
+              <div class="pk-stat"><span>累计金币</span><strong id="pkStatCoins">0</strong></div>
+              <div class="pk-stat"><span>最高连击</span><strong id="pkStatCombo">0</strong></div>
+              <div class="pk-stat"><span>收集进度</span><strong id="pkStatProg">0/18</strong></div>
+            </div>
+            <div id="pkMilestoneNote" class="pk-milestone-note">撞破蓬中四级台地校道与 400m 田径场奇趣块，收集 18 件本校专属情怀记忆；集齐 18 件解锁「蓬中跑酷全图鉴」明信片朱砂金章！</div>
+            <div class="pk-actions-row">
+              <button id="pkFindNearBtn" type="button" class="walk-act-btn">🧭 去找附近奇趣块</button>
+              <button id="pkCardBtn" type="button" class="walk-act-btn alt" hidden>🪪 领全图鉴明信片</button>
+              <button id="pkResetBtn" type="button" class="walk-step-go pk-reset-btn">重置进度</button>
+            </div>
+            <div id="pkCatTabs" class="pk-cat-tabs" role="group" aria-label="按分类筛选蓬中跑酷图鉴"></div>
+            <div id="pkDexList" class="pk-dex-list"></div>
           </div>
           <!-- 收纳全部低频漫步功能的半透明磨砂下拉菜单（默认收起零挡屏） -->
           <div id="walkMoreMenu" class="walk-more-menu" hidden>
@@ -164,10 +193,10 @@
             </div>
             <p id="walkHintText" class="walk-help-lead">左下摇杆 / WASD 顺坡漫步 · 拖动环视 · 轻点路面自动走</p>
             <ul class="walk-help-list">
-              <li><b>4× 火影快走</b>：摇杆或 WASD 持续移动满 2 秒触发，任意拐弯或掉头不断档</li>
+              <li><b>3× 火影快走</b>：摇杆或 WASD 持续移动满 2 秒触发，任意拐弯或掉头不断档</li>
               <li><b>三连跳前空翻</b>：空格或右下角圆键连按三下，触发 360° 空中前空翻</li>
               <li><b>360° 看人物</b>：站定拖动环看正面与穿搭，或点「↻ 绕一圈」近景绕拍</li>
-              <li><b>快捷键</b>：<code>V</code> 切换视角 · <code>C</code> 轮换角色 · <code>M</code> 小地图 · <code>P</code> 拍照集章 · <code>Q</code> 向导寻访</li>
+              <li><b>快捷键</b>：<code>B</code> 跑酷图鉴 · <code>V</code> 切换视角 · <code>C</code> 轮换角色 · <code>M</code> 小地图 · <code>P</code> 拍照集章 · <code>Q</code> 向导寻访</li>
             </ul>
           </div>
           <!-- 右侧折叠式 10 位楼前向导 RPG 寻访面板 -->
@@ -229,9 +258,9 @@
         </div>
         <!-- 纯净视角开启时仅留右上角极淡恢复小角标，一键还原界面 -->
         <button id="walkCleanRestoreBtn" type="button" class="walk-clean-restore" hidden title="恢复画布操作按钮与提示">👁 恢复界面</button>
-        <!-- 左下角全局通用虚拟小摇杆（全景模式水平前后左右平移镜头，漫步模式操控人物上下四级台地与 4× 冲刺） -->
-        <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式水平平移镜头，漫步模式连续移动满 2 秒触发 4× 火影跑">
-          <button id="walkSprintChip" type="button" class="walk-sprint-chip active" hidden title="点击切换 4× 火影快走 / 1× 正常漫步">⚡ 快走 4×</button>
+        <!-- 左下角全局通用虚拟小摇杆（全景模式水平前后左右平移镜头，漫步模式操控人物上下四级台地与 3× 冲刺） -->
+        <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式水平平移镜头，漫步模式连续移动满 2 秒触发 3× 火影跑">
+          <button id="walkSprintChip" type="button" class="walk-sprint-chip active" hidden title="点击切换 3× 火影快走 / 1× 正常漫步">⚡ 快走 3×</button>
           <div class="walk-joy-base">
             <span class="walk-joy-arr up">▲</span>
             <span class="walk-joy-arr dn">▼</span>
@@ -256,7 +285,7 @@
           <div id="modeNoticeCard" class="mode-notice-card" hidden>
             <button id="modeNoticeClose" type="button" class="mode-notice-x" aria-label="收起提示">✕</button>
             <strong>已进入正门自由漫游</strong>
-            <p>推左下摇杆或按 WASD 顺坡逛四级台地，长移 2 秒触发 4× 火影跑，空格三连跳前空翻。</p>
+            <p>推左下摇杆或按 WASD 顺坡逛四级台地，长移 2 秒触发 3× 火影跑，空格三连跳前空翻。</p>
             <div class="mode-notice-actions">
               <button type="button" id="noticeToOverview" data-switch="overview">看校园全景</button>
               <button type="button" id="noticeReplayTour" data-switch="tour">重播导览</button>
@@ -428,7 +457,91 @@
         <h3>西街 20 号老校区与怀昔园</h3>
         <p class="hist-card-text">老校址在西街 20 号书案山下、清代文昌宫旧址上，1995 年最后一座大殿拆除并建老校文昌楼；2006 年蓬中迁入新校，2007 年原址移交下河小学办学至今。</p>
         <p class="hist-card-text">新校区专辟「怀昔园」，微缩复建红砖二道门与旧教学楼，并在勤政楼一层设校史陈列馆，留住几代蓬中人的乡愁。</p>
+        <p class="hist-card-note"><button id="historyContribBtn" type="button" class="inline-action-link">📷 补充西街老校旧照 / 3D 校园实景 →</button></p>
       </article>
+    </div>
+  </section>
+
+  <!-- 同学回忆 · 多学段多班级独立暗号暗房墙 -->
+  <section id="view-alumni" class="view">
+    <div class="section-head alumni-head">
+      <h2>🎞 同学回忆 · 蓬中多学段班级暗房大厅</h2>
+      <p>涵盖初中部、高中部、西街老校记忆与社团宿舍 · 每个班级拥有各自独立暗号，翻开本班珍藏旧照互不相通</p>
+    </div>
+
+    <!-- 大厅视图：蓬溪 5 阶段筛选、搜索、创建本班相册与导入 .pxclass.json 回忆包 -->
+    <div id="alumniLobbyView" class="alumni-lobby-view">
+      <div class="alumni-lobby-hero">
+        <div class="alumni-lobby-hero-text">
+          <strong>🔐 一班一暗号，本机暗房封装护好同学肖像</strong>
+          <p>每个班级都可由热心同学发起创建、自己约定本班专属暗号：照片直接在你自己的手机或电脑里生成柔和暖纸水彩封面并锁进 <code>.pxclass.json</code> 回忆包，外人与站长均看不到明文暗号与原照。</p>
+        </div>
+        <div class="alumni-lobby-actions">
+          <button id="alumniOpenCreateBtn" type="button" class="alumni-btn-primary">✨ 创建我们班的回忆相册</button>
+          <button id="alumniImportPackBtn" type="button" class="alumni-btn-soft">📂 导入本班回忆包</button>
+          <input id="alumniPackFileInput" type="file" accept=".json,.pxclass.json,application/json" hidden>
+        </div>
+      </div>
+
+      <div class="alumni-filter-bar">
+        <div id="alumniStageTabs" class="alumni-stage-tabs" role="group" aria-label="按学段筛选蓬中班级回忆"></div>
+        <div class="alumni-search-wrap">
+          <input id="alumniSearchInput" type="search" placeholder="搜届别、班级或发起人，如：高2019、西街" aria-label="搜索班级回忆相册">
+        </div>
+      </div>
+
+      <div id="alumniLobbyMsg" class="alumni-status-msg alumni-lobby-msg" role="status" aria-live="polite"></div>
+      <div id="alumniAlbumGrid" class="alumni-album-grid" aria-label="各学段班级回忆相册列表"></div>
+
+      <div class="alumni-contrib-card">
+        <div class="alumni-contrib-body">
+          <strong>📮 你相册里也藏着蓬中老合照或建筑实景吗？</strong>
+          <p>欢迎为你所在的那一届、那一班创建独立暗号回忆相册，或投稿校园老照片与 3D 盲区实拍。本站为纯公益留念、严禁商用；如照片中有你不愿展示的身影，请随时联系宁静De太阳族核实速删。</p>
+        </div>
+        <div class="alumni-contrib-actions">
+          <button id="alumniBottomCreateBtn" type="button" class="alumni-btn-primary">✨ 创建我们班的回忆相册</button>
+          <button id="alumniContribBtn" type="button" class="alumni-btn-soft">📷 补图建校 / 投稿老照 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 班级详情视图：本班独立暗号解锁 + 拍立得翻转手账回忆墙 -->
+    <div id="alumniDetailView" class="alumni-detail-view" hidden>
+      <div class="alumni-detail-head">
+        <div class="alumni-detail-left">
+          <button id="alumniBackLobbyBtn" type="button" class="alumni-btn-soft">← 返回全部班级</button>
+          <div class="alumni-detail-titles">
+            <h3 id="alumniDetailTitle">班级回忆相册</h3>
+            <p id="alumniDetailSub" class="alumni-detail-sub"></p>
+          </div>
+        </div>
+        <div class="alumni-detail-actions">
+          <button id="alumniCopyShareBtn" type="button" class="alumni-btn-soft">🔗 复制本班直达链接</button>
+          <button id="alumniExportLocalBtn" type="button" class="alumni-btn-soft" hidden>💾 导出回忆包</button>
+          <button id="alumniRemoveLocalBtn" type="button" class="alumni-btn-soft alumni-btn-danger" hidden>🗑 移除本机导入</button>
+        </div>
+      </div>
+
+      <div class="alumni-vault-bar" id="alumniVaultBar">
+        <div class="alumni-vault-info">
+          <div class="alumni-vault-title">
+            <span class="alumni-lock-badge" id="alumniLockBadge">🔒 本班专属暗房锁</span>
+            <strong>输入本班约定暗号，翻看清晰原照</strong>
+          </div>
+          <p class="alumni-vault-desc" id="alumniVaultDesc">
+            这本相册只属于本班老同学，与其他届、其他班暗号互不相通；轻点拍立得可翻面读背后的同学录寄语。
+          </p>
+        </div>
+        <form id="alumniUnlockForm" class="alumni-unlock-form">
+          <input id="alumniPassInput" type="text" inputmode="text" lang="zh-CN" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="输入本班约定的暗号…" aria-label="输入本班专属暗号">
+          <button id="alumniUnlockBtn" type="submit" class="alumni-btn-primary">🔑 展开原照</button>
+          <button id="alumniToggleBlurBtn" type="button" class="alumni-btn-soft" hidden>🌫 切回水彩柔光</button>
+          <button id="alumniLockBtn" type="button" class="alumni-btn-soft" hidden>🔒 重新上锁</button>
+        </form>
+        <div id="alumniStatusMsg" class="alumni-status-msg" aria-live="polite"></div>
+      </div>
+
+      <div id="alumniWall" class="alumni-wall" aria-label="本班老合照拍立得墙"></div>
     </div>
   </section>
 
@@ -458,6 +571,7 @@
   <button id="drawerMore" class="btn-more">加载更多</button>
   <div class="drawer-foot">
     <span class="drawer-hint">欢迎校友补充各届老照片 · 抖音联系宁静De太阳族：<a class="inline-douyin-link" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="打开宁静De太阳族抖音主页">ningjingDetyz ↗</a></span>
+    <button id="drawerContribBtn" type="button" class="drawer-contrib-btn">📷 补拍此楼 / 投稿老照</button>
   </div>
 </aside>
 
@@ -535,17 +649,66 @@
   </div>
 </div>
 
+<!-- 全站「ⓘ 说明与免责」与联系站长弹窗 -->
+<div id="aboutModal" class="card-modal about-modal" aria-hidden="true" role="dialog" aria-label="蓬溪中学时光影集说明、公益免责声明与联系站长">
+  <div class="card-dialog about-dialog">
+    <div class="card-dialog-head">
+      <div>
+        <h3>ⓘ 说明与公益免责声明</h3>
+        <p>四川省蓬溪中学校 · 校友公益留念数字沙盘与时光画册</p>
+      </div>
+      <button id="aboutCloseBtn" type="button" class="btn-icon" aria-label="关闭">✕</button>
+    </div>
+    <div class="about-body">
+      <section class="about-disclaimer-card" aria-label="置顶免责声明">
+        <div class="about-disclaimer-badge">⚖️ 公益非商用免责声明</div>
+        <ul class="about-disclaimer-list">
+          <li><strong>纯公益校园留念、非学校官网</strong>：本页面由校友 <strong>宁静De太阳族</strong> 公益制作维护，并非四川省蓬溪中学校官方网站或校方商业授权平台，<strong>严禁任何人将本站 3D 画面、图片、文字或音频用于任何商业用途</strong>。</li>
+          <li><strong>版权归属</strong>：站内校园实拍、老校影像、校史文字整理自蓬溪中学官方公众号及公开资料，3D 校园模型依据公开实景制作（与现场细部可能略有差异），背景轻音乐与各摄影作品版权均归校方与原作者所有。</li>
+          <li><strong>涉权与肖像异议速删</strong>：如任何图片、音频、人物肖像或文字存在版权、隐私或史实异议，请通过下方抖音主页或 GitHub Issues 告知，核实后第一时间修改或彻底删除。</li>
+        </ul>
+      </section>
+
+      <section class="about-contact-card" aria-label="联系站长与投稿渠道">
+        <h4>📮 联系站长 · 纠偏补图 · 侵权速删</h4>
+        <p class="about-contact-desc">欢迎蓬中师生与校友私信纠偏建筑细节、投递西街老校与校园实拍，或提出撤图申请：</p>
+        <div class="about-contact-links">
+          <a id="aboutDouyinLink" class="alumni-btn-primary" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer">🎵 抖音主页：宁静De太阳族（ningjingDetyz）↗</a>
+          <button id="aboutCopyDouyinBtn" type="button" class="alumni-btn-soft" data-id="ningjingDetyz">📋 复制抖音号</button>
+          <a id="aboutGithubIssuesLink" class="alumni-btn-soft" href="https://github.com/fahaxiki67/pengxi-high/issues" target="_blank" rel="noopener noreferrer">🛠 GitHub Issues 反馈 / 撤图申请 ↗</a>
+        </div>
+      </section>
+
+      <section class="about-quick-card">
+        <div class="about-quick-item">
+          <strong>📷 补图建校 / 老照片投稿</strong>
+          <p>支持按蓬中 7 大片区与 8 项急缺盲区速配定位说明，一键复制发给站长完善 3D 校园。</p>
+          <button id="aboutOpenContribBtn" type="button" class="alumni-btn-soft">打开补图建校窗口 →</button>
+        </div>
+        <div class="about-quick-item">
+          <strong>🎞 同学回忆暗房墙</strong>
+          <p>各届各班独立暗号保护，支持本地浏览器创建加密回忆包 <code>.pxclass.json</code> 与离线导入即看。</p>
+          <button id="aboutOpenAlumniBtn" type="button" class="alumni-btn-soft">前往同学回忆大厅 →</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
 <footer class="site-footer">
   <p class="footer-credit">
     本页面由宁静De太阳族制作
     <span class="footer-sep">·</span>
     <a id="douyinProfileLink" class="douyin-chip" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="点击打开宁静De太阳族抖音主页">抖音主页：ningjingDetyz ↗</a>
     <button id="copyDouyinBtn" type="button" class="douyin-copy-btn" data-id="ningjingDetyz" title="复制抖音号，便于在抖音内搜索">复制号</button>
+    <span class="footer-sep">·</span>
+    <button id="footerContribBtn" type="button" class="douyin-copy-btn" title="补拍蓬中实景或投稿老照片">📷 补图建校</button>
+    <button id="footerAboutBtn" type="button" class="douyin-copy-btn" title="查看公益免责声明与联系站长">ⓘ 说明与免责</button>
   </p>
   <p class="footer-motto">读活书、立大志、成人才、会运用 · 团结求是、追求卓越 · 仁爱、自主、创新</p>
-  <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 <a class="inline-douyin-link" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="打开宁静De太阳族抖音主页">ningjingDetyz</a> 第一时间修改或删除。</p>
+  <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网、严禁商用；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 <a class="inline-douyin-link" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="打开宁静De太阳族抖音主页">ningjingDetyz</a> 或点击上方「ⓘ 说明与免责」第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=27"></script>
+<script type="module" src="app.js?v=28"></script>
 </body>
 </html>
