@@ -1,13 +1,13 @@
 @font-face {
   font-family: "PengxiSerif";
-  src: url("./fonts/pengxi-serif-sb.woff?v=28") format("woff");
+  src: url("./fonts/pengxi-serif-sb.woff?v=29") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "PengxiWenKai";
-  src: url("./fonts/pengxi-wenkai.woff?v=28") format("woff");
+  src: url("./fonts/pengxi-wenkai.woff?v=29") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -366,7 +366,8 @@ body[data-theme="dark"] .walk-help-list code { background: rgba(158, 211, 190, 0
 #stage.hud-clean #modeNotice,
 #stage.hud-clean #danmuLayer,
 #stage.hud-clean #pinsLayer,
-#stage.hud-clean #npcBadgesLayer {
+#stage.hud-clean #npcBadgesLayer,
+#stage.hud-clean #peerLabelLayer {
   opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: none !important;
 }
 /* 9 站导览播完平滑切入自由漫游时的右上角缩小半透明「!」微标 */
@@ -1933,4 +1934,309 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   .parkour-combo { top: 76px; right: 8px; font-size: 10.5px; }
   .card-dialog { padding: 14px 14px 16px; border-radius: 16px; }
   .alumni-btn-primary, .alumni-btn-soft { font-size: 12px; padding: 7px 12px; white-space: normal; text-align: center; }
+}
+
+/* ============================================================================
+   v29 新增：零费用轻量多人在线同屏（顶栏胶囊、28m 内头顶轻标气泡与校友大厅浮层）
+   ============================================================================ */
+.walk-online-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(34, 86, 108, 0.56);
+  border-color: rgba(145, 208, 238, 0.52);
+  color: #EEF9FF;
+  font-weight: 600;
+}
+.walk-online-btn:hover { background: rgba(42, 104, 130, 0.78); }
+.walk-online-btn.is-online {
+  background: rgba(29, 108, 72, 0.84);
+  border-color: rgba(134, 239, 172, 0.76);
+  color: #F0FDF4;
+}
+.walk-online-btn.is-busy {
+  background: rgba(148, 102, 26, 0.82);
+  border-color: rgba(253, 224, 138, 0.65);
+  color: #FFFBEB;
+}
+.mp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #4ADE80;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.88);
+}
+
+/* 28m 内近身校友头顶轻标与快捷表情气泡（顶栏防遮夹紧） */
+.peer-label-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 18;
+  -webkit-text-size-adjust: 100%;
+}
+.peer-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  will-change: transform;
+  pointer-events: none;
+}
+.peer-tag.hidden { display: none; }
+.peer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(22, 26, 28, 0.64);
+  color: #FBF6EC;
+  border: 1px solid rgba(255, 236, 190, 0.38);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+.peer-cohort {
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(224, 162, 56, 0.28);
+  color: #FFE5A3;
+}
+.peer-emote {
+  padding: 3px 9px;
+  border-radius: 12px;
+  background: rgba(255, 250, 239, 0.94);
+  color: #3A2B1C;
+  border: 1px solid rgba(206, 164, 92, 0.72);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(24, 18, 10, 0.22);
+}
+.peer-emote.hidden { display: none; }
+
+/* 漫步在线同屏半透明校友大厅浮层 */
+.mp-panel {
+  position: absolute;
+  top: 48px;
+  right: 12px;
+  width: min(326px, calc(100% - 24px));
+  max-height: calc(100% - 142px);
+  overflow-y: auto;
+  pointer-events: auto;
+  z-index: 29;
+  background: rgba(24, 29, 31, 0.84);
+  color: #F6EFE2;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 233, 182, 0.34);
+  border-radius: 14px;
+  padding: 10px 11px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  font-size: 12px;
+}
+.mp-panel.hidden { display: none; }
+.mp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mp-title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mp-title-wrap strong { font-size: 13px; color: #FFF8EA; white-space: nowrap; }
+.mp-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.14);
+  color: #E8DFD0;
+}
+.mp-badge.online {
+  background: rgba(34, 154, 92, 0.36);
+  color: #BBF7D0;
+  border: 1px solid rgba(134, 239, 172, 0.45);
+}
+.mp-badge.connecting,
+.mp-badge.reconnecting {
+  background: rgba(217, 145, 36, 0.34);
+  color: #FDE68A;
+}
+.mp-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFF;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.mp-profile-row { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; }
+.mp-select,
+.mp-input {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFDF7;
+  font-size: 11.5px;
+  padding: 5px 6px;
+  min-width: 0;
+}
+.mp-select { width: 88px; flex-shrink: 0; }
+.mp-select option { background: #1E2326; color: #F6EFE2; }
+.mp-input { flex: 1; }
+.mp-input::placeholder { color: rgba(246, 239, 226, 0.56); }
+.mp-toggle-btn {
+  flex-shrink: 0;
+  border: 1px solid rgba(134, 239, 172, 0.6);
+  border-radius: 8px;
+  background: rgba(29, 126, 80, 0.88);
+  color: #FFF;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 9px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#mpToggleBtn.is-danger,
+#mpToggleBtn.is-danger:hover {
+  background: rgba(169, 50, 38, 0.88);
+  border-color: rgba(248, 134, 120, 0.72);
+}
+.mp-note {
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(246, 239, 226, 0.8);
+  margin-bottom: 8px;
+}
+.mp-section {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 7px;
+  margin-top: 7px;
+}
+.mp-sec-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #F5DEB3;
+  margin-bottom: 5px;
+}
+.mp-room-tag { font-weight: 600; color: rgba(187, 247, 208, 0.92); }
+.mp-emotes { display: flex; flex-wrap: wrap; gap: 5px; }
+.mp-emote-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid rgba(255, 231, 178, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #FDF7EB;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mp-emote-btn:hover { background: rgba(224, 152, 40, 0.34); border-color: #FFE391; }
+.mp-peer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 138px;
+  overflow-y: auto;
+}
+.mp-empty {
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(246, 239, 226, 0.72);
+  padding: 4px 2px;
+}
+.mp-peer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.mp-peer-meta { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.mp-peer-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #FFF8EA;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mp-peer-cohort {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 4px;
+  border-radius: 6px;
+  font-size: 10px;
+  background: rgba(224, 162, 56, 0.28);
+  color: #FFE5A3;
+}
+.mp-peer-sub {
+  font-size: 10.5px;
+  color: rgba(246, 239, 226, 0.74);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mp-tp-btn {
+  flex-shrink: 0;
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  border-radius: 999px;
+  background: rgba(37, 99, 135, 0.68);
+  color: #F0F9FF;
+  padding: 3px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mp-tp-btn:hover { background: rgba(56, 130, 175, 0.92); }
+
+@media (max-width: 600px) {
+  .walk-hud-top { max-width: calc(100% - 12px); padding: 2px 3.5px; gap: 2.5px; }
+  .walk-top-btns { gap: 2.5px; }
+  .walk-mini-btn { padding: 2px 5px; font-size: 10px; }
+  .walk-exit-btn { padding: 2px 6.5px; font-size: 10px; }
+  .walk-clean-txt { display: none; }
+  .mp-panel {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    top: 42px;
+    max-height: calc(100% - 154px);
+    padding: 8px 9px;
+  }
+  .mp-select { width: 88px; }
+  .mp-peer-list { max-height: 104px; }
 }

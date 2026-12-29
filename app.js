@@ -1,5 +1,5 @@
-import { buildingLOD } from './js/building-lod.js?v=28';
-import { batchCampus } from './js/campus-batches.js?v=28';
+import { buildingLOD } from './js/building-lod.js?v=29';
+import { batchCampus } from './js/campus-batches.js?v=29';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -7,10 +7,12 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=28';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=28';
-import { createAlumniWallController } from './js/alumni-wall.js?v=28';
-import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=28';
+} from './js/people.js?v=29';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=29';
+import { createAlumniWallController } from './js/alumni-wall.js?v=29';
+import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=29';
+import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/multiplayer.js?v=29';
+import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=29';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -233,7 +235,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=28').then((r) => r.json()).then((data) => {
+fetch('data.json?v=29').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -5906,6 +5908,7 @@ function closeAllWalkSidePanels(exceptEl = null) {
   });
   if (exceptEl !== $('#walkHelpCard')) setWalkHelpOpen(false);
   if (exceptEl !== $('#walkMoreMenu')) setWalkMoreOpen(false);
+  if (multiplayerUI && exceptEl !== multiplayerUI.panelEl) multiplayerUI.close();
   if (exceptEl !== $('#modeNoticeCard')) {
     if (exceptEl) dismissModeNotice();
     else {
@@ -6066,6 +6069,54 @@ function showParkourCollectPill(ev) {
 
 function renderParkourDex(highlightId = null) {
   syncParkourHud();
+
+/* ---------- 蓬溪中学零费用轻量多人在线同屏（默认单机冷启 0 增量，点击 #walkOnlineBtn 后按需建连） ---------- */
+let multiplayerUI = null;
+const multiplayerSys = new PengxiMultiplayerSystem({
+  campus,
+  camera,
+  roles: WALK_AVATARS,
+  stageEl: $('#stage'),
+  labelLayer: $('#peerLabelLayer'),
+  groundYAt: getWalkGroundY,
+  isPointBlocked: isParkourBlocked,
+  getSeasonKey: getCurrentSeasonKey,
+  getLocalState: () => ({
+    walkOn,
+    thirdPerson: walkThirdPerson,
+    roleId: walkRoleId,
+    x: walkPos.x,
+    y: walkCurY,
+    z: walkPos.z,
+    avatarYaw: walkAvatarYaw,
+    moving: walkAnim.move > 0.12 || Boolean(walkTarget),
+    sprinting: Boolean(walkJoy.sprintReady && walkJoy.sprintEnabled),
+    jumpY: walkJump.y,
+    jumpFlip: walkJump.flip,
+  }),
+  teleportLocal: (tx, tz, yaw) => {
+    const ok = teleport(tx, tz, yaw);
+    if (ok) {
+      walkPitch = walkPitchTarget = -0.14;
+      walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
+      updateJumpDotsUI();
+      resetWalkOrbit();
+    }
+    return ok;
+  },
+  onStateChange: (snap) => {
+    if (multiplayerUI) multiplayerUI.render(snap);
+  },
+});
+campus.add(multiplayerSys.group);
+multiplayerUI = new PengxiMultiplayerUI({
+  system: multiplayerSys,
+  walkHudEl: $('#walkHud'),
+  onOpen: (panelEl) => {
+    closeAllWalkSidePanels(panelEl);
+  },
+  onStatusHint: (msg) => showWalkToast(msg, 2800),
+});
   const tabs = $('#pkCatTabs'), listEl = $('#pkDexList');
   if (!tabs || !listEl) return;
   const collected = parkourSys ? parkourSys.state.collected : (() => {
@@ -6110,7 +6161,7 @@ function renderParkourDex(highlightId = null) {
 async function ensureParkourReady() {
   if (parkourSys) return parkourSys;
   if (!parkourInitPromise) {
-    parkourInitPromise = import('./js/parkour.js?v=28').then(({ PengxiParkourSystem }) => {
+    parkourInitPromise = import('./js/parkour.js?v=29').then(({ PengxiParkourSystem }) => {
       const sys = new PengxiParkourSystem({
         isBlocked: isParkourBlocked,
         groundYAt: getWalkGroundY,
@@ -6211,11 +6262,107 @@ if ($('#pkResetBtn')) $('#pkResetBtn').addEventListener('click', (e) => {
   else {
     try { localStorage.removeItem('pengxi_parkour_v1'); } catch (_) {}
     syncParkourHud();
+
+/* ---------- 蓬溪中学零费用轻量多人在线同屏（默认单机冷启 0 增量，点击 #walkOnlineBtn 后按需建连） ---------- */
+let multiplayerUI = null;
+const multiplayerSys = new PengxiMultiplayerSystem({
+  campus,
+  camera,
+  roles: WALK_AVATARS,
+  stageEl: $('#stage'),
+  labelLayer: $('#peerLabelLayer'),
+  groundYAt: getWalkGroundY,
+  isPointBlocked: isParkourBlocked,
+  getSeasonKey: getCurrentSeasonKey,
+  getLocalState: () => ({
+    walkOn,
+    thirdPerson: walkThirdPerson,
+    roleId: walkRoleId,
+    x: walkPos.x,
+    y: walkCurY,
+    z: walkPos.z,
+    avatarYaw: walkAvatarYaw,
+    moving: walkAnim.move > 0.12 || Boolean(walkTarget),
+    sprinting: Boolean(walkJoy.sprintReady && walkJoy.sprintEnabled),
+    jumpY: walkJump.y,
+    jumpFlip: walkJump.flip,
+  }),
+  teleportLocal: (tx, tz, yaw) => {
+    const ok = teleport(tx, tz, yaw);
+    if (ok) {
+      walkPitch = walkPitchTarget = -0.14;
+      walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
+      updateJumpDotsUI();
+      resetWalkOrbit();
+    }
+    return ok;
+  },
+  onStateChange: (snap) => {
+    if (multiplayerUI) multiplayerUI.render(snap);
+  },
+});
+campus.add(multiplayerSys.group);
+multiplayerUI = new PengxiMultiplayerUI({
+  system: multiplayerSys,
+  walkHudEl: $('#walkHud'),
+  onOpen: (panelEl) => {
+    closeAllWalkSidePanels(panelEl);
+  },
+  onStatusHint: (msg) => showWalkToast(msg, 2800),
+});
   }
   renderParkourDex();
   showWalkToast('已清空本机跑酷金币与图鉴进度');
 });
 syncParkourHud();
+
+/* ---------- 蓬溪中学零费用轻量多人在线同屏（默认单机冷启 0 增量，点击 #walkOnlineBtn 后按需建连） ---------- */
+let multiplayerUI = null;
+const multiplayerSys = new PengxiMultiplayerSystem({
+  campus,
+  camera,
+  roles: WALK_AVATARS,
+  stageEl: $('#stage'),
+  labelLayer: $('#peerLabelLayer'),
+  groundYAt: getWalkGroundY,
+  isPointBlocked: isParkourBlocked,
+  getSeasonKey: getCurrentSeasonKey,
+  getLocalState: () => ({
+    walkOn,
+    thirdPerson: walkThirdPerson,
+    roleId: walkRoleId,
+    x: walkPos.x,
+    y: walkCurY,
+    z: walkPos.z,
+    avatarYaw: walkAvatarYaw,
+    moving: walkAnim.move > 0.12 || Boolean(walkTarget),
+    sprinting: Boolean(walkJoy.sprintReady && walkJoy.sprintEnabled),
+    jumpY: walkJump.y,
+    jumpFlip: walkJump.flip,
+  }),
+  teleportLocal: (tx, tz, yaw) => {
+    const ok = teleport(tx, tz, yaw);
+    if (ok) {
+      walkPitch = walkPitchTarget = -0.14;
+      walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
+      updateJumpDotsUI();
+      resetWalkOrbit();
+    }
+    return ok;
+  },
+  onStateChange: (snap) => {
+    if (multiplayerUI) multiplayerUI.render(snap);
+  },
+});
+campus.add(multiplayerSys.group);
+multiplayerUI = new PengxiMultiplayerUI({
+  system: multiplayerSys,
+  walkHudEl: $('#walkHud'),
+  onOpen: (panelEl) => {
+    closeAllWalkSidePanels(panelEl);
+  },
+  onStatusHint: (msg) => showWalkToast(msg, 2800),
+});
 
 function isWalkBlocked(x, z, pad = 1.2) {
   // 护栏留出两端开口，阻止横穿扶手。
@@ -6321,6 +6468,8 @@ function setWalk(on, spotKey = null) {
     if (parkourSys) parkourSys.setVisible(false);
     if ($('#parkourCombo')) $('#parkourCombo').hidden = true;
     if ($('#parkourCollectNotice')) $('#parkourCollectNotice').hidden = true;
+    if (multiplayerUI) multiplayerUI.close();
+    if (multiplayerSys && multiplayerSys.status !== 'offline') multiplayerSys.disconnect({ reason: '' });
     walkTarget = null; walkMarker.visible = false; walkAvatar.visible = false;
     walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
     updateJumpDotsUI();
@@ -7040,7 +7189,29 @@ function teleport(x,z,yaw=walkYaw) {
 }
 window.__pengxiDebug = Object.freeze({
   lod:()=>({...lod.stats(),batch:syncCampus.audit(),angles:openWindows.map(w=>w.piv.rotation.y)}),
-  snow:async()=> (await import('./js/snow-audit.js?v=28')).audit(campus,snowMeshes,snowSupports),
+  snow:async()=> (await import('./js/snow-audit.js?v=29')).audit(campus,snowMeshes,snowSupports),
+  multiplayer: () => multiplayerSys,
+  multiplayerUI: () => multiplayerUI,
+  multiplayerConfig: () => ({ ...MULTIPLAYER_CONFIG }),
+  quickEmotes: () => QUICK_EMOTES.map((e) => ({ ...e })),
+  auditMultiplayer: () => multiplayerSys.audit(),
+  getMultiplayerState: () => multiplayerSys.getSnapshot(),
+  setWalkActionForSync: ({ dx = 0, dz = 0, moving = true, sprint = false, jumpY = 0, flip = 0 } = {}) => {
+    if (!walkOn) return false;
+    if (dx || dz) {
+      const res = resolveWalkPos(walkPos.x, walkPos.z, walkPos.x + dx, walkPos.z + dz);
+      walkPos.x = res.x; walkPos.z = res.z;
+      walkCurY = getWalkGroundY(walkPos.x, walkPos.z);
+      walkPos.y = walkCurY;
+    }
+    walkAnim.move = moving ? 1 : 0;
+    walkJoy.sprintReady = Boolean(sprint);
+    walkJoy.sprintEnabled = true;
+    walkJump.y = Math.max(0, Number(jumpY) || 0);
+    walkJump.flip = Number(flip) || 0;
+    if (walkJump.y > 0) walkJump.count = 3;
+    return true;
+  },
   hasParkour: () => Boolean(parkourSys),
   ensureParkour: () => ensureParkourReady(),
   auditParkour: () => (parkourSys ? parkourSys.audit() : null),
@@ -7074,8 +7245,104 @@ window.__pengxiDebug = Object.freeze({
     };
   },
   parkourStep: (dt = 0.05) => { if (parkourSys && parkourSys.group.visible) parkourSys.update(dt, walkPos, walkJump.y); },
-  parkourReloadState: () => { if (parkourSys) { parkourSys.state = parkourSys._loadState(); syncParkourHud(parkourSys.getHudStats(), false); } else { syncParkourHud(); } },
-  parkourReset: () => { if (parkourSys) parkourSys.resetProgress(); else { try { localStorage.removeItem('pengxi_parkour_v1'); } catch (_) {} syncParkourHud(); } },
+  parkourReloadState: () => { if (parkourSys) { parkourSys.state = parkourSys._loadState(); syncParkourHud(parkourSys.getHudStats(), false); } else { syncParkourHud();
+
+/* ---------- 蓬溪中学零费用轻量多人在线同屏（默认单机冷启 0 增量，点击 #walkOnlineBtn 后按需建连） ---------- */
+let multiplayerUI = null;
+const multiplayerSys = new PengxiMultiplayerSystem({
+  campus,
+  camera,
+  roles: WALK_AVATARS,
+  stageEl: $('#stage'),
+  labelLayer: $('#peerLabelLayer'),
+  groundYAt: getWalkGroundY,
+  isPointBlocked: isParkourBlocked,
+  getSeasonKey: getCurrentSeasonKey,
+  getLocalState: () => ({
+    walkOn,
+    thirdPerson: walkThirdPerson,
+    roleId: walkRoleId,
+    x: walkPos.x,
+    y: walkCurY,
+    z: walkPos.z,
+    avatarYaw: walkAvatarYaw,
+    moving: walkAnim.move > 0.12 || Boolean(walkTarget),
+    sprinting: Boolean(walkJoy.sprintReady && walkJoy.sprintEnabled),
+    jumpY: walkJump.y,
+    jumpFlip: walkJump.flip,
+  }),
+  teleportLocal: (tx, tz, yaw) => {
+    const ok = teleport(tx, tz, yaw);
+    if (ok) {
+      walkPitch = walkPitchTarget = -0.14;
+      walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
+      updateJumpDotsUI();
+      resetWalkOrbit();
+    }
+    return ok;
+  },
+  onStateChange: (snap) => {
+    if (multiplayerUI) multiplayerUI.render(snap);
+  },
+});
+campus.add(multiplayerSys.group);
+multiplayerUI = new PengxiMultiplayerUI({
+  system: multiplayerSys,
+  walkHudEl: $('#walkHud'),
+  onOpen: (panelEl) => {
+    closeAllWalkSidePanels(panelEl);
+  },
+  onStatusHint: (msg) => showWalkToast(msg, 2800),
+}); } },
+  parkourReset: () => { if (parkourSys) parkourSys.resetProgress(); else { try { localStorage.removeItem('pengxi_parkour_v1'); } catch (_) {} syncParkourHud();
+
+/* ---------- 蓬溪中学零费用轻量多人在线同屏（默认单机冷启 0 增量，点击 #walkOnlineBtn 后按需建连） ---------- */
+let multiplayerUI = null;
+const multiplayerSys = new PengxiMultiplayerSystem({
+  campus,
+  camera,
+  roles: WALK_AVATARS,
+  stageEl: $('#stage'),
+  labelLayer: $('#peerLabelLayer'),
+  groundYAt: getWalkGroundY,
+  isPointBlocked: isParkourBlocked,
+  getSeasonKey: getCurrentSeasonKey,
+  getLocalState: () => ({
+    walkOn,
+    thirdPerson: walkThirdPerson,
+    roleId: walkRoleId,
+    x: walkPos.x,
+    y: walkCurY,
+    z: walkPos.z,
+    avatarYaw: walkAvatarYaw,
+    moving: walkAnim.move > 0.12 || Boolean(walkTarget),
+    sprinting: Boolean(walkJoy.sprintReady && walkJoy.sprintEnabled),
+    jumpY: walkJump.y,
+    jumpFlip: walkJump.flip,
+  }),
+  teleportLocal: (tx, tz, yaw) => {
+    const ok = teleport(tx, tz, yaw);
+    if (ok) {
+      walkPitch = walkPitchTarget = -0.14;
+      walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
+      updateJumpDotsUI();
+      resetWalkOrbit();
+    }
+    return ok;
+  },
+  onStateChange: (snap) => {
+    if (multiplayerUI) multiplayerUI.render(snap);
+  },
+});
+campus.add(multiplayerSys.group);
+multiplayerUI = new PengxiMultiplayerUI({
+  system: multiplayerSys,
+  walkHudEl: $('#walkHud'),
+  onOpen: (panelEl) => {
+    closeAllWalkSidePanels(panelEl);
+  },
+  onStatusHint: (msg) => showWalkToast(msg, 2800),
+}); } },
   setWalkJumpY: (y) => { walkJump.y = Math.max(0, Number(y) || 0); },
   toggleParkourPanel: (open = null) => toggleParkourPanel(open),
   openContribute: (opts) => openPengxiContribute(opts),
@@ -8055,6 +8322,8 @@ function animate(now) {
   }
 
   if ($('#view-campus').classList.contains('active')) {
+    camera.updateMatrixWorld();
+    multiplayerSys.update(dt, walkOn);
     shadowFrameTick = (shadowFrameTick + 1) % (IS_MOBILE ? 8 : 3);
     if (shadowFrameTick === 0) renderer.shadowMap.needsUpdate = true;
     if (lod.update(camera,teachingWinMats[0].emissiveIntensity,dormWinMats[0].emissiveIntensity)) renderer.shadowMap.needsUpdate=true;

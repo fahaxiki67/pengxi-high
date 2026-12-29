@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=28" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff?v=28" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=29" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=29" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=29">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -125,6 +125,7 @@
         <div id="danmuLayer" aria-hidden="true"></div>
         <div id="pinsLayer" aria-hidden="true"></div>
         <div id="npcBadgesLayer" class="npc-badges-layer" aria-hidden="true"></div>
+        <div id="peerLabelLayer" class="peer-label-layer" aria-hidden="true"></div>
         <!-- 左上角全模式通用蓬溪四级台地 2D 小地图（快捷键 M） -->
         <button id="globalMapBtn" type="button" class="global-map-btn" title="展开/收起蓬溪四级台地小地图（快捷键 M）">🗺 地图</button>
         <div id="walkMinimapBox" class="walk-minimap-box" hidden>
@@ -144,8 +145,9 @@
           <div class="walk-hud-top">
             <div class="walk-top-btns">
               <button id="walkParkourBtn" type="button" class="walk-mini-btn walk-parkour-btn" title="查看蓬中校园跑酷金币与 18 件情怀图鉴（快捷键 B）">🪙 <span id="pkCoinCnt">0</span> · <span id="pkDexCnt">0/18</span></button>
+              <button id="walkOnlineBtn" type="button" class="walk-mini-btn walk-online-btn" aria-expanded="false" aria-controls="mpPanel" title="开启蓬中校友同屏漫步，与此刻同游母校的校友实时相遇">🌐 <span class="mp-btn-lbl">同屏</span></button>
               <button id="walkMoreBtn" type="button" class="walk-mini-btn walk-more-btn" aria-expanded="false" aria-controls="walkMoreMenu" title="展开更多漫步功能（第一视角、绕一圈、故事路线、摄影集章、向导寻访、小地图、操作说明）">更多 ▾</button>
-              <button id="walkCleanBtn" type="button" class="walk-mini-btn walk-clean-btn" aria-pressed="false" title="纯净视角：一键隐藏画布内按钮、摇杆与提示，纯享 3D 校园风景">👁 纯净视角</button>
+              <button id="walkCleanBtn" type="button" class="walk-mini-btn walk-clean-btn" aria-pressed="false" title="纯净视角：一键隐藏画布内按钮、摇杆与提示，纯享 3D 校园风景">👁 <span class="walk-clean-txt">纯净视角</span></button>
               <button id="walkExitBtn" type="button" class="walk-exit-btn">退出</button>
             </div>
           </div>
@@ -709,6 +711,6 @@
   <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网、严禁商用；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 <a class="inline-douyin-link" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="打开宁静De太阳族抖音主页">ningjingDetyz</a> 或点击上方「ⓘ 说明与免责」第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=28"></script>
+<script type="module" src="app.js?v=29"></script>
 </body>
 </html>
