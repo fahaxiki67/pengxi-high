@@ -1,5 +1,5 @@
-import { buildingLOD } from './js/building-lod.js?v=30';
-import { batchCampus } from './js/campus-batches.js?v=30';
+import { buildingLOD } from './js/building-lod.js?v=31';
+import { batchCampus } from './js/campus-batches.js?v=31';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -7,14 +7,14 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=30';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=30';
-import { createAlumniWallController } from './js/alumni-wall.js?v=30';
-import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=30';
-import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/multiplayer.js?v=30';
-import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=30';
-import { PengxiSnackShopSystem } from './js/snack-shop.js?v=30';
-import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=30';
+} from './js/people.js?v=31';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=31';
+import { createAlumniWallController } from './js/alumni-wall.js?v=31';
+import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=31';
+import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/multiplayer.js?v=31';
+import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=31';
+import { PengxiSnackShopSystem } from './js/snack-shop.js?v=31';
+import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ZONE_MAP, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=31';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -237,7 +237,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=30').then((r) => r.json()).then((data) => {
+fetch('data.json?v=31').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -1834,7 +1834,7 @@ for (let z = -172; z <= 188; z += 11.5) {
   if (z > -84 && z < -14) continue; // 避开正门前坪菱形斜坡与门房入口
   if (z > -120 && z < -102) continue; // 避开东北角后校门通道
   tree(campus, 161.2, z, { whitewash: true, h: 2.55, r: 2.35 });
-  if (!(z > -64 && z < -32)) tree(campus, 193.5, z, { whitewash: true, h: 2.55, r: 2.45 });
+  if (!(z > -72 && z < -24)) tree(campus, 193.5, z, { whitewash: true, h: 2.55, r: 2.45 });
 }
 
 /* ============================================================================
@@ -4602,7 +4602,7 @@ const WALK_SPOTS = {
   canteen:  { x: -146, z: -118.2, yaw: -Math.PI * 0.72, pitch: -0.15, name: '高台沁馨苑食堂' },
   gym:      { x: -44,  z: 122,    yaw: Math.PI * 0.5,   pitch: -0.15, name: '波浪体育馆高台' },
   track:    { x: 64,   z: 88,     yaw: Math.PI * 0.45,  pitch: -0.16, name: '400米标准田径场' },
-  snackshop:{ x: 193.4,z: -48,    yaw: Math.PI * 0.5,   pitch: -0.10, name: '零食有鸣旗舰店' },
+  snackshop:{ x: 193.4,z: -48,    yaw: Math.PI * 0.5,   pitch: -0.10, name: '大型零食有鸣超市' },
 };
 const walkPos = new THREE.Vector3(112, Y_PLAZA, -41);
 let walkCurY = Y_PLAZA;
@@ -5562,7 +5562,7 @@ const MAP_POIS = [
   { id: 'pool',     name: '游泳池',   x: -94,  z: 160,  w: 64, d: 38, col: '#5AAEC6', tx: -58,  tz: 150,  yaw: -Math.PI * 0.6 },
   { id: 'gym',      name: '体育馆',   x: -4,   z: 122,  w: 62, d: 86, col: '#8E99A2', tx: -44,  tz: 122,  yaw: Math.PI * 0.5 },
   { id: 'track',    name: '田径场',   x: 100,  z: 88,   w: 96, d: 148,col: '#699B62', tx: 64,   tz: 88,   yaw: Math.PI * 0.45 },
-  { id: 'snackshop',name: '零食有鸣', x: 196,  z: -48,  w: 16, d: 18, col: '#FFD200', tx: 193.4,tz: -48,  yaw: Math.PI * 0.5 },
+  { id: 'snackshop',name: '零食有鸣', x: 204,  z: -48,  w: 22, d: 34, col: '#FFD200', tx: 193.4,tz: -48,  yaw: Math.PI * 0.5 },
 ];
 let mapOpen = false, mapAutoOpenedByWalk = false, mapSelectedPoi = null, mapDrawTick = 0, activeNavGoal = null;
 
@@ -6166,7 +6166,7 @@ multiplayerUI = new PengxiMultiplayerUI({
 async function ensureParkourReady() {
   if (parkourSys) return parkourSys;
   if (!parkourInitPromise) {
-    parkourInitPromise = import('./js/parkour.js?v=30').then(({ PengxiParkourSystem }) => {
+    parkourInitPromise = import('./js/parkour.js?v=31').then(({ PengxiParkourSystem }) => {
       const sys = new PengxiParkourSystem({
         isBlocked: isParkourBlocked,
         groundYAt: getWalkGroundY,
@@ -6520,12 +6520,28 @@ function syncSnackShopPanel() {
     }
   }
 
+  const renderThumbStyle = (it) => {
+    const tile = typeof it.tile === 'number' ? it.tile : 0;
+    const col = tile % 6;
+    const row = Math.floor(tile / 6);
+    return `background-position:${(col * 20).toFixed(1)}% ${(row * 20).toFixed(1)}%;background-color:${it.colorHex}`;
+  };
+
   if (snackPanelTab === 'browse') {
+    const activeZone = snackZoneFilter === 'all' ? null : SNACK_ZONE_MAP.get(snackZoneFilter);
+    const rIdx = activeZone ? (activeZone.renderIdx || 0) : 0;
+    const rCol = rIdx % 2;
+    const rRow = Math.floor(rIdx / 2);
+    const bannerTitle = activeZone ? `${activeZone.icon} ${activeZone.name}` : '🏬 748㎡ 大型零食有鸣 · 白板货架 10 大分区';
+    const bannerSub = activeZone ? activeZone.tagline : '含潮玩玩具盲盒区、口香糖专区、散称亚克力称重岛与 15 米冰饮大冷柜';
+    const bannerHtml = `<div class="sn-zone-banner" style="background-position:${rCol * 100}% ${rRow * 100}%">
+      <div class="sn-zone-banner-cap"><strong>${esc(bannerTitle)}</strong><span>${esc(bannerSub)}</span></div>
+    </div>`;
     const list = snackZoneFilter === 'all' ? SNACK_ITEMS : SNACK_ITEMS.filter((it) => it.zoneId === snackZoneFilter);
-    body.innerHTML = list.map((it) => {
+    body.innerHTML = bannerHtml + list.map((it) => {
       const inCart = snackShop.cartItems.get(it.id) || 0;
       return `<div class="sn-item-card">
-        <div class="sn-item-swatch" style="background:${it.colorHex};color:#fff">${it.icon}</div>
+        <div class="sn-item-thumb" style="${renderThumbStyle(it)}" title="${esc(it.name)}"></div>
         <div class="sn-item-info">
           <div class="sn-item-name"><span>${esc(it.name)}</span><span class="sn-item-price">🪙 ${it.price}</span></div>
           <div class="sn-item-desc">${esc(it.desc)}</div>
@@ -6553,11 +6569,11 @@ function syncSnackShopPanel() {
     });
   } else if (snackPanelTab === 'cart') {
     if (!cart.lines.length) {
-      body.innerHTML = '<div class="sn-empty-note">🛒 购物车还是空的～<br>去逛逛满墙挂钩零食和冰饮冷柜，把喜欢的放进车里吧！</div>';
+      body.innerHTML = '<div class="sn-empty-note">🛒 购物车还是空的～<br>去逛逛白板货架、玩具盲盒区、口香糖区和 15 米冰饮冷柜，把喜欢的放进车里吧！</div>';
     } else {
       body.innerHTML = cart.lines.map(({ item, qty, subtotal }) => (
         `<div class="sn-item-card">
-          <div class="sn-item-swatch" style="background:${item.colorHex};color:#fff">${item.icon}</div>
+          <div class="sn-item-thumb" style="${renderThumbStyle(item)}" title="${esc(item.name)}"></div>
           <div class="sn-item-info">
             <div class="sn-item-name"><span>${esc(item.name)}</span><span class="sn-item-price">🪙 ${subtotal}</span></div>
             <div class="sn-item-desc">单价 ${item.price} 金币 × ${qty} 件</div>
@@ -6629,12 +6645,12 @@ function syncSnackShopPanel() {
           const it = SNACK_ITEM_MAP.get(id);
           if (!it) return '';
           return `<div class="sn-item-card">
-            <div class="sn-item-swatch" style="background:${it.colorHex};color:#fff">${it.icon}</div>
+            <div class="sn-item-thumb" style="${renderThumbStyle(it)}" title="${esc(it.name)}"></div>
             <div class="sn-item-info">
               <div class="sn-item-name"><span>${esc(it.name)}</span><span class="sn-item-price">× ${cnt}</span></div>
               <div class="sn-item-desc">${esc(it.desc)}</div>
             </div>
-            <button type="button" class="sn-btn-add" data-sneat="${it.id}">😋 吃一口</button>
+            <button type="button" class="sn-btn-add" data-sneat="${it.id}">${it.zoneId === 'wall_toys' ? '🎁 拆开玩' : '😋 吃一口'}</button>
           </div>`;
         }).join('');
       body.querySelectorAll('[data-sneat]').forEach((b) => {
@@ -6760,8 +6776,8 @@ function isWalkBlocked(x, z, pad = 1.2) {
     const offset=r.kind==='stairs'?r.hw+(r.topHalf-r.hw)*along/r.len+0.17:r.hw-0.19;
     if(along>0.5 && along<r.len-0.5 && Math.abs(cross-offset)<0.29) return true;
   }
-  // 街对面「零食有鸣」门店与斑马线走廊（x=186..209.2, z=-58..-38）使用门店精细室内碰撞
-  const inSnackCorridor = z >= -58.5 && z <= -37.5 && x >= 184 && x <= 209.4;
+  // 街对面大型「零食有鸣」旗舰超市与斑马线走廊（x=184..220.5, z=-67.5..-28.5）使用门店精细室内碰撞
+  const inSnackCorridor = z >= -67.5 && z <= -28.5 && x >= 184 && x <= 220.5;
   if (inSnackCorridor) {
     if (snackShop.isBlocked(x, z)) return true;
   } else {
@@ -7598,7 +7614,7 @@ function teleport(x,z,yaw=walkYaw) {
 }
 window.__pengxiDebug = Object.freeze({
   lod:()=>({...lod.stats(),batch:syncCampus.audit(),angles:openWindows.map(w=>w.piv.rotation.y)}),
-  snow:async()=> (await import('./js/snow-audit.js?v=30')).audit(campus,snowMeshes,snowSupports),
+  snow:async()=> (await import('./js/snow-audit.js?v=31')).audit(campus,snowMeshes,snowSupports),
   multiplayer: () => multiplayerSys,
   multiplayerUI: () => multiplayerUI,
   multiplayerConfig: () => ({ ...MULTIPLAYER_CONFIG }),
@@ -8608,8 +8624,8 @@ function animate(now) {
       const bdx = -Math.sin(camYaw), bdz = -Math.cos(camYaw);
       const isCamOccluded = (cx, cz) => {
         if (isWalkBlocked(cx, cz, 0.35)) return true;
-        // 在门店外时防止高位机位倒退穿进门店外挑黄色招牌/门楣内部
-        if (!inStore && cx >= 195.0 && cx <= 210.2 && cz >= -57.2 && cz <= -38.8) return true;
+        // 在门店外时防止高位机位倒退穿进大型门店外挑黄色招牌/门楣内部
+        if (!inStore && cx >= 195.0 && cx <= 220.5 && cz >= -66.5 && cz <= -29.5) return true;
         return false;
       };
       for (let t = 1.0; t >= 0.32; t -= 0.12) {
@@ -8618,7 +8634,7 @@ function animate(now) {
       if (isCamOccluded(walkPos.x + bdx * camBack, walkPos.z + bdz * camBack)) camBack = 1.9;
       const camX = walkPos.x + bdx * camBack, camZ = walkPos.z + bdz * camBack;
       const baseCamY = inStore
-        ? Math.min(SNACK_SHOP_BOUNDS.floorY + 2.82, Math.max(walkCurY + 1.85, walkCurY + 2.35 - Math.sin(walkPitch) * 0.85))
+        ? Math.min(SNACK_SHOP_BOUNDS.floorY + 3.45, Math.max(walkCurY + 1.95, walkCurY + 2.55 - Math.sin(walkPitch) * 0.95))
         : Math.max(walkCurY + 2.45, walkCurY + (4.45 + eb * 1.15 + sprintRatio * 0.45) - Math.sin(walkPitch) * 2.2) + walkJump.y * 0.80;
       const focusCamY = Math.max(walkCurY + 1.48, walkCurY + 1.92 - Math.sin(walkPitch) * 1.25) + walkJump.y * 0.85;
       const camY = THREE.MathUtils.lerp(baseCamY, focusCamY, focus);
