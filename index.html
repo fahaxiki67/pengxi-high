@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=26" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff?v=26" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=27" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=27" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=27">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -55,7 +55,12 @@
     <div class="campus-head">
       <div class="campus-head-left">
         <h2>3D 校园</h2>
-        <span class="campus-tip">左下摇杆或方向键移动 · 拖动旋转 · 滚轮/双指缩放 · 点「漫步」爬坡逛台地 · 点击建筑看实拍</span>
+        <nav class="pill-group mode-group" id="campusModeGroup" aria-label="校园浏览模式">
+          <button type="button" id="btnModeTour" class="mode-btn active" data-mode="tour" aria-pressed="true" title="自动巡游全校 9 处代表建筑，播完自动进入正门德才广场自由漫游">自动导览</button>
+          <button type="button" id="btnModeWalk" class="mode-btn" data-mode="walk" aria-pressed="false" title="落到地面顺着斜坡与石梯步自由逛蓬中四级台地：8位角色、10位向导、360°绕拍与4×火影跑">自由漫游</button>
+          <button type="button" id="btnModeOverview" class="mode-btn" data-mode="overview" aria-pressed="false" title="高空全景俯瞰蓬溪中学，自由旋转平移缩放并点击建筑看实拍">校园全景</button>
+        </nav>
+        <span class="campus-tip">摇杆平移 · 拖动旋转 · 滚轮缩放 · 点击建筑看实拍</span>
       </div>
       <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐控制">
         <button id="bgmToggle" type="button" class="bgm-btn" title="点击暂停或播放背景轻音乐">▶ 播放 · 水边的阿狄丽娜</button>
@@ -100,8 +105,6 @@
               <button data-speed="2" title="2 倍速观察">2×</button>
               <button data-speed="5" title="5 倍速快览">5×</button>
             </div>
-            <button id="tourBtn" class="btn-pill active" title="自动巡游全校9处代表建筑，拖动或缩放随时接管">自动导览</button>
-            <button id="walkBtn" type="button" class="btn-pill btn-walk" title="落到地面顺着斜坡与石梯步自由逛蓬中四级台地">🚶 漫步</button>
             <button id="pinsBtn" class="btn-pill active">标签</button>
             <button id="snap3dBtn" type="button" class="btn-pill btn-snap" title="把当前 3D 校园视角拍成纪念明信片">📷 拍照</button>
           </div>
@@ -136,25 +139,36 @@
         </div>
         <div id="walkHud" class="walk-hud" aria-hidden="true">
           <div class="walk-hud-top">
-            <span id="walkHintText" class="walk-hint">左下摇杆 / WASD 顺坡漫步 · 拖动环视 · 轻点路面自动走</span>
             <div class="walk-top-btns">
-              <button id="walkRoleBtn" type="button" class="walk-mini-btn" title="切换漫步角色：男学生 / 女学生 / 老师（快捷键 C）">🧑 角色</button>
-              <button id="walkViewBtn" type="button" class="walk-mini-btn active" title="切换肩后背影视角或纯第一视角（快捷键 V）">👁 第一视角</button>
-              <button id="walkOrbitBtn" type="button" class="walk-mini-btn walk-orbit-btn" data-state="idle" title="镜头拉近 360° 环绕观看角色正面与穿搭">↻ 绕一圈</button>
-              <button id="walkQuestBtn" type="button" class="walk-mini-btn" title="寻访全校 10 位楼前向导，解锁「蓬中全校通」明信片金章">🎒 寻访 0/10</button>
-              <button id="walkRouteBtn" type="button" class="walk-mini-btn" title="开启蓬溪中学怀旧故事路线打卡">🧭 路线</button>
-              <button id="walkStampBtn" type="button" class="walk-mini-btn" title="查看 6 枚蓬中地标摄影红章（快捷键 P 拍照集章）">🏅 0/6</button>
+              <!-- 预留批次 5/6 跑酷与同屏槽位 -->
+              <button id="walkMoreBtn" type="button" class="walk-mini-btn walk-more-btn" aria-expanded="false" aria-controls="walkMoreMenu" title="展开更多漫步功能（第一视角、绕一圈、故事路线、摄影集章、向导寻访、小地图、操作说明）">更多 ▾</button>
+              <button id="walkCleanBtn" type="button" class="walk-mini-btn walk-clean-btn" aria-pressed="false" title="纯净视角：一键隐藏画布内按钮、摇杆与提示，纯享 3D 校园风景">👁 纯净视角</button>
               <button id="walkExitBtn" type="button" class="walk-exit-btn">退出</button>
             </div>
           </div>
-          <!-- 右侧折叠式漫步角色切换面板（男学生 / 女学生 / 老师多角色 + 老师慢步） -->
-          <div id="walkRolePanel" class="walk-side-panel walk-role-panel" hidden>
-            <div class="walk-panel-head">
-              <strong>🧑 切换漫步角色</strong>
-              <button id="walkRoleClose" type="button" class="walk-panel-x" aria-label="关闭角色面板">✕</button>
+          <!-- 收纳全部低频漫步功能的半透明磨砂下拉菜单（默认收起零挡屏） -->
+          <div id="walkMoreMenu" class="walk-more-menu" hidden>
+            <button id="walkViewBtn" type="button" class="walk-menu-item" title="切换肩后背影视角或纯第一视角（快捷键 V）">👁 第一视角</button>
+            <button id="walkOrbitBtn" type="button" class="walk-menu-item walk-orbit-btn" data-state="idle" title="镜头拉近 360° 环绕观看角色正面与穿搭">↻ 绕一圈</button>
+            <button id="walkRouteBtn" type="button" class="walk-menu-item" title="开启蓬溪中学怀旧故事路线打卡">🧭 故事路线</button>
+            <button id="walkStampBtn" type="button" class="walk-menu-item" title="查看 6 枚蓬中地标摄影红章（快捷键 P 拍照集章）">🏅 0/6</button>
+            <button id="walkQuestBtn" type="button" class="walk-menu-item" title="寻访全校 10 位楼前向导，解锁「蓬中全校通」明信片金章（快捷键 Q）">🎒 寻访 0/10</button>
+            <button id="walkMapMenuBtn" type="button" class="walk-menu-item" title="展开或收起蓬中台地小地图（快捷键 M）">🗺 小地图</button>
+            <button id="walkHelpBtn" type="button" class="walk-menu-item walk-bang-btn walk-menu-wide" aria-expanded="false" aria-controls="walkHelpCard" title="点击展开漫步操作说明"><span class="bang-dot">!</span><span class="bang-txt">操作说明</span></button>
+          </div>
+          <!-- 默认收起在「更多 → ! 操作说明」中的边角半透明轻卡（绝不自动弹出挡视线） -->
+          <div id="walkHelpCard" class="walk-bang-card walk-help-card" hidden>
+            <div class="walk-bang-card-head">
+              <strong>漫步操作说明</strong>
+              <button id="walkHelpClose" type="button" class="walk-panel-x" aria-label="收起操作说明">✕</button>
             </div>
-            <p class="walk-panel-note">学生步履轻快，老师从容慢步（0.58×）；切换后自动切背影视角查看造型。</p>
-            <div id="walkRoleBody" class="walk-role-body"></div>
+            <p id="walkHintText" class="walk-help-lead">左下摇杆 / WASD 顺坡漫步 · 拖动环视 · 轻点路面自动走</p>
+            <ul class="walk-help-list">
+              <li><b>4× 火影快走</b>：摇杆或 WASD 持续移动满 2 秒触发，任意拐弯或掉头不断档</li>
+              <li><b>三连跳前空翻</b>：空格或右下角圆键连按三下，触发 360° 空中前空翻</li>
+              <li><b>360° 看人物</b>：站定拖动环看正面与穿搭，或点「↻ 绕一圈」近景绕拍</li>
+              <li><b>快捷键</b>：<code>V</code> 切换视角 · <code>C</code> 轮换角色 · <code>M</code> 小地图 · <code>P</code> 拍照集章 · <code>Q</code> 向导寻访</li>
+            </ul>
           </div>
           <!-- 右侧折叠式 10 位楼前向导 RPG 寻访面板 -->
           <div id="walkQuestPanel" class="walk-side-panel" hidden>
@@ -208,19 +222,13 @@
           <div class="walk-hud-bottom">
             <div class="walk-bottom-pills">
               <button id="walkNavBanner" type="button" class="walk-nav-banner" hidden>🧭 导航中：<span id="walkNavTarget"></span>（点击取消）</button>
-              <button id="walkNpcPill" type="button" class="walk-npc-pill" hidden>💬 <span id="walkNpcPillName"></span> · 听听往事</button>
+              <button id="walkNpcPill" type="button" class="walk-npc-pill" hidden><span class="bang-dot">!</span><span id="walkNpcPillName"></span></button>
               <button id="walkNearby" type="button" class="walk-nearby" hidden>📍 <span id="walkNearbyName"></span> · 看实拍 →</button>
-            </div>
-            <div id="walkSpots" class="walk-spots" role="group" aria-label="蓬中台地漫步快捷传送">
-              <button type="button" data-spot="gate">正门广场</button>
-              <button type="button" data-spot="wenchang">文昌大楼</button>
-              <button type="button" data-spot="huaixi">怀昔园</button>
-              <button type="button" data-spot="canteen">沁馨苑</button>
-              <button type="button" data-spot="gym">体育馆</button>
-              <button type="button" data-spot="track">田径场</button>
             </div>
           </div>
         </div>
+        <!-- 纯净视角开启时仅留右上角极淡恢复小角标，一键还原界面 -->
+        <button id="walkCleanRestoreBtn" type="button" class="walk-clean-restore" hidden title="恢复画布操作按钮与提示">👁 恢复界面</button>
         <!-- 左下角全局通用虚拟小摇杆（全景模式水平前后左右平移镜头，漫步模式操控人物上下四级台地与 4× 冲刺） -->
         <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式水平平移镜头，漫步模式连续移动满 2 秒触发 4× 火影跑">
           <button id="walkSprintChip" type="button" class="walk-sprint-chip active" hidden title="点击切换 4× 火影快走 / 1× 正常漫步">⚡ 快走 4×</button>
@@ -239,15 +247,54 @@
           <span class="walk-jump-txt">跳跃</span>
           <span id="walkJumpDots" class="walk-jump-dots"><i></i><i></i><i></i></span>
         </button>
+        <!-- 9 站导览播完平滑切入正门自由漫游时的缩小半透明「!」边角提示微标（绝不居中弹大框） -->
+        <div id="modeNotice" class="mode-notice" role="status" aria-live="polite" hidden>
+          <button id="modeNoticePill" type="button" class="mode-notice-pill" aria-expanded="false" aria-controls="modeNoticeCard" title="导览已结束进入自由漫游，点击展开说明与快捷切换">
+            <span class="bang-dot">!</span>
+            <span>漫游提示</span>
+          </button>
+          <div id="modeNoticeCard" class="mode-notice-card" hidden>
+            <button id="modeNoticeClose" type="button" class="mode-notice-x" aria-label="收起提示">✕</button>
+            <strong>已进入正门自由漫游</strong>
+            <p>推左下摇杆或按 WASD 顺坡逛四级台地，长移 2 秒触发 4× 火影跑，空格三连跳前空翻。</p>
+            <div class="mode-notice-actions">
+              <button type="button" id="noticeToOverview" data-switch="overview">看校园全景</button>
+              <button type="button" id="noticeReplayTour" data-switch="tour">重播导览</button>
+              <button type="button" id="noticeKeepWalk" class="primary">继续漫游</button>
+            </div>
+          </div>
+        </div>
         <div id="loading">正在加载蓬溪中学 3D 校园…</div>
       </div>
 
-      <!-- 外部底栏：导览站台提示与实名昵称届别弹幕 -->
+      <!-- 漫步外置暖纸条：一键男/女切角 + 同性别 4 角色下拉直选 + 6 处蓬中快捷地标（100% 移出 3D 画布，进漫步显示、退出隐藏） -->
+      <div id="walkDock" class="walk-dock" hidden>
+        <div id="walkRoleStrip" class="walk-role-strip" role="group" aria-label="切换漫步师生角色">
+          <span class="walk-dock-lbl">角色</span>
+          <button type="button" data-gender="male" class="walk-role-chip" aria-pressed="true" title="一键切换男学生 / 男老师">男</button>
+          <button type="button" data-gender="female" class="walk-role-chip" aria-pressed="false" title="一键切换女学生 / 女老师">女</button>
+          <select id="walkRoleSelect" aria-label="选择同性别 4 位蓬中角色（C 键轮换全部 8 位角色）" title="选择同性别 4 位蓬中角色（C 键顺序轮换）"></select>
+        </div>
+        <div id="walkSpots" class="walk-spots" role="group" aria-label="蓬中台地漫步快捷地标">
+          <span class="walk-dock-lbl">地标</span>
+          <button type="button" data-spot="gate">正门广场</button>
+          <button type="button" data-spot="wenchang">文昌大楼</button>
+          <button type="button" data-spot="huaixi">怀昔园</button>
+          <button type="button" data-spot="canteen">沁馨苑</button>
+          <button type="button" data-spot="gym">体育馆</button>
+          <button type="button" data-spot="track">田径场</button>
+        </div>
+      </div>
+
+      <!-- 外部底栏：导览站台控制、暂停/进入漫游/细进度条与实名昵称届别弹幕 -->
       <div class="campus-footerbar">
-        <div class="tour-bar">
+        <div class="tour-bar" id="tourBar">
           <button id="tourPrev" class="mini-nav" title="上一处建筑" aria-label="上一处建筑">‹</button>
           <button id="tourNext" class="mini-nav" title="下一处建筑" aria-label="下一处建筑">›</button>
+          <button id="tourPauseBtn" type="button" class="mini-pill tour-ctrl-btn" title="暂停或继续自动导览">暂停</button>
           <span id="tourText" class="tour-text">自动导览中 · 拖动旋转或滚轮缩放可随时接管</span>
+          <button id="tourSkipWalkBtn" type="button" class="mini-pill tour-skip-btn" title="结束自动导览，立即进入正门德才广场自由漫游">进入漫游 →</button>
+          <div class="tour-progress" aria-hidden="true"><span id="tourProgressFill"></span></div>
         </div>
         <form id="danmuForm" class="danmu-bar">
           <button id="danmuToggle" type="button" class="mini-pill active" title="开启或关闭弹幕">弹幕 开</button>
@@ -499,6 +546,6 @@
   <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 <a class="inline-douyin-link" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="打开宁静De太阳族抖音主页">ningjingDetyz</a> 第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=26"></script>
+<script type="module" src="app.js?v=27"></script>
 </body>
 </html>

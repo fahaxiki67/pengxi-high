@@ -1,5 +1,5 @@
-import { buildingLOD } from './js/building-lod.js?v=26';
-import { batchCampus } from './js/campus-batches.js?v=26';
+import { buildingLOD } from './js/building-lod.js?v=27';
+import { batchCampus } from './js/campus-batches.js?v=27';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -7,7 +7,7 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=26';
+} from './js/people.js?v=27';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -205,7 +205,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=26').then((r) => r.json()).then((data) => {
+fetch('data.json?v=27').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -4550,7 +4550,7 @@ const skyBirds = [];
 const DAY_NAMES = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 let simDay = 1, simMin = 445, speedMult = 1, paused = false, pinsVisible = true;
 let weatherMode = 'sunny', weatherManual = false;
-let tourOn = true, tourIdx = 0, tourElapsed = 0, tourWasUserPaused = false;
+let tourOn = true, tourPaused = false, tourIdx = 0, tourElapsed = 0, tourWasUserPaused = false;
 // 开屏 13 秒电影感四季流转过场（边导览边依次演完 春樱 → 盛夏 → 秋叶 → 冬雪 → 雷雨）
 const SHOWCASE_SEQ = ['blossom', 'sunny', 'autumn', 'snow', 'rain'];
 const SHOWCASE_TITLES = { blossom: '春日飘花', sunny: '盛夏晴朗', autumn: '金秋落叶', snow: '冬日雪景', rain: '刮风雷雨' };
@@ -4761,38 +4761,49 @@ function ensureWalkAvatarEntry(cfg, season) {
   return entry;
 }
 
+const lastRoleByGender = { male: 'boy_blue', female: 'girl_long' };
+{
+  const initRole = getActiveWalkRole();
+  lastRoleByGender[initRole.gender] = initRole.id;
+}
 function renderWalkRoleUI() {
-  const bodyEl = $('#walkRoleBody');
-  const btnEl = $('#walkRoleBtn');
   const active = getActiveWalkRole();
-  if (btnEl) btnEl.textContent = `🧑 ${active.short}`;
-  if (!bodyEl) return;
-  const groups = ['男学生', '女学生', '老师'];
-  bodyEl.innerHTML = '';
-  groups.forEach((grp) => {
-    const items = WALK_AVATARS.filter((r) => r.group === grp);
-    const wrap = document.createElement('div');
-    const head = document.createElement('div');
-    head.className = 'walk-role-group-title';
-    head.innerHTML = `<span>${grp}</span><span class="walk-role-group-speed">${items[0].speedLabel}</span>`;
-    wrap.appendChild(head);
-    const grid = document.createElement('div');
-    grid.className = 'walk-role-grid' + (items.length === 2 ? ' cols-2' : '');
-    items.forEach((r) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'walk-role-card' + (r.id === walkRoleId ? ' active' : '');
-      b.dataset.role = r.id;
-      b.innerHTML = `<strong>${r.short}</strong><span>${r.tag}</span>`;
-      b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setWalkRole(r.id, true);
-        if ($('#walkRolePanel')) $('#walkRolePanel').hidden = true;
-      });
-      grid.appendChild(b);
-    });
-    wrap.appendChild(grid);
-    bodyEl.appendChild(wrap);
+  lastRoleByGender[active.gender] = active.id;
+  document.querySelectorAll('#walkRoleStrip .walk-role-chip').forEach((btn) => {
+    const on = btn.dataset.gender === active.gender;
+    btn.setAttribute('aria-pressed', String(on));
+    btn.classList.toggle('active', on);
+  });
+  const sel = $('#walkRoleSelect');
+  if (!sel) return;
+  const items = WALK_AVATARS.filter((r) => r.gender === active.gender);
+  sel.innerHTML = '';
+  items.forEach((r) => {
+    const opt = document.createElement('option');
+    opt.value = r.id;
+    opt.textContent = r.isTeacher ? `${r.short} · 慢步0.58×` : `${r.short} · ${r.tag}`;
+    if (r.id === walkRoleId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  sel.value = active.id;
+}
+function cycleWalkRole() {
+  const idx = WALK_AVATARS.findIndex((r) => r.id === walkRoleId);
+  setWalkRole(WALK_AVATARS[(idx + 1) % WALK_AVATARS.length].id, true);
+}
+document.querySelectorAll('#walkRoleStrip .walk-role-chip').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const g = btn.dataset.gender === 'female' ? 'female' : 'male';
+    const cur = getActiveWalkRole();
+    if (cur.gender === g) return;
+    const targetId = lastRoleByGender[g] || (g === 'female' ? 'girl_long' : 'boy_blue');
+    setWalkRole(targetId, true);
+  });
+});
+if ($('#walkRoleSelect')) {
+  $('#walkRoleSelect').addEventListener('change', (e) => {
+    setWalkRole(e.target.value, true);
   });
 }
 
@@ -5431,6 +5442,7 @@ function openNpcDialog(npc, isAuto = false) {
       ? '🪪 领全校通明信片'
       : `👉 下一站：${nextTarget.name}`;
   }
+  if (typeof closeAllWalkSidePanels === 'function') closeAllWalkSidePanels(npcModal);
   npcModal.hidden = false;
   if (npcPillEl) npcPillEl.hidden = true;
 }
@@ -5784,9 +5796,11 @@ function drawMinimap() {
 
 function setMapOpen(on) {
   mapOpen = Boolean(on);
-  const boxEl = $('#walkMinimapBox'), btn = $('#globalMapBtn');
+  const boxEl = $('#walkMinimapBox'), btn = $('#globalMapBtn'), menuBtn = $('#walkMapMenuBtn');
+  if (mapOpen && typeof closeAllWalkSidePanels === 'function') closeAllWalkSidePanels(boxEl);
   if (boxEl) boxEl.hidden = !mapOpen;
   if (btn) btn.classList.toggle('active', mapOpen);
+  if (menuBtn) menuBtn.classList.toggle('active', mapOpen);
   if (mapOpen) drawMinimap();
 }
 if ($('#globalMapBtn')) $('#globalMapBtn').addEventListener('click', (e) => { e.stopPropagation(); mapAutoOpenedByWalk = false; setMapOpen(!mapOpen); });
@@ -5820,35 +5834,115 @@ if ($('#walkMapTpBtn')) $('#walkMapTpBtn').addEventListener('click', (e) => {
   showWalkToast(`⚡ 已前往「${mapSelectedPoi.name}」`);
   drawMinimap();
 });
+
+let modeNoticeTimer = null;
+function setModeNoticeExpanded(expanded) {
+  const card = $('#modeNoticeCard'), pill = $('#modeNoticePill');
+  if (expanded) closeAllWalkSidePanels(card);
+  if (card) card.hidden = !expanded;
+  if (pill) pill.setAttribute('aria-expanded', String(Boolean(expanded)));
+}
+function dismissModeNotice() {
+  clearTimeout(modeNoticeTimer);
+  modeNoticeTimer = null;
+  const card = $('#modeNoticeCard'), pill = $('#modeNoticePill'), el = $('#modeNotice');
+  if (card) card.hidden = true;
+  if (pill) pill.setAttribute('aria-expanded', 'false');
+  if (el) el.hidden = true;
+}
+function setWalkMoreOpen(open) {
+  const menu = $('#walkMoreMenu'), btn = $('#walkMoreBtn');
+  if (!menu || !btn) return;
+  menu.hidden = !open;
+  btn.setAttribute('aria-expanded', String(Boolean(open)));
+  btn.classList.toggle('active', Boolean(open));
+}
+function setWalkHelpOpen(open) {
+  const card = $('#walkHelpCard'), btn = $('#walkHelpBtn');
+  if (!card || !btn) return;
+  card.hidden = !open;
+  btn.setAttribute('aria-expanded', String(Boolean(open)));
+}
+function setWalkClean(on) {
+  const active = Boolean(on);
+  const stg = $('#stage'), cBtn = $('#walkCleanBtn'), rBtn = $('#walkCleanRestoreBtn');
+  if (stg) stg.classList.toggle('hud-clean', active);
+  if (cBtn) { cBtn.setAttribute('aria-pressed', String(active)); cBtn.classList.toggle('active', active); }
+  if (rBtn) rBtn.hidden = !active;
+  if (active) closeAllWalkSidePanels();
+}
 function closeAllWalkSidePanels(exceptEl = null) {
-  ['#walkRolePanel', '#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel'].forEach((sel) => {
+  ['#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel', '#walkNpcModal'].forEach((sel) => {
     const el = $(sel);
     if (el && el !== exceptEl) el.hidden = true;
   });
+  if (exceptEl !== $('#walkHelpCard')) setWalkHelpOpen(false);
+  if (exceptEl !== $('#walkMoreMenu')) setWalkMoreOpen(false);
+  if (exceptEl !== $('#modeNoticeCard')) {
+    if (exceptEl) dismissModeNotice();
+    else {
+      const mc = $('#modeNoticeCard'), mp = $('#modeNoticePill');
+      if (mc) mc.hidden = true;
+      if (mp) mp.setAttribute('aria-expanded', 'false');
+    }
+  }
+  if (exceptEl !== $('#walkMinimapBox') && mapOpen) {
+    mapOpen = false;
+    if ($('#walkMinimapBox')) $('#walkMinimapBox').hidden = true;
+    if ($('#globalMapBtn')) $('#globalMapBtn').classList.remove('active');
+    if ($('#walkMapMenuBtn')) $('#walkMapMenuBtn').classList.remove('active');
+  }
 }
-if ($('#walkRoleBtn')) $('#walkRoleBtn').addEventListener('click', (e) => {
+if ($('#walkMoreBtn')) $('#walkMoreBtn').addEventListener('click', (e) => {
   e.stopPropagation();
-  const rlp = $('#walkRolePanel');
-  closeAllWalkSidePanels(rlp);
-  if (rlp) { rlp.hidden = !rlp.hidden; if (!rlp.hidden) renderWalkRoleUI(); }
+  const menu = $('#walkMoreMenu');
+  const next = menu ? menu.hidden : false;
+  if (next) closeAllWalkSidePanels(menu);
+  setWalkMoreOpen(next);
 });
-if ($('#walkRoleClose')) $('#walkRoleClose').addEventListener('click', (e) => { e.stopPropagation(); $('#walkRolePanel').hidden = true; });
+if ($('#walkCleanBtn')) $('#walkCleanBtn').addEventListener('click', (e) => { e.stopPropagation(); setWalkClean(true); });
+if ($('#walkCleanRestoreBtn')) $('#walkCleanRestoreBtn').addEventListener('click', (e) => { e.stopPropagation(); setWalkClean(false); });
+if ($('#walkMapMenuBtn')) $('#walkMapMenuBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  setWalkMoreOpen(false);
+  mapAutoOpenedByWalk = false;
+  setMapOpen(!mapOpen);
+});
+if ($('#walkHelpBtn')) $('#walkHelpBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const card = $('#walkHelpCard');
+  const next = card ? card.hidden : false;
+  setWalkMoreOpen(false);
+  if (next) closeAllWalkSidePanels(card);
+  setWalkHelpOpen(next);
+});
+if ($('#walkHelpClose')) $('#walkHelpClose').addEventListener('click', (e) => { e.stopPropagation(); setWalkHelpOpen(false); });
 if ($('#walkQuestBtn')) $('#walkQuestBtn').addEventListener('click', (e) => {
   e.stopPropagation();
   const qp = $('#walkQuestPanel');
+  const next = qp ? qp.hidden : false;
+  setWalkMoreOpen(false);
   closeAllWalkSidePanels(qp);
-  if (qp) { qp.hidden = !qp.hidden; if (!qp.hidden) renderQuestUI(); }
+  if (qp) { qp.hidden = !next; if (next) renderQuestUI(); }
 });
 if ($('#walkQuestClose')) $('#walkQuestClose').addEventListener('click', (e) => { e.stopPropagation(); $('#walkQuestPanel').hidden = true; });
-if ($('#walkOrbitBtn')) $('#walkOrbitBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleWalkOrbit(); });
+if ($('#walkOrbitBtn')) $('#walkOrbitBtn').addEventListener('click', (e) => { e.stopPropagation(); setWalkMoreOpen(false); toggleWalkOrbit(); });
 if ($('#walkRouteBtn')) $('#walkRouteBtn').addEventListener('click', (e) => {
-  e.stopPropagation(); const rp = $('#walkRoutePanel');
-  closeAllWalkSidePanels(rp); if (rp) { rp.hidden = !rp.hidden; if (!rp.hidden) renderRouteUI(); }
+  e.stopPropagation();
+  const rp = $('#walkRoutePanel');
+  const next = rp ? rp.hidden : false;
+  setWalkMoreOpen(false);
+  closeAllWalkSidePanels(rp);
+  if (rp) { rp.hidden = !next; if (next) renderRouteUI(); }
 });
 if ($('#walkRouteClose')) $('#walkRouteClose').addEventListener('click', (e) => { e.stopPropagation(); $('#walkRoutePanel').hidden = true; });
 if ($('#walkStampBtn')) $('#walkStampBtn').addEventListener('click', (e) => {
-  e.stopPropagation(); const sp = $('#walkStampPanel');
-  closeAllWalkSidePanels(sp); if (sp) { sp.hidden = !sp.hidden; if (!sp.hidden) renderStampUI(); }
+  e.stopPropagation();
+  const sp = $('#walkStampPanel');
+  const next = sp ? sp.hidden : false;
+  setWalkMoreOpen(false);
+  closeAllWalkSidePanels(sp);
+  if (sp) { sp.hidden = !next; if (next) renderStampUI(); }
 });
 if ($('#walkStampClose')) $('#walkStampClose').addEventListener('click', (e) => { e.stopPropagation(); $('#walkStampPanel').hidden = true; });
 renderStampUI();
@@ -5907,7 +6001,7 @@ function setWalkViewMode(thirdPerson) {
   if (walkOn) { camera.fov = walkThirdPerson ? 48 : 52; camera.updateProjectionMatrix(); }
 }
 const walkViewBtnEl = $('#walkViewBtn');
-if (walkViewBtnEl) walkViewBtnEl.addEventListener('click', (e) => { e.stopPropagation(); setWalkViewMode(!walkThirdPerson); });
+if (walkViewBtnEl) walkViewBtnEl.addEventListener('click', (e) => { e.stopPropagation(); setWalkMoreOpen(false); setWalkViewMode(!walkThirdPerson); });
 
 function teleportWalkSpot(key) {
   const sp = WALK_SPOTS[key] || WALK_SPOTS.gate;
@@ -5930,11 +6024,14 @@ function setShadowRange(closeMode) {
 }
 function setWalk(on, spotKey = null) {
   if (on && tourOn) setTour(false, true);
+  if (!on) dismissModeNotice();
   walkOn = Boolean(on);
   const wb = $('#walkBtn');
   if (wb) { wb.classList.toggle('active', walkOn); wb.textContent = walkOn ? '退出漫步' : '🚶 漫步'; }
   const hud = $('#walkHud');
   if (hud) { hud.classList.toggle('open', walkOn); hud.setAttribute('aria-hidden', String(!walkOn)); }
+  const dock = $('#walkDock');
+  if (dock) dock.hidden = !walkOn;
   const stg = $('#stage'); if (stg) stg.classList.toggle('is-walking', walkOn);
   const jlbl = $('#walkJoyLbl'); if (jlbl) jlbl.textContent = walkOn ? '漫步' : '移动';
   controls.enabled = !walkOn;
@@ -5944,18 +6041,20 @@ function setWalk(on, spotKey = null) {
     pinRegistry.forEach((p) => { p.el.style.display = 'none'; });
     teleportWalkSpot(spotKey || 'gate');
     setWalkViewMode(walkThirdPerson);
-    if (window.innerWidth > 760 && !mapOpen) { mapAutoOpenedByWalk = true; setMapOpen(true); }
-    showWalkToast('🚶 已落地蓬中四级台地！连跳 3 下前空翻，长移 2 秒触发 4× 火影跑', 3600);
+    setWalkMoreOpen(false);
+    setWalkHelpOpen(false);
+    if (mapOpen) setMapOpen(false);
   } else {
     walkTarget = null; walkMarker.visible = false; walkAvatar.visible = false;
     walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
     updateJumpDotsUI();
     resetWalkOrbit();
+    setWalkClean(false);
     if (window.__resetWalkJoy) window.__resetWalkJoy();
     if (mapAutoOpenedByWalk) { mapAutoOpenedByWalk = false; setMapOpen(false); }
     setActiveNav(null); setNearbyNpc(null);
     closeAllWalkSidePanels();
-    if ($('#walkNpcModal')) $('#walkNpcModal').hidden = true;
+    if ($('#walkToast')) $('#walkToast').hidden = true;
     WALK_NPCS.forEach((npc) => { if (npc.badgeEl) npc.badgeEl.style.display = 'none'; });
     for (const k in walkKeys) delete walkKeys[k];
     camera.fov = camera.aspect < 0.85 ? 46 : 34; camera.updateProjectionMatrix();
@@ -5979,10 +6078,11 @@ if ($('#walkNearby')) {
 }
 window.addEventListener('keydown', (e) => {
   const tag = document.activeElement?.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if ($('#lightbox')?.classList.contains('open')) return;
   const inCampus = $('#view-campus').classList.contains('active');
   if (!inCampus) return;
+  if (/^(Escape|Key[WASDCV]|Arrow.+|Space)$/.test(e.code)) dismissModeNotice();
   if (e.code === 'KeyM') { setMapOpen(!mapOpen); return; }
   if (e.code === 'KeyP') { checkPhotoStampUnlock(); if (window.__pengxiOpenPostcard) window.__pengxiOpenPostcard(true); return; }
   if (walkOn && e.code === 'Space') {
@@ -5991,13 +6091,23 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (walkOn && e.code === 'KeyV') { setWalkViewMode(!walkThirdPerson); return; }
-  if (walkOn && e.code === 'KeyC') {
-    const idx = WALK_AVATARS.findIndex((r) => r.id === walkRoleId);
-    setWalkRole(WALK_AVATARS[(idx + 1) % WALK_AVATARS.length].id, true);
+  if (walkOn && e.code === 'KeyC') { cycleWalkRole(); return; }
+  if (walkOn && e.code === 'KeyQ') {
+    const qp = $('#walkQuestPanel');
+    if (qp) {
+      const next = qp.hidden;
+      closeAllWalkSidePanels(qp);
+      qp.hidden = !next;
+      if (next) renderQuestUI();
+    }
     return;
   }
-  if (walkOn && e.code === 'Escape') { setWalk(false); return; }
-  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyQ', 'KeyE'].includes(e.code)) {
+  if (walkOn && e.code === 'Escape') {
+    if ($('#stage')?.classList.contains('hud-clean')) { setWalkClean(false); return; }
+    setWalk(false);
+    return;
+  }
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyE'].includes(e.code)) {
     walkKeys[e.code] = true;
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
       if (walkOn) { walkTarget = null; walkMarker.visible = false; }
@@ -6053,23 +6163,91 @@ const TOUR_STOPS = [
 const _tStartPos = DEFAULT_CAM.clone(), _tStartTgt = DEFAULT_TGT.clone();
 const _tFrom = new THREE.Vector3(), _tTo = new THREE.Vector3(), _tTgt = new THREE.Vector3(), _tMid = new THREE.Vector3();
 let tourFlyDur = 0;
+const TOUR_TOTAL_DUR = TOUR_STOPS.reduce((acc, s) => acc + (s.dur || 8.5), 0);
+
+function getCampusMode() {
+  return walkOn ? 'walk' : (tourOn ? 'tour' : 'overview');
+}
+function syncCampusModeUI() {
+  const mode = getCampusMode();
+  document.querySelectorAll('#campusModeGroup .mode-btn').forEach((b) => {
+    const active = b.dataset.mode === mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  const bar = $('#tourBar');
+  if (bar) bar.classList.toggle('is-tour', mode === 'tour');
+  const pBtn = $('#tourPauseBtn');
+  if (pBtn) {
+    pBtn.hidden = (mode !== 'tour');
+    pBtn.textContent = tourPaused ? '继续' : '暂停';
+    pBtn.classList.toggle('active', tourPaused);
+  }
+  const sBtn = $('#tourSkipWalkBtn');
+  if (sBtn) sBtn.hidden = (mode !== 'tour');
+  if (mode !== 'tour') {
+    const fill = $('#tourProgressFill');
+    if (fill) fill.style.transform = 'scaleX(0)';
+  }
+  if (mode !== 'walk') dismissModeNotice();
+}
+function switchCampusMode(mode, opts = {}) {
+  dismissModeNotice();
+  if (mode === 'walk') {
+    setWalk(true, opts.spot || 'gate');
+  } else if (mode === 'tour') {
+    tourPaused = false;
+    goTourStop(opts.stop !== undefined ? opts.stop : 0, true);
+  } else {
+    if (walkOn) setWalk(false);
+    if (tourOn) setTour(false, true);
+    syncCampusModeUI();
+  }
+}
+function finishTourToWalk() {
+  if (seasonShowcaseOn) stopSeasonShowcase();
+  tourOn = false;
+  tourPaused = false;
+  setWalk(true, 'gate');
+  const notice = $('#modeNotice');
+  if (notice) {
+    // 导览播完平滑切入正门德才广场自由漫游，仅点亮右上角缩小半透明「!」微标，绝不居中弹大框
+    setModeNoticeExpanded(false);
+    notice.hidden = false;
+    clearTimeout(modeNoticeTimer);
+    modeNoticeTimer = setTimeout(dismissModeNotice, 18000);
+  }
+}
+function updateTourProgressBar() {
+  const fill = $('#tourProgressFill');
+  if (!fill || !tourOn) return;
+  let passed = 0;
+  for (let i = 0; i < tourIdx; i++) passed += (TOUR_STOPS[i].dur || 8.5);
+  passed += Math.min(tourElapsed, TOUR_STOPS[tourIdx]?.dur || 8.5);
+  const ratio = Math.max(0, Math.min(1, passed / Math.max(1, TOUR_TOTAL_DUR)));
+  fill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+}
+
 function updateTourBar() {
   const btn = $('#tourBtn'), el = $('#tourText');
   if (btn) { btn.classList.toggle('active', tourOn); btn.textContent = tourOn ? '自动导览' : '开启导览'; }
+  syncCampusModeUI();
   if (!el) return;
   const s = TOUR_STOPS[tourIdx];
   if (tourOn) {
     const showBadge = seasonShowcaseOn && seasonShowcaseStep >= 0
       ? ` · 四季光影 ${seasonShowcaseStep + 1}/${SHOWCASE_SEQ.length}（${SHOWCASE_TITLES[SHOWCASE_SEQ[seasonShowcaseStep]]}）` : '';
-    el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length} · ${esc(s.name)}${esc(showBadge)}</strong> — ${esc(s.desc)}`;
+    const pauseTag = tourPaused ? '（已暂停）' : '';
+    el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length}${pauseTag} · ${esc(s.name)}${esc(showBadge)}</strong> — ${esc(s.desc)}`;
+    updateTourProgressBar();
   } else if (walkOn) {
-    el.innerHTML = `<strong>四级台地自由漫步中</strong> · 左下摇杆或方向键/WASD 顺坡漫步，拖动环视，靠近建筑随时看实拍`;
+    el.innerHTML = `<strong>四级台地自由漫游中</strong> · 左下摇杆或 WASD 顺坡漫步 / 长移 2 秒 4× 火影跑 / 空格三连跳前空翻`;
   } else {
-    el.innerHTML = `<strong>自由操控中</strong> · 左下摇杆或方向键平移 / 拖动旋转 / 滚轮缩放 / 点「🚶 漫步」爬坡逛台地`;
+    el.innerHTML = `<strong>校园全景中</strong> · 左下摇杆或方向键平移 / 拖动旋转 / 滚轮缩放 / 上方可一键切换自由漫游`;
   }
 }
 function goTourStop(idx, start = true) {
-  tourIdx = (idx + TOUR_STOPS.length) % TOUR_STOPS.length; tourElapsed = 0;
+  tourIdx = (idx + TOUR_STOPS.length) % TOUR_STOPS.length; tourElapsed = 0; tourPaused = false;
   _tStartPos.copy(camera.position); _tStartTgt.copy(controls.target);
   const s = TOUR_STOPS[tourIdx];
   const d0 = _tStartPos.distanceTo(toWorld(...s.from));
@@ -6078,7 +6256,7 @@ function goTourStop(idx, start = true) {
   updateTourBar();
 }
 function setTour(on, byUser = false) {
-  tourOn = on;
+  tourOn = on; tourPaused = false;
   if (!on) { tourWasUserPaused = byUser; if (byUser && seasonShowcaseOn) stopSeasonShowcase(); }
   if (on) {
     if (walkOn) setWalk(false);
@@ -6088,9 +6266,43 @@ function setTour(on, byUser = false) {
   }
   updateTourBar();
 }
-$('#tourBtn').addEventListener('click', () => { if (tourOn) setTour(false, true); else goTourStop(tourIdx === 0 && tourWasUserPaused ? 1 : tourIdx, true); });
+if ($('#tourBtn')) $('#tourBtn').addEventListener('click', () => { if (tourOn) setTour(false, true); else goTourStop(tourIdx === 0 && tourWasUserPaused ? 1 : tourIdx, true); });
 $('#tourPrev').addEventListener('click', () => goTourStop(tourIdx - 1, true));
 $('#tourNext').addEventListener('click', () => goTourStop(tourIdx + 1, true));
+if ($('#tourPauseBtn')) $('#tourPauseBtn').addEventListener('click', () => {
+  if (!tourOn) return;
+  tourPaused = !tourPaused;
+  updateTourBar();
+});
+if ($('#tourSkipWalkBtn')) $('#tourSkipWalkBtn').addEventListener('click', () => finishTourToWalk());
+document.querySelectorAll('#campusModeGroup .mode-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const targetMode = btn.dataset.mode;
+    if (targetMode !== getCampusMode()) switchCampusMode(targetMode);
+  });
+});
+if ($('#modeNoticePill')) {
+  $('#modeNoticePill').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const card = $('#modeNoticeCard');
+    const next = card ? card.hidden : false;
+    setModeNoticeExpanded(next);
+    if (next) { clearTimeout(modeNoticeTimer); modeNoticeTimer = null; }
+  });
+}
+if ($('#modeNoticeClose')) $('#modeNoticeClose').addEventListener('click', (e) => { e.stopPropagation(); dismissModeNotice(); });
+if ($('#noticeKeepWalk')) $('#noticeKeepWalk').addEventListener('click', (e) => { e.stopPropagation(); dismissModeNotice(); });
+document.querySelectorAll('#modeNotice [data-switch]').forEach((btn) => {
+  btn.addEventListener('click', () => switchCampusMode(btn.dataset.switch));
+});
+document.addEventListener('pointerdown', (e) => {
+  const card = $('#modeNoticeCard'), notice = $('#modeNotice');
+  if (card && !card.hidden && notice && !notice.contains(e.target)) setModeNoticeExpanded(false);
+  const helpCard = $('#walkHelpCard'), helpBtn = $('#walkHelpBtn');
+  if (helpCard && !helpCard.hidden && !helpCard.contains(e.target) && (!helpBtn || !helpBtn.contains(e.target))) setWalkHelpOpen(false);
+  const moreMenu = $('#walkMoreMenu'), moreBtn = $('#walkMoreBtn');
+  if (moreMenu && !moreMenu.hidden && !moreMenu.contains(e.target) && (!moreBtn || !moreBtn.contains(e.target))) setWalkMoreOpen(false);
+}, true);
 $('#pauseBtn').addEventListener('click', (e) => { paused = !paused; e.target.textContent = paused ? '继续' : '暂停'; });
 $('#pinsBtn').addEventListener('click', (e) => { pinsVisible = !pinsVisible; e.target.classList.toggle('active', pinsVisible); if (!pinsVisible) pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); });
 $('#btnReset').addEventListener('click', () => { if (walkOn) setWalk(false); if (tourOn) setTour(false, true); camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update(); });
@@ -6546,12 +6758,36 @@ function teleport(x,z,yaw=walkYaw) {
 }
 window.__pengxiDebug = Object.freeze({
   lod:()=>({...lod.stats(),batch:syncCampus.audit(),angles:openWindows.map(w=>w.piv.rotation.y)}),
-  snow:async()=> (await import('./js/snow-audit.js?v=26')).audit(campus,snowMeshes,snowSupports),
+  snow:async()=> (await import('./js/snow-audit.js?v=27')).audit(campus,snowMeshes,snowSupports),
   getMetrics:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
     textures:renderer.info.memory.textures,jsHeap:performance.memory?.usedJSHeapSize/1048576 || null,
-    mode:walkOn?'walk':tourOn?'tour':'overview',walkPos:{x:walkPos.x,y:walkPos.y,z:walkPos.z},groundY:getWalkGroundY(walkPos.x,walkPos.z)}),
+    mode:getCampusMode(),walkPos:{x:walkPos.x,y:walkPos.y,z:walkPos.z},groundY:getWalkGroundY(walkPos.x,walkPos.z)}),
   auditTerrainAndRoads,teleport,getCollisionCount:()=>walkColliders.length,
   groundY:getWalkGroundY,
+  getMode: () => getCampusMode(),
+  switchMode: (m, opts) => switchCampusMode(m, opts),
+  finishTourToWalk: () => finishTourToWalk(),
+  setTourPaused: (v) => { if (tourOn) { tourPaused = Boolean(v); updateTourBar(); } },
+  setWalkClean: (on) => setWalkClean(on),
+  setWalkMoreOpen: (open) => setWalkMoreOpen(open),
+  setWalkHelpOpen: (open) => setWalkHelpOpen(open),
+  getUiState: () => ({
+    mode: getCampusMode(),
+    tourPaused,
+    walkOn,
+    clean: Boolean($('#stage')?.classList.contains('hud-clean')),
+    dockVisible: Boolean($('#walkDock') && !$('#walkDock').hidden),
+    moreOpen: Boolean($('#walkMoreMenu') && !$('#walkMoreMenu').hidden),
+    helpOpen: Boolean($('#walkHelpCard') && !$('#walkHelpCard').hidden),
+    modeNoticeVisible: Boolean($('#modeNotice') && !$('#modeNotice').hidden),
+    modeNoticeExpanded: Boolean($('#modeNoticeCard') && !$('#modeNoticeCard').hidden),
+    npcPillVisible: Boolean($('#walkNpcPill') && !$('#walkNpcPill').hidden),
+    npcModalVisible: Boolean($('#walkNpcModal') && !$('#walkNpcModal').hidden),
+    mapOpen,
+    role: walkRoleId,
+    gender: getActiveWalkRole().gender,
+    spot: walkActiveSpot,
+  }),
 
   setCam: (lx, ly, lz, tx, ty, tz) => { if (walkOn) setWalk(false); setTour(false, true); camera.position.copy(toWorld(lx, ly, lz)); controls.target.copy(toWorld(tx, ty, tz)); controls.update(); },
   setTime: (day, min) => { setDay(day, false); simMin = min; lastClockStr = ''; updateClockUI(simMin); },
@@ -7434,8 +7670,8 @@ function animate(now) {
       setNearbyNpc(bestNpc, bestNpcD, now);
     }
   } else if (tourOn) {
-    // 电影感连续两段无跳帧巡游：先经二次贝塞尔抬高弧线顺滑转场（绝不穿楼撞山），再按独立 0→1 进度平稳赏景！
-    tourElapsed += dt;
+    // 电影感连续两段无跳帧巡游：先经二次贝塞尔抬高弧线顺滑转场（绝不穿楼撞山），再按独立 0→1 进度平稳赏景；第 9 站播完自动切正门自由漫游！
+    if (!tourPaused) tourElapsed += dt;
     const s = TOUR_STOPS[tourIdx];
     _tFrom.copy(toWorld(...s.from)); _tTo.copy(toWorld(...s.to)); _tTgt.copy(toWorld(...s.tgt));
     if (tourFlyDur > 0 && tourElapsed < tourFlyDur) {
@@ -7456,7 +7692,11 @@ function animate(now) {
       controls.target.copy(_tTgt);
     }
     camera.lookAt(controls.target);
-    if (tourElapsed >= s.dur) goTourStop(tourIdx + 1, true);
+    updateTourProgressBar();
+    if (!tourPaused && tourElapsed >= s.dur) {
+      if (tourIdx >= TOUR_STOPS.length - 1) finishTourToWalk();
+      else goTourStop(tourIdx + 1, true);
+    }
   } else {
     // 全局全景模式虚拟小摇杆 + 电脑方向键/WASD：上推前进、下拉后退，推左校园左移、推右校园右移（按用户直觉校准！）
     const fKey = (walkKeys.KeyW || walkKeys.ArrowUp ? 1 : 0) - (walkKeys.KeyS || walkKeys.ArrowDown ? 1 : 0);
