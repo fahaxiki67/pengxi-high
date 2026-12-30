@@ -1,7 +1,7 @@
 // 蓬溪中学 · 3D 四级台地校园跑酷金币收集与 3 种奇趣块爆裂掉落引擎
 // 设计约束：首次进自由漫游惰性创建，冷启/导览/全景 0 内存/0 纹理/0 三角面增量；漫步态 5 个 InstancedMesh、<= 5 DrawCalls、<= 2,400 面、0 新增纹理
 import * as THREE from 'three';
-import { PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=32';
+import { PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=33';
 
 const STORAGE_KEY = 'pengxi_parkour_v1';
 const _m4 = new THREE.Matrix4();

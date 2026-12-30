@@ -1,13 +1,13 @@
 @font-face {
   font-family: "PengxiSerif";
-  src: url("./fonts/pengxi-serif-sb.woff?v=32") format("woff");
+  src: url("./fonts/pengxi-serif-sb.woff?v=33") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "PengxiWenKai";
-  src: url("./fonts/pengxi-wenkai.woff?v=32") format("woff");
+  src: url("./fonts/pengxi-wenkai.woff?v=33") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -2585,7 +2585,7 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   border-radius: 9px;
   overflow: hidden;
   flex-shrink: 0;
-  background-image: url("./assets/snack/store_renders_atlas.webp?v=32");
+  background-image: url("./assets/snack/store_renders_atlas.webp?v=33");
   background-size: 200% 200%;
   background-repeat: no-repeat;
   border: 1.5px solid rgba(255, 210, 0, 0.85);
@@ -2608,7 +2608,7 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   height: 42px;
   border-radius: 8px;
   flex-shrink: 0;
-  background-image: url("./assets/snack/pack_atlas.webp?v=32");
+  background-image: url("./assets/snack/pack_atlas.webp?v=33");
   background-size: 600% 600%;
   background-repeat: no-repeat;
   border: 1px solid rgba(130, 100, 60, 0.22);
@@ -2723,4 +2723,369 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   .walk-snack-panel { left: 8px; right: 8px; width: auto; top: 42px; max-height: calc(100% - 148px); }
   .sn-zone-banner { height: 76px; }
   .sn-panel-body { max-height: 220px; flex: 1; min-height: 0; }
+}
+
+/* ============================================================================
+   v33 童年奇遇（20位数码宝贝与神奇宝贝）、返校手记、班级小菜园与导览实拍样式
+   ============================================================================ */
+.walk-return-btn {
+  background: rgba(249, 243, 232, 0.88) !important;
+  color: #244F45 !important;
+  border-color: rgba(36, 79, 69, 0.28) !important;
+  font-weight: 700;
+}
+[data-theme="dark"] .walk-return-btn {
+  background: rgba(28, 42, 38, 0.86) !important;
+  color: #F4E9D2 !important;
+  border-color: rgba(244, 233, 210, 0.26) !important;
+}
+#tourPhotoBtn {
+  background: rgba(255, 244, 224, 0.22);
+  color: #FFF7E6;
+  border-color: rgba(255, 232, 188, 0.38);
+}
+#tourPhotoBtn:hover { background: rgba(255, 244, 224, 0.34); }
+
+/* 走近伙伴/菜园/全员合影时的底部轻透胶囊（避让左下摇杆与右下跳跃键） */
+.childhood-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 62px;
+  transform: translateX(-50%);
+  z-index: 28;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 176px);
+  padding: 6px 13px 6px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 243, 218, 0.56);
+  background: rgba(30, 56, 48, 0.78);
+  color: #FFF9EE;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 16px rgba(15, 24, 20, 0.26);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.childhood-pill:hover { background: rgba(36, 79, 69, 0.90); }
+.childhood-pill[hidden] { display: none !important; }
+
+/* 暖纸对话轻卡 */
+.childhood-card {
+  position: absolute;
+  left: 50%;
+  bottom: 62px;
+  transform: translateX(-50%);
+  z-index: 34;
+  width: min(410px, calc(100% - 24px));
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(186, 168, 138, 0.65);
+  background: rgba(250, 246, 238, 0.94);
+  color: #24211D;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(20, 24, 22, 0.28);
+  pointer-events: auto;
+}
+.childhood-card[hidden] { display: none !important; }
+[data-theme="dark"] .childhood-card {
+  background: rgba(26, 33, 31, 0.94);
+  color: #F2ECE1;
+  border-color: rgba(120, 146, 136, 0.42);
+}
+.cc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.cc-badge {
+  display: inline-block;
+  font-size: 11px;
+  color: #244F45;
+  background: rgba(36, 79, 69, 0.11);
+  padding: 2px 7px;
+  border-radius: 999px;
+  margin-bottom: 3px;
+}
+[data-theme="dark"] .cc-badge { color: #9ED6C5; background: rgba(158, 214, 197, 0.15); }
+.cc-name { display: block; font-size: 15px; line-height: 1.25; }
+.cc-close {
+  border: none;
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.cc-line {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.cc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cc-btn {
+  border: 1px solid rgba(36, 79, 69, 0.22);
+  background: rgba(255, 255, 255, 0.78);
+  color: #243832;
+  padding: 5px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cc-btn.cc-warm { background: #C44D36; color: #FFFDF8; border-color: #C44D36; }
+.cc-btn.cc-green { background: #244F45; color: #FFFDF8; border-color: #244F45; }
+[data-theme="dark"] .cc-btn { background: rgba(255, 255, 255, 0.08); color: #EAE4D8; border-color: rgba(255, 255, 255, 0.18); }
+[data-theme="dark"] .cc-btn.cc-warm { background: #C44D36; color: #FFFDF8; border-color: #C44D36; }
+[data-theme="dark"] .cc-btn.cc-green { background: #2E6B5D; color: #FFFDF8; border-color: #2E6B5D; }
+
+/* 单组合影 / 正门全员20位毕业大合影底条 */
+.childhood-photo-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 36;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  max-width: calc(100% - 24px);
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(18, 42, 37, 0.78);
+  border: 1px solid rgba(255, 240, 210, 0.42);
+  color: #FFFDF7;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+.childhood-photo-bar[hidden] { display: none !important; }
+.cpb-title { font-size: 12.5px; font-weight: 700; padding: 0 4px; }
+.cpb-btn {
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFDF7;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cpb-btn.cpb-primary { background: #C44D36; border-color: #C44D36; }
+
+/* 纯净视角下同步隐藏童年奇遇提示 */
+#stage.hud-clean .childhood-pill,
+#stage.hud-clean .childhood-card { display: none !important; }
+
+/* 「📖 返校手记」暖纸整合弹窗 */
+.rb-dialog { width: min(760px, calc(100vw - 24px)); max-height: min(86vh, 720px); display: flex; flex-direction: column; }
+.rb-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  padding: 10px 16px 0;
+  border-bottom: 1px solid var(--border, #E2DACB);
+}
+.rb-tabs button {
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  color: var(--ink-soft, #6B645A);
+  padding: 8px 4px;
+  border-radius: 10px 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rb-tabs button.active {
+  background: var(--bg-soft, #F7F2E7);
+  color: #244F45;
+  border-color: var(--border, #E2DACB);
+}
+[data-theme="dark"] .rb-tabs button.active { background: rgba(255, 255, 255, 0.08); color: #A6DFCE; }
+.rb-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.rb-msg {
+  min-height: 22px;
+  padding: 4px 16px 10px;
+  font-size: 12.5px;
+  color: #244F45;
+  font-weight: 600;
+}
+[data-theme="dark"] .rb-msg { color: #9ED6C5; }
+.rb-hero-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(36, 79, 69, 0.07);
+  border: 1px solid rgba(36, 79, 69, 0.16);
+  margin-bottom: 12px;
+}
+.rb-dusk-banner { background: rgba(196, 77, 54, 0.08); border-color: rgba(196, 77, 54, 0.22); }
+.rb-hero-banner strong { display: block; font-size: 14.5px; margin-bottom: 3px; }
+.rb-hero-banner p { margin: 0; font-size: 12.5px; color: var(--ink-soft, #6B645A); line-height: 1.45; }
+.rb-hero-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.rb-btn {
+  border: 1px solid rgba(36, 79, 69, 0.26);
+  background: var(--card, #FFFDF8);
+  color: inherit;
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rb-btn.rb-primary { background: #244F45; color: #FFFDF8; border-color: #244F45; }
+.rb-sec-title { margin: 12px 0 8px; font-size: 13.5px; color: #244F45; }
+[data-theme="dark"] .rb-sec-title { color: #A6DFCE; }
+.rb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 9px; }
+.rb-card {
+  border: 1px solid var(--border, #E2DACB);
+  border-radius: 11px;
+  padding: 10px 11px;
+  background: var(--card, #FFFDF8);
+}
+.rb-card.met { border-color: rgba(36, 79, 69, 0.44); background: rgba(36, 79, 69, 0.04); }
+.rb-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 13px; }
+.rb-card-top span { font-size: 11px; color: #244F45; opacity: 0.85; white-space: nowrap; }
+[data-theme="dark"] .rb-card-top span { color: #9ED6C5; }
+.rb-card-sub { font-size: 11.5px; color: var(--ink-soft, #6B645A); margin-bottom: 8px; line-height: 1.4; }
+.rb-card-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rb-mini {
+  border: 1px solid rgba(36, 79, 69, 0.24);
+  background: transparent;
+  color: inherit;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rb-mini.active, .rb-mini.rb-water-btn { background: #244F45; color: #FFFDF8; border-color: #244F45; }
+.rb-list { display: flex; flex-direction: column; gap: 8px; }
+.rb-spot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #E2DACB);
+  border-radius: 10px;
+  background: var(--card, #FFFDF8);
+}
+.rb-spot-info strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
+.rb-spot-info p { margin: 0; font-size: 12px; color: var(--ink-soft, #6B645A); }
+.rb-spot-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.rb-garden-cls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.rb-garden-cls input {
+  padding: 5px 9px;
+  border: 1px solid var(--border, #D8CEBC);
+  border-radius: 8px;
+  background: var(--card, #FFFDF8);
+  color: inherit;
+  width: 150px;
+}
+.rb-crop-row { display: flex; gap: 4px; margin-bottom: 8px; }
+.rb-crop-chip {
+  border: 1px solid var(--border, #DCD3C4);
+  background: transparent;
+  border-radius: 7px;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.rb-crop-chip.active { border-color: #244F45; background: rgba(36, 79, 69, 0.14); }
+.rb-muted { font-size: 11.5px; color: var(--ink-soft, #6B645A); }
+.rb-mail-wrap { display: flex; flex-direction: column; gap: 10px; }
+.rb-mail-intro { margin: 0; font-size: 12.5px; color: var(--ink-soft, #6B645A); }
+.rb-mail-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.rb-mail-row select {
+  flex: 1;
+  padding: 6px 9px;
+  border: 1px solid var(--border, #D8CEBC);
+  border-radius: 8px;
+  background: var(--card, #FFFDF8);
+  color: inherit;
+}
+.rb-mail-wrap textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid var(--border, #D8CEBC);
+  border-radius: 10px;
+  background: var(--card, #FFFDF8);
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+.rb-pref-list { display: flex; flex-direction: column; gap: 10px; }
+.rb-pref-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--border, #E2DACB);
+  border-radius: 11px;
+  background: var(--card, #FFFDF8);
+}
+.rb-pref-row strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
+.rb-pref-row p { margin: 0; font-size: 12px; color: var(--ink-soft, #6B645A); max-width: 440px; }
+.rb-seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.rb-seg button {
+  border: 1px solid rgba(36, 79, 69, 0.24);
+  background: transparent;
+  color: inherit;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rb-seg button.active { background: #244F45; color: #FFFDF8; border-color: #244F45; }
+
+@media (max-width: 860px) {
+  .childhood-pill { bottom: 56px; font-size: 11.5px; padding: 5px 10px 5px 7px; max-width: calc(100% - 148px); }
+  .childhood-card { bottom: 54px; padding: 10px 12px; }
+  .childhood-photo-bar {
+    border-radius: 12px;
+    padding: 5px 7px;
+    bottom: 8px;
+    gap: 4px;
+    width: calc(100% - 16px);
+    max-width: calc(100% - 16px);
+  }
+  .cpb-title { width: 100%; text-align: center; font-size: 11px; line-height: 1.25; }
+  .cpb-btn { padding: 3px 8px; font-size: 11px; white-space: nowrap; }
+  .rb-tabs button { font-size: 11.5px; padding: 7px 2px; }
+  .rb-spot-row { flex-direction: column; align-items: flex-start; }
+  #tourPhotoBtn { padding: 3px 6px; font-size: 11px; }
 }
