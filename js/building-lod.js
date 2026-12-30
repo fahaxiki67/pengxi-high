@@ -22,7 +22,7 @@ function distance(p,[x,z,y,w,h,d,rotY=0]) {
 }
 
 export function buildingLOD(root,mobile,hide) {
-  const nearM=mobile?62:145,farM=mobile?80:185,maxActive=mobile?3:8,maxCached=maxActive+2;
+  const nearM=mobile?105:155,farM=mobile?130:195,maxActive=mobile?3:8,maxCached=maxActive+2;
   const eye=new THREE.Vector3(), loading=new Set(), failed=new Set();
   let loader, peak=0, evictions=0, tick=0, swaps=0;
   const groups=Object.entries(subBoxes).map(([id,boxes])=>({
@@ -32,8 +32,8 @@ export function buildingLOD(root,mobile,hide) {
     loading.add(g.id);
     peak=Math.max(peak,loading.size);
     try {
-      loader ??= import('three/addons/loaders/GLTFLoader.js?v=31').then(({GLTFLoader})=>new GLTFLoader());
-      const {scene} = await (await loader).loadAsync(new URL('../assets/models/px_'+g.id+'.glb?v=31',import.meta.url).href);
+      loader ??= import('three/addons/loaders/GLTFLoader.js?v=32').then(({GLTFLoader})=>new GLTFLoader());
+      const {scene} = await (await loader).loadAsync(new URL('../assets/models/px_'+g.id+'.glb?v=32',import.meta.url).href);
       scene.visible=false;
       scene.traverse(m=>{
         if(!m.isMesh)return;
