@@ -1,0 +1,167 @@
+[
+  {
+    "id": "arceus",
+    "name": "阿尔宙斯",
+    "subtitle": "创世幻兽 · 千宙腕",
+    "group": "神奇宝贝 · 传说的宝可梦",
+    "faction": "pokemon",
+    "file": "arceus.glb",
+    "element": "gold",
+    "energyColor": "#ffd866",
+    "accentColor": "#58f2ff",
+    "defaultSide": "left",
+    "yaw": 0,
+    "pitch": 0,
+    "targetHeight": 5.8,
+    "maxWidth": 7.6,
+    "hoverHeight": 0.45,
+    "canFly": true,
+    "proceduralRig": "arceus",
+    "emitters": {
+      "melee": ["Head", "Bust"],
+      "ranged": ["Bust", "Head"],
+      "sky": ["Head", "Bust"],
+      "ultimate": ["Bust", "Head"]
+    },
+    "moves": ["神速突袭", "制裁光砾", "创世审判·万象归一"],
+    "skills": [
+      { "name": "神速突袭", "type": "dash", "role": "melee", "emitter": "melee", "desc": "化作金色神光高速突进冲击" },
+      { "name": "制裁光砾", "type": "skyfall", "role": "ranged", "emitter": "sky", "desc": "召来漫天金色圣光陨雨覆盖擂台" },
+      { "name": "时空闪现", "type": "teleport", "role": "melee", "emitter": "melee", "desc": "穿梭空间闪现连击" },
+      { "name": "神圣波动", "type": "orb", "role": "ranged", "emitter": "ranged", "desc": "汇聚创世石板之力发射高能光弹" },
+      { "name": "千宙神盾", "type": "shield", "role": "defense", "emitter": "ranged", "desc": "展开十六属性法则护盾" },
+      { "name": "创世审判·万象归一", "type": "ultimate", "role": "ultimate", "emitter": "ultimate", "desc": "胸口金轮共鸣，释放贯通天地的金色创世洪流" }
+    ]
+  },
+  {
+    "id": "omegamon",
+    "name": "奥米加兽",
+    "subtitle": "皇家骑士 · 圣骑士型",
+    "group": "数码宝贝 · 皇家骑士",
+    "faction": "digimon",
+    "file": "omegamon.glb",
+    "element": "blue",
+    "energyColor": "#45d8ff",
+    "accentColor": "#ff7a45",
+    "defaultSide": "right",
+    "yaw": 0,
+    "pitch": 90,
+    "targetHeight": 6.0,
+    "maxWidth": 7.8,
+    "hoverHeight": 0.12,
+    "canFly": true,
+    "stripRootMotion": true,
+    "animations": {
+      "idle": "bn01",
+      "move": "br01",
+      "charge": "bv01",
+      "melee": "ba01",
+      "combo": "ba02",
+      "ranged": "bs02",
+      "special": "bs01",
+      "guard": "bg01",
+      "hit": "bd01"
+    },
+    "emitters": {
+      "melee": ["J_sword_l", "J_wrist_l"],
+      "ranged": ["J_gun", "J_head_r"],
+      "sky": ["J_sword_l", "J_gun"],
+      "ultimate": ["J_gun", "J_sword_l"]
+    },
+    "moves": ["暴龙飓风剑", "加鲁鲁炮", "全部删除 · 终极暴龙加鲁鲁"],
+    "skills": [
+      { "name": "暴龙飓风剑", "type": "slash", "role": "melee", "emitter": "melee", "desc": "左臂暴龙剑炽焰挥斩，撕裂空气" },
+      { "name": "加鲁鲁炮", "type": "beam", "role": "ranged", "emitter": "ranged", "desc": "释放贯穿全场的冰蓝高能光束" },
+      { "name": "圣骑连斩", "type": "combo", "role": "melee", "emitter": "melee", "desc": "高速疾驰连续挥剑突击" },
+      { "name": "绝对零度炮", "type": "orb", "role": "ranged", "emitter": "ranged", "desc": "右臂加鲁鲁炮发射极寒能量弹" },
+      { "name": "圣骑士披风护盾", "type": "shield", "role": "defense", "emitter": "ranged", "desc": "展开数码合金能源护盾抵御冲击" },
+      { "name": "全部删除 · 终极暴龙加鲁鲁", "type": "ultimate", "role": "ultimate", "emitter": "ultimate", "desc": "暴龙剑与加鲁鲁炮双重充能，轰出苍蓝炽焰毁灭洪流" }
+    ]
+  },
+  {
+    "id": "omegamon_alters",
+    "name": "奥米加兽 Alter-S",
+    "subtitle": "电光暴龙 × 偃月加鲁鲁",
+    "group": "数码宝贝 · 皇家骑士",
+    "faction": "digimon",
+    "file": "omegamon_alters.glb",
+    "element": "fire",
+    "energyColor": "#ff6a3d",
+    "accentColor": "#ffe066",
+    "yaw": 0,
+    "pitch": 0,
+    "targetHeight": 6.0,
+    "maxWidth": 7.8,
+    "hoverHeight": 0.08,
+    "canFly": true,
+    "stripRootMotion": true,
+    "animations": {
+      "idle": "idle",
+      "move": "move",
+      "charge": "win",
+      "melee": "attack01",
+      "combo": "attack02",
+      "ranged": "special01",
+      "special": "special02",
+      "guard": "guard",
+      "hit": "damage"
+    },
+    "emitters": {
+      "melee": ["J_garuru_weapon", "J_wrist_r"],
+      "ranged": ["J_grey_weapon", "J_wrist_l"],
+      "sky": ["J_grey_weapon"],
+      "ultimate": ["J_grey_weapon", "J_garuru_weapon"]
+    },
+    "moves": ["加鲁鲁剑闪", "暴龙加农炮", "超电磁等离子炮"],
+    "skills": [
+      { "name": "加鲁鲁剑闪", "type": "slash", "role": "melee", "emitter": "melee" },
+      { "name": "双刃突进", "type": "combo", "role": "melee", "emitter": "melee" },
+      { "name": "暴龙加农炮", "type": "beam", "role": "ranged", "emitter": "ranged" },
+      { "name": "爆裂火雨", "type": "skyfall", "role": "ranged", "emitter": "sky" },
+      { "name": "超电磁等离子炮", "type": "ultimate", "role": "ultimate", "emitter": "ultimate" }
+    ]
+  },
+  {
+    "id": "omegamon_merciful",
+    "name": "奥米加兽 · 慈悲形态",
+    "subtitle": "苍蓝白翼 · 慈悲圣骑",
+    "group": "数码宝贝 · 皇家骑士",
+    "faction": "digimon",
+    "file": "omegamon_merciful.glb",
+    "element": "ice",
+    "energyColor": "#7ee8ff",
+    "accentColor": "#ffffff",
+    "yaw": 0,
+    "pitch": 0,
+    "targetHeight": 6.1,
+    "maxWidth": 8.2,
+    "hoverHeight": 0.3,
+    "canFly": true,
+    "stripRootMotion": true,
+    "animations": {
+      "idle": "bn01",
+      "move": "br01",
+      "charge": "bv01",
+      "melee": "ba01",
+      "combo": "ba02",
+      "ranged": "bs01",
+      "special": "bs02",
+      "guard": "bg01",
+      "hit": "bd01"
+    },
+    "emitters": {
+      "melee": ["J_sword_l", "J_hand_l"],
+      "ranged": ["J_canon_r", "J_hand_r"],
+      "sky": ["J_head"],
+      "ultimate": ["J_canon_r", "J_sword_l"]
+    },
+    "moves": ["虞美人刀斩", "雅致加农炮", "苍穹慈悲 · 圣翼光裁"],
+    "skills": [
+      { "name": "虞美人刀斩", "type": "slash", "role": "melee", "emitter": "melee" },
+      { "name": "圣翼瞬闪", "type": "teleport", "role": "melee", "emitter": "melee" },
+      { "name": "雅致加农炮", "type": "beam", "role": "ranged", "emitter": "ranged" },
+      { "name": "羽落星雨", "type": "skyfall", "role": "ranged", "emitter": "sky" },
+      { "name": "苍穹慈悲 · 圣翼光裁", "type": "ultimate", "role": "ultimate", "emitter": "ultimate" }
+    ]
+  }
+]

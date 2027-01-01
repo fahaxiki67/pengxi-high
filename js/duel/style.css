@@ -1,0 +1,508 @@
+/* 蓬溪中学 · 跨次元巅峰对决 响应式观战样式（适配桌面、手机竖屏、手机横屏） */
+
+#campusModeGroup #btnDuel {
+  background: linear-gradient(135deg, #9a4026, #c6672b);
+  color: #fff8e2;
+  font-weight: 700;
+  padding: 5px 14px;
+  border-radius: 30px;
+  font-size: 12.5px;
+  border: 1px solid rgba(255, 224, 155, 0.45);
+  box-shadow: 0 2px 8px rgba(154, 64, 38, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+#campusModeGroup #btnDuel:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+@media (max-width: 860px) {
+  #campusModeGroup {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #campusModeGroup #btnDuel {
+    padding: 0 2px;
+    font-size: 12px;
+  }
+}
+
+html.duel-open {
+  overflow: hidden;
+}
+
+#pxDuel {
+  margin: 0;
+  padding: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border: none;
+  background: #08111e;
+  color: #fff5dc;
+  font: 14px/1.4 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+#pxDuel[open] {
+  display: flex;
+  flex-direction: column;
+}
+#pxDuel::backdrop {
+  background: #08111e;
+}
+
+#pxDuel button,
+#pxDuel .duel-select-pill {
+  border: 1px solid rgba(154, 198, 236, 0.3);
+  background: rgba(16, 30, 50, 0.84);
+  color: #eef6ff;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+#pxDuel button:enabled:hover,
+#pxDuel .duel-select-pill:hover,
+#pxDuel button.active,
+#pxDuel button.lit {
+  color: #fff4ce;
+  border-color: rgba(255, 224, 148, 0.85);
+  background: rgba(45, 72, 108, 0.94);
+}
+#pxDuel button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#pxDuel button:focus-visible,
+#pxDuel select:focus-visible {
+  outline: 2px solid #ffe49c;
+  outline-offset: 1px;
+}
+
+#pxDuel #gl {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  width: 100% !important;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.duel-film {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.duel-film:active {
+  cursor: grabbing;
+}
+.duel-film:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(5, 11, 24, 0.78), transparent 28%, transparent 80%, rgba(7, 16, 30, 0.84)),
+    radial-gradient(ellipse, transparent 54%, rgba(6, 16, 34, 0.36));
+  z-index: 1;
+}
+
+.duel-top {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: max(12px, env(safe-area-inset-top)) 2.4vw 0;
+  color: #fff;
+  text-shadow: 0 1px 6px #061229;
+}
+.duel-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.duel-brand b {
+  font-family: "Songti SC", Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 1.5px;
+  color: #fff5d4;
+}
+.duel-brand span {
+  font-size: 11.5px;
+  color: rgba(208, 232, 255, 0.86);
+  letter-spacing: 1px;
+}
+.duel-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#pxDuel .duel-top-actions .btn-exit {
+  background: rgba(138, 44, 38, 0.88);
+  border-color: rgba(255, 178, 162, 0.45);
+  color: #fff2ec;
+}
+#pxDuel .duel-top-actions .btn-exit:hover {
+  background: rgba(176, 56, 48, 0.96);
+}
+
+.duel-fab {
+  position: absolute;
+  z-index: 10;
+  right: 16px;
+  top: max(14px, env(safe-area-inset-top));
+  background: rgba(14, 28, 48, 0.78) !important;
+  backdrop-filter: blur(8px);
+  border-color: rgba(255, 226, 152, 0.7) !important;
+}
+
+#duelCaption {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 66px;
+  text-align: center;
+  text-shadow: 0 2px 8px #020617, 0 0 18px rgba(14, 32, 60, 0.85);
+  pointer-events: none;
+  padding: 0 16px;
+}
+#duelCaption small {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 2.5px;
+  color: #ffe399;
+  font-weight: 700;
+}
+#duelCaption strong {
+  display: block;
+  font-size: clamp(19px, 2.2vw, 31px);
+  letter-spacing: 1.5px;
+  color: #ffffff;
+  margin-top: 3px;
+}
+
+.duel-fps-badge {
+  position: absolute;
+  z-index: 2;
+  right: 14px;
+  bottom: 10px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(206, 236, 255, 0.86);
+  background: rgba(8, 18, 34, 0.62);
+  border: 1px solid rgba(126, 198, 255, 0.25);
+  pointer-events: none;
+}
+
+#duelMeter {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3.5px;
+  background: rgba(94, 118, 148, 0.45);
+  z-index: 3;
+}
+#duelMeter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ffd866, #fff0ba, #45d8ff);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+.duel-deck {
+  background: linear-gradient(96deg, #1b2d42 0%, #0a1524 44%, #0f1b2d 56%, #132d42 100%);
+  border-top: 1px solid rgba(145, 206, 255, 0.2);
+  display: grid;
+  grid-template-columns: 1fr minmax(210px, 22%) 1fr;
+  align-items: center;
+  padding: 14px 2.6vw max(14px, env(safe-area-inset-bottom));
+  gap: 1.6vw;
+}
+
+.duel-side {
+  min-width: 0;
+  text-align: center;
+  --side: #ffd866;
+}
+.side1 {
+  grid-column: 3;
+  --side: #5ee2ff;
+}
+
+.duel-center {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  justify-self: center;
+  width: min(240px, 100%);
+}
+#pxDuel #duelPlayBtn {
+  background: linear-gradient(125deg, #ffe7a3, #f3b859);
+  color: #2a1a10;
+  border-color: #ffefc2;
+  padding: 10px 14px;
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+#pxDuel #duelPlayBtn:enabled:hover {
+  filter: brightness(1.06);
+  color: #1c1008;
+}
+.duel-center-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+#pxDuel .duel-center-row button {
+  flex: 1;
+  font-size: 11.5px;
+  padding: 5px 6px;
+}
+
+.duel-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.duel-pick label {
+  position: relative;
+  min-width: 150px;
+}
+.duel-pick label small {
+  display: block;
+  font-size: 11px;
+  color: var(--side);
+  letter-spacing: 1px;
+  font-weight: 600;
+}
+.duel-pick b {
+  font-size: 21px;
+  letter-spacing: 1px;
+  color: #fff;
+}
+.duel-pick label b:after {
+  content: ' ▾';
+  font: 13px sans-serif;
+  color: var(--side);
+}
+.duel-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+#pxDuel .duel-pick button {
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font: 22px/22px sans-serif;
+  padding: 0 0 2px;
+  color: var(--side);
+}
+
+.duel-skills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 9px;
+}
+#pxDuel .duel-skills button {
+  font-size: 12px;
+  padding: 5px 10px;
+}
+#pxDuel .duel-skills button[data-is-ult="1"] {
+  color: #ffe298;
+  border-color: rgba(255, 224, 146, 0.58);
+}
+#pxDuel .duel-skills button.lit {
+  background: var(--side);
+  color: #0b1829;
+  border-color: #fff;
+}
+
+/* 隐藏界面纯净观赏模式 */
+#pxDuel.ui-hidden .duel-top,
+#pxDuel.ui-hidden .duel-deck,
+#pxDuel.ui-hidden #duelCaption,
+#pxDuel.ui-hidden .duel-fps-badge,
+#pxDuel.ui-hidden #duelMeter {
+  display: none !important;
+}
+
+/* 中等宽度平板/窄桌面 */
+@media (max-width: 1040px) {
+  .duel-deck {
+    padding: 10px 1.6vw;
+    gap: 1vw;
+  }
+  #pxDuel .duel-skills button {
+    font-size: 11.5px;
+    padding: 4px 8px;
+  }
+}
+
+/* 手机竖屏适配 */
+@media (max-width: 760px) and (orientation: portrait) {
+  .duel-top {
+    padding: max(8px, env(safe-area-inset-top)) 10px 0;
+    gap: 6px;
+  }
+  .duel-brand span {
+    display: none;
+  }
+  .duel-brand b {
+    font-size: 15px;
+  }
+  .duel-top-actions {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .duel-top-actions::-webkit-scrollbar {
+    display: none;
+  }
+  #pxDuel .duel-top-actions button,
+  #pxDuel .duel-top-actions select {
+    font-size: 11.5px;
+    padding: 5px 9px;
+    flex: 0 0 auto;
+  }
+  #duelCaption {
+    top: 86px;
+  }
+  #duelCaption strong {
+    font-size: 18px;
+    letter-spacing: 0.5px;
+  }
+  .duel-deck {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 8px;
+    padding: 10px 10px max(10px, env(safe-area-inset-bottom));
+  }
+  .side1 {
+    grid-column: 2;
+  }
+  .duel-center {
+    grid-area: 2 / 1 / 3 / 3;
+    width: 100%;
+  }
+  .duel-pick {
+    gap: 2px;
+  }
+  .duel-pick label {
+    min-width: 0;
+    flex: 1;
+  }
+  .duel-pick label small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .duel-pick b {
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  #pxDuel .duel-pick button {
+    width: 26px;
+    height: 26px;
+    font-size: 18px;
+  }
+  .duel-skills {
+    gap: 4px;
+    margin-top: 6px;
+  }
+  #pxDuel .duel-skills button {
+    font-size: 10.5px;
+    padding: 5px 6px;
+    flex: 1 1 45%;
+  }
+  #pxDuel .duel-skills button[data-is-ult="1"] {
+    flex: 1 1 100%;
+  }
+}
+
+/* 手机横屏适配 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .duel-top {
+    padding: 6px 10px 0;
+    gap: 4px;
+  }
+  .duel-brand span {
+    display: none;
+  }
+  .duel-brand b {
+    font-size: 13.5px;
+  }
+  #pxDuel .duel-top-actions button,
+  #pxDuel .duel-top-actions select {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+  #duelCaption {
+    top: 42px;
+  }
+  #duelCaption small {
+    font-size: 10px;
+  }
+  #duelCaption strong {
+    font-size: 15px;
+    margin: 0;
+  }
+  .duel-deck {
+    padding: 5px 10px;
+    grid-template-columns: 1fr 180px 1fr;
+    gap: 8px;
+  }
+  .duel-pick label {
+    min-width: 90px;
+  }
+  .duel-pick label small {
+    display: none;
+  }
+  .duel-pick b {
+    font-size: 14.5px;
+  }
+  .duel-skills {
+    margin-top: 4px;
+    gap: 3px;
+  }
+  #pxDuel .duel-skills button {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+  #pxDuel #duelPlayBtn {
+    padding: 6px 8px;
+    font-size: 12.5px;
+  }
+  #pxDuel .duel-center-row button {
+    font-size: 10px;
+    padding: 3px 4px;
+  }
+}

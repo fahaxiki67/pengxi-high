@@ -1,8 +1,8 @@
-// 蓬溪中学 · 时光影集 v33「返校手记」与「童年奇遇」交互面板引擎
-// 整合 12 组数码宝贝/神奇宝贝奇遇图鉴、正门全员 20 位大合影彩蛋、10 处蓬中故地重游 + 毕业黄昏、怀昔园班级小菜园、本机时光信箱与漫步偏好
-import { createPengxiReturnScene, GARDEN_POS, GARDEN_CROPS } from './return-scene.js?v=33';
-import { createCampusSounds } from './return-sounds.js?v=33';
-import { CHILDHOOD_STORAGE_KEY } from './childhood-mascots.js?v=33';
+// 蓬溪中学 · 时光影集 v34「返校手记」与「童年奇遇」交互面板引擎
+// 整合 12 组数码宝贝/神奇宝贝奇遇图鉴、23 位热门动漫主角彩蛋（含樱木打篮球与越前龙马打网球）、正门全员 20 位大合影、10 处故地重游 + 毕业黄昏、怀昔园班级小菜园、本机时光信箱与漫步偏好
+import { createPengxiReturnScene, GARDEN_POS, GARDEN_CROPS } from './return-scene.js?v=34';
+import { createCampusSounds } from './return-sounds.js?v=34';
+import { CHILDHOOD_STORAGE_KEY } from './childhood-mascots.js?v=34';
 
 const STORAGE_KEY = 'pengxi_return_book_v1';
 const GRAD_EGG_QUOTE = '那年凤凰山下的风很轻，我们以为暑假很长，以为永远都不会长大。';
@@ -71,6 +71,7 @@ export function installPengxiReturnBook(ctx) {
       } catch (_) { return true; }
     })(),
     seen: [],
+    seenAnime: [],
     className: '高2019级3班',
     gardenPlots: [
       { cropId: 'sunflower', stage: 2, waters: 2 },
@@ -87,6 +88,7 @@ export function installPengxiReturnBook(ctx) {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (raw && typeof raw === 'object') {
       if (Array.isArray(raw.seen)) state.seen = raw.seen;
+      if (Array.isArray(raw.seenAnime)) state.seenAnime = raw.seenAnime;
       if (typeof raw.className === 'string' && raw.className.trim()) state.className = raw.className.slice(0, 18);
       if (Array.isArray(raw.gardenPlots) && raw.gardenPlots.length === 6) state.gardenPlots = raw.gardenPlots;
       if (raw.letters && typeof raw.letters === 'object') state.letters = raw.letters;
@@ -97,6 +99,7 @@ export function installPengxiReturnBook(ctx) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         seen: state.seen,
+        seenAnime: state.seenAnime,
         className: state.className,
         gardenPlots: state.gardenPlots,
         letters: state.letters,
@@ -114,6 +117,18 @@ export function installPengxiReturnBook(ctx) {
     if (!id || state.seen.includes(id)) return;
     state.seen.push(id);
     saveState();
+  }
+
+  function markAnimeSeen(id) {
+    if (!id || state.seenAnime.includes(id)) return;
+    state.seenAnime.push(id);
+    saveState();
+  }
+
+  let animeCameosApi = null;
+  function attachAnimeCameos(api) {
+    animeCameosApi = api;
+    if (animeCameosApi) animeCameosApi.setEnabled(state.fantasy);
   }
 
   const sceneApi = createPengxiReturnScene(ctx, state);
@@ -171,17 +186,20 @@ export function installPengxiReturnBook(ctx) {
   hudEl.appendChild(chPhotoBar);
 
   let activeCardEntry = null;
-  let lastNear = { entry: null, dist: Infinity, nearEgg: false, nearGarden: false, following: null, photoActive: false, eggModal: false };
+  let activeAnimeActor = null;
+  let lastNear = { entry: null, animeActor: null, dist: Infinity, nearEgg: false, nearGarden: false, following: null, photoActive: false, eggModal: false };
   let eggPrevWalk = false;
   let nearTick = 0;
 
   function closeCard() {
     activeCardEntry = null;
+    activeAnimeActor = null;
     chCard.hidden = true;
   }
 
   function renderCard(u) {
     if (!u) { closeCard(); return; }
+    activeAnimeActor = null;
     markSeen(u.id);
     activeCardEntry = u;
     const isFollowing = sceneApi.getStats().followingId === u.id;
@@ -200,6 +218,33 @@ export function installPengxiReturnBook(ctx) {
         <button type="button" class="cc-btn cc-green" data-cc="photo">📷 并肩拍合影</button>
         <button type="button" class="cc-btn" data-cc="next">💬 再聊一句</button>
         <button type="button" class="cc-btn" data-cc="dex">🌟 图鉴 ${state.seen.length}/12</button>
+      </div>`;
+    chCard.hidden = false;
+  }
+
+  function renderAnimeCard(actor) {
+    if (!actor || !actor.def) { closeCard(); return; }
+    activeCardEntry = null;
+    activeAnimeActor = actor;
+    markAnimeSeen(actor.def.id);
+    const lines = Array.isArray(actor.def.lines) && actor.def.lines.length
+      ? actor.def.lines
+      : [`「在蓬溪中学遇见 ${actor.def.name}！一起在凤凰山下逛逛校园吧。」`];
+    const line = lines[(actor.lineIdx || 0) % lines.length];
+    const roleTag = actor.def.role === 'bball' ? '🏀 球场实战' : (actor.def.role === 'tennis' ? '🎾 网球实战' : '🎬 校园漫步');
+    chCard.innerHTML = `
+      <div class="cc-head">
+        <div>
+          <span class="cc-badge">${esc(actor.def.series)} · ${esc(actor.def.place)} · ${roleTag}</span>
+          <strong class="cc-name">${esc(actor.def.name)}</strong>
+        </div>
+        <button type="button" class="cc-close" data-cc="close" aria-label="收起对话">✕</button>
+      </div>
+      <p class="cc-line">${esc(line)}</p>
+      <div class="cc-actions">
+        <button type="button" class="cc-btn cc-green" data-cc="animeShot">🪪 拍纪念明信片</button>
+        <button type="button" class="cc-btn" data-cc="next">💬 再聊一句</button>
+        <button type="button" class="cc-btn" data-cc="dex">🎬 动漫图鉴 ${state.seenAnime.length}/23</button>
       </div>`;
     chCard.hidden = false;
   }
@@ -247,15 +292,26 @@ export function installPengxiReturnBook(ctx) {
 
   chCard.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-cc]');
-    if (!btn || !activeCardEntry) return;
+    if (!btn || (!activeCardEntry && !activeAnimeActor)) return;
     e.stopPropagation();
     const act = btn.dataset.cc;
     if (act === 'close') {
       closeCard();
     } else if (act === 'next') {
-      activeCardEntry.lineIdx = (activeCardEntry.lineIdx + 1) % activeCardEntry.meta.lines.length;
-      renderCard(activeCardEntry);
-    } else if (act === 'follow') {
+      if (activeAnimeActor) {
+        const len = Math.max(1, (activeAnimeActor.def.lines || []).length);
+        activeAnimeActor.lineIdx = ((activeAnimeActor.lineIdx || 0) + 1) % len;
+        renderAnimeCard(activeAnimeActor);
+      } else if (activeCardEntry) {
+        activeCardEntry.lineIdx = (activeCardEntry.lineIdx + 1) % activeCardEntry.meta.lines.length;
+        renderCard(activeCardEntry);
+      }
+    } else if (act === 'animeShot' && activeAnimeActor) {
+      const name = activeAnimeActor.def.name;
+      const place = activeAnimeActor.def.place;
+      closeCard();
+      openPostcard(true, { customQuote: `在蓬溪中学${place}偶遇${name}，把这份热烈的童年记忆珍藏进盛夏。` });
+    } else if (act === 'follow' && activeCardEntry) {
       const curId = sceneApi.getStats().followingId;
       if (curId === activeCardEntry.id) {
         sceneApi.stopFollow();
@@ -300,6 +356,8 @@ export function installPengxiReturnBook(ctx) {
     const mode = chPill.dataset.mode;
     if (mode === 'entry' && lastNear.entry) {
       renderCard(lastNear.entry);
+    } else if (mode === 'anime' && lastNear.animeActor) {
+      renderAnimeCard(lastNear.animeActor);
     } else if (mode === 'egg') {
       triggerFullEgg();
     } else if (mode === 'garden') {
@@ -321,18 +379,35 @@ export function installPengxiReturnBook(ctx) {
       const entries = sceneApi.getEntries();
       const digis = entries.filter((u) => u.kind === 'digimon');
       const pokes = entries.filter((u) => u.kind === 'pokemon');
+      const animeList = animeCameosApi ? animeCameosApi.getSnapshot().actors : [];
       const st = sceneApi.getStats();
       bodyEl.innerHTML = `
         <div class="rb-hero-banner">
           <div>
-            <strong>✨ 蓬中童年奇遇（已偶遇 ${state.seen.length}/12 组）</strong>
-            <p>8 组初代数码宝贝搭档在四级台地分区随机漫步，4 位初代神奇宝贝与经典红白精灵球守候蓬中地标。</p>
+            <strong>✨ 蓬中童年奇遇（全校共 43 位：数码/神奇宝贝 ${state.seen.length}/12 组 · 动漫主角 ${state.seenAnime.length}/${animeList.length || 23} 位）</strong>
+            <p>23 位热门动漫主角（含樱木花道打篮球、越前龙马打网球与四驱兄弟飙车）、8 组初代数码宝贝与 4 位神奇宝贝齐聚蓬中四级台地。</p>
           </div>
           <div class="rb-hero-btns">
             <button type="button" class="rb-btn rb-primary" data-rb="fullEgg">🎉 正门全员 20 位大合影</button>
             <button type="button" class="rb-btn" data-rb="toggleFantasy">✨ 童年奇遇：${state.fantasy ? '开' : '关'}</button>
           </div>
         </div>
+        ${animeList.length ? `
+        <h4 class="rb-sec-title">🎬 热门动漫主角校园彩蛋（${animeList.length} 位 · 含樱木打篮球 & 越前龙马打网球）</h4>
+        <div class="rb-grid">
+          ${animeList.map((a) => {
+            const met = state.seenAnime.includes(a.id);
+            const tag = a.role === 'bball' ? '🏀 球场实战' : (a.role === 'tennis' ? '🎾 网球实战' : (met ? '✓ 已偶遇' : esc(a.series)));
+            return `<div class="rb-card ${met ? 'met' : ''}">
+              <div class="rb-card-top"><strong>${esc(a.name)}</strong><span>${tag}</span></div>
+              <div class="rb-card-sub">${esc(a.series)} · ${esc(a.place)}</div>
+              <div class="rb-card-btns">
+                <button type="button" class="rb-mini" data-rb="gotoAnime" data-id="${esc(a.id)}">⚡ 前往</button>
+                <button type="button" class="rb-mini" data-rb="navAnime" data-id="${esc(a.id)}">🧭 导航</button>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>` : ''}
         <h4 class="rb-sec-title">⚡ 初代神奇宝贝与精灵球（4 位）</h4>
         <div class="rb-grid">
           ${pokes.map((u) => {
@@ -463,8 +538,8 @@ export function installPengxiReturnBook(ctx) {
         <div class="rb-pref-list">
           <div class="rb-pref-row">
             <div>
-              <strong>✨ 童年奇遇（20 位数码宝贝 & 神奇宝贝）</strong>
-              <p>开启后可在四级台地偶遇 16 位数码宝贝、4 位神奇宝贝与精灵球，关闭即恢复纯粹写实校园。</p>
+              <strong>✨ 童年奇遇（43 位童年与热门动漫主角）</strong>
+              <p>开启后可在四级台地偶遇 23 位热门动漫主角（含樱木打篮球、越前龙马打网球）、16 位数码宝贝与 4 位神奇宝贝，关闭即恢复纯粹写实校园。</p>
             </div>
             <button type="button" class="rb-btn ${state.fantasy ? 'rb-primary' : ''}" data-rb="toggleFantasy">${state.fantasy ? '已开启' : '已关闭'}</button>
           </div>
@@ -540,9 +615,63 @@ export function installPengxiReturnBook(ctx) {
     }
     if (act === 'toggleFantasy') {
       sceneApi.setFantasy(!state.fantasy);
-      saveState(state.fantasy ? '✨ 已开启童年奇遇，20 位伙伴回到校园！' : '已关闭童年奇遇，恢复纯粹写实蓬溪中学。');
+      if (animeCameosApi) animeCameosApi.setEnabled(state.fantasy);
+      saveState(state.fantasy ? '✨ 已开启童年奇遇，43 位动漫与童年伙伴回到校园！' : '已关闭童年奇遇，恢复纯粹写实蓬溪中学。');
       syncMenuButtons();
       renderTab();
+      return;
+    }
+    if (act === 'gotoAnime') {
+      const info = animeCameosApi ? animeCameosApi.getActorPosition(btn.dataset.id) : null;
+      if (!info) return;
+      if (!state.fantasy) {
+        sceneApi.setFantasy(true);
+        if (animeCameosApi) animeCameosApi.setEnabled(true);
+        saveState();
+        syncMenuButtons();
+      }
+      closeModal();
+      exitAllPhotoStates();
+      const def = info.actor.def;
+      let tx = info.x;
+      let tz = info.z;
+      if (def.role === 'bball') {
+        tx = -75.5;
+        tz = 95.8;
+      } else if (def.role === 'tennis') {
+        tx = 100.0;
+        tz = 149.6;
+      } else {
+        const ang = info.yaw || 0;
+        tx = info.x + Math.sin(ang) * 3.0;
+        tz = info.z + Math.cos(ang) * 3.0;
+        if (ctx.isBlocked(tx, tz, 0.45)) {
+          tx = info.x - Math.sin(ang) * 2.8;
+          tz = info.z - Math.cos(ang) * 2.8;
+        }
+        if (ctx.isBlocked(tx, tz, 0.45)) {
+          tx = info.x;
+          tz = info.z;
+        }
+      }
+      const lookYaw = Math.atan2(info.x - tx, info.z - tz);
+      enterWalkAndTeleport(tx, tz, lookYaw);
+      markAnimeSeen(def.id);
+      showToast(`🎬 已来到${def.place}，眼前就是 ${def.name}（${def.series}）！`, 3400);
+      return;
+    }
+    if (act === 'navAnime') {
+      const info = animeCameosApi ? animeCameosApi.getActorPosition(btn.dataset.id) : null;
+      if (!info) return;
+      if (!state.fantasy) {
+        sceneApi.setFantasy(true);
+        if (animeCameosApi) animeCameosApi.setEnabled(true);
+        saveState();
+        syncMenuButtons();
+      }
+      closeModal();
+      if (!isWalkOn()) enterWalkAndTeleport(112, -41, -Math.PI / 2);
+      setActiveNav({ name: `${info.actor.def.name}（${info.actor.def.place}）`, tx: info.x, tz: info.z });
       return;
     }
     if (act === 'gotoEntry') {
@@ -550,6 +679,7 @@ export function installPengxiReturnBook(ctx) {
       if (!u) return;
       if (!state.fantasy) {
         sceneApi.setFantasy(true);
+        if (animeCameosApi) animeCameosApi.setEnabled(true);
         saveState();
         syncMenuButtons();
       }
@@ -734,6 +864,8 @@ export function installPengxiReturnBook(ctx) {
 
     if (++nearTick % 6 !== 0) return;
     const near = sceneApi.getNearby(wp);
+    const animeNear = animeCameosApi && state.fantasy ? animeCameosApi.getNearby(wp, 5.6) : null;
+    near.animeActor = animeNear ? animeNear.actor : null;
     lastNear = near;
 
     if (near.eggModal || near.photoActive) {
@@ -745,10 +877,20 @@ export function installPengxiReturnBook(ctx) {
         closeCard();
       }
     }
+    if (activeAnimeActor && near.animeActor !== activeAnimeActor) {
+      const ap = activeAnimeActor.built?.root?.position;
+      if (!ap || Math.hypot(wp.x - ap.x, wp.z - ap.z) > 10.5) {
+        closeCard();
+      }
+    }
 
     if (near.entry) {
       chPill.dataset.mode = 'entry';
       chPill.innerHTML = `<span class="bang-dot">✨</span><span>遇见 ${esc(entryName(near.entry))} · 聊聊 / 合影</span>`;
+      chPill.hidden = false;
+    } else if (near.animeActor) {
+      chPill.dataset.mode = 'anime';
+      chPill.innerHTML = `<span class="bang-dot">🎬</span><span>遇见 ${esc(near.animeActor.def.name)}（${esc(near.animeActor.def.series)}） · 聊聊</span>`;
       chPill.hidden = false;
     } else if (near.nearGarden) {
       chPill.dataset.mode = 'garden';
@@ -778,6 +920,7 @@ export function installPengxiReturnBook(ctx) {
   return {
     scene: sceneApi,
     sounds,
+    attachAnimeCameos,
     openModal,
     closeModal,
     triggerFullEgg,
@@ -789,6 +932,9 @@ export function installPengxiReturnBook(ctx) {
       fantasy: state.fantasy,
       seenCount: state.seen.length,
       seen: [...state.seen],
+      seenAnimeCount: state.seenAnime.length,
+      seenAnime: [...state.seenAnime],
+      animeCount: animeCameosApi ? animeCameosApi.actors.length : 0,
       className: state.className,
       gardenPlots: state.gardenPlots,
       letterCount: Object.values(state.letters).filter((v) => String(v || '').trim()).length,

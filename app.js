@@ -1,5 +1,6 @@
-import { buildingLOD } from './js/building-lod.js?v=33';
-import { batchCampus } from './js/campus-batches.js?v=33';
+import { installDuel } from './js/duel/index.js?v=35';
+import { buildingLOD } from './js/building-lod.js?v=34';
+import { batchCampus } from './js/campus-batches.js?v=34';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -7,15 +8,16 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=33';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=33';
-import { createAlumniWallController } from './js/alumni-wall.js?v=33';
-import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=33';
-import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/multiplayer.js?v=33';
-import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=33';
-import { PengxiSnackShopSystem } from './js/snack-shop.js?v=33';
-import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ZONE_MAP, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=33';
-import { installPengxiReturnBook } from './js/return-book.js?v=33';
+} from './js/people.js?v=34';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=34';
+import { createAlumniWallController } from './js/alumni-wall.js?v=34';
+import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=34';
+import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/multiplayer.js?v=34';
+import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=34';
+import { PengxiSnackShopSystem } from './js/snack-shop.js?v=34';
+import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ZONE_MAP, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=34';
+import { installPengxiReturnBook } from './js/return-book.js?v=34';
+import { PengxiAnimeCameos } from './js/anime-cameos.js?v=34';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -238,7 +240,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=33').then((r) => r.json()).then((data) => {
+fetch('data.json?v=34').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -4786,12 +4788,12 @@ const WALK_AVATARS = [
   {
     id: 'teacher_male', group: '老师', speedLabel: '从容慢步 · 0.58×', label: '男老师 · 儒雅西装', short: '男老师', tag: '短发 · 慢步公文包',
     isTeacher: true, gender: 'male', speedMult: 0.58, eyeOffset: 0.20, umb: 0x243C58,
-    profile: { cut: 'side', glasses: true, style: 'briefcase', shirt: 0x293D54, pants: 0x232A34, winterColor: 0x232933, scarfColor: 0x3B6E94, innerColor: 0xFAF8F3, tieColor: 0x7A2A2A, bagColor: 0x4D3020, hair: 0x1F1B18, skin: 0xEDC29D, height: 1.10, widthScale: 0.92 },
+    profile: { adult: true, cut: 'side', glasses: true, style: 'briefcase', shirt: 0x293D54, pants: 0x232A34, winterColor: 0x232933, scarfColor: 0x3B6E94, innerColor: 0xFAF8F3, tieColor: 0x7A2A2A, bagColor: 0x4D3020, hair: 0x1F1B18, skin: 0xEDC29D, height: 1.10, widthScale: 0.92 },
   },
   {
     id: 'teacher_female', group: '老师', speedLabel: '从容慢步 · 0.58×', label: '女老师 · 温婉套装裙', short: '女老师', tag: '长发 · 慢步过膝裙',
     isTeacher: true, gender: 'female', speedMult: 0.58, eyeOffset: 0.14, umb: 0x6E3D4B,
-    profile: { cut: 'long', slim: true, style: 'longcoat', handTote: true, shirt: 0x8C424B, skirtColor: 0x8C424B, winterColor: 0x5C2C34, winterSkirtColor: 0x3A2E35, scarfColor: 0xE6DFD2, innerColor: 0xFAF6EE, bagColor: 0x5C3328, hair: 0x1F1815, skin: 0xF4CFB0, height: 1.05, widthScale: 0.88, noHairRibbon: true },
+    profile: { adult: true, cut: 'long', slim: true, style: 'longcoat', handTote: true, shirt: 0x8C424B, skirtColor: 0x8C424B, winterColor: 0x5C2C34, winterSkirtColor: 0x3A2E35, scarfColor: 0xE6DFD2, innerColor: 0xFAF6EE, bagColor: 0x5C3328, hair: 0x1F1815, skin: 0xF4CFB0, height: 1.05, widthScale: 0.88, noHairRibbon: true },
   },
 ];
 
@@ -5285,14 +5287,14 @@ const WALK_NPCS = [
     text: '“学苑路 289 号大门一开，月假回家专车直接开进德才广场接娃！当年 2006 年从西街老校搬过来时，门前凤凰山还是光坡，如今满山青翠。”',
     hint: '💡 寻访接力：往北走几步就是背靠凤凰山的勤政楼，去一楼校史馆找老师聊聊百年蓬中吧！',
     nextId: 'history', filter: F.gate,
-    profile: { style: 'security', cut: 'crop', shirt: 0x243B55, pants: 0x1D2A38, accent: 0x1E3349, winterColor: 0x1A2A3B, scarfColor: 0x3B6E94, hair: 0x231E1C, skin: 0xEBC09A, height: 1.08, widthScale: 0.92, umb: 0x243B55 },
+    profile: { adult: true, style: 'security', cut: 'crop', shirt: 0x243B55, pants: 0x1D2A38, accent: 0x1E3349, winterColor: 0x1A2A3B, scarfColor: 0x3B6E94, hair: 0x231E1C, skin: 0xEBC09A, height: 1.08, widthScale: 0.92, umb: 0x243B55 },
   },
   {
     id: 'history', badge: '校史向导', place: '勤政楼 · 校史陈列馆', name: '勤政楼校史馆老师', x: 76, z: -76, ry: 0.1, suit: 0x8C4A52, isTeacher: true,
     text: '“勤政楼一楼就是校史陈列馆主馆：从 1014 年北宋跪象山学宫、1924 年西街创办县立初中，到 1930 年李青芝校长作《蓬溪中学校歌》，百年文脉全在这里。”',
     hint: '💡 寻访接力：勤政楼西侧紧挨着球顶天象馆，天文社同学正在门前等你呢！',
     nextId: 'planet', filter: F.admin,
-    profile: { style: 'longcoat', cut: 'bob', slim: true, glasses: true, handTote: true, shirt: 0x8C4A52, skirtColor: 0x8C4A52, winterColor: 0x5E3138, winterSkirtColor: 0x45262B, scarfColor: 0xE6DFD2, bagColor: 0x5C3328, hair: 0x221A16, skin: 0xF3CCB0, height: 1.03, umb: 0x8C4A52 },
+    profile: { adult: true, style: 'longcoat', cut: 'bob', slim: true, glasses: true, handTote: true, shirt: 0x8C4A52, skirtColor: 0x8C4A52, winterColor: 0x5E3138, winterSkirtColor: 0x45262B, scarfColor: 0xE6DFD2, bagColor: 0x5C3328, hair: 0x221A16, skin: 0xF3CCB0, height: 1.03, umb: 0x8C4A52 },
   },
   {
     id: 'planet', badge: '星空社团', place: '勤政楼西 · 天象馆', name: '天象馆天文社同学', x: 46, z: -78, ry: 0.3, suit: 0x3C6B8A, isTeacher: false,
@@ -5320,7 +5322,7 @@ const WALK_NPCS = [
     text: '“明谦楼和文杰楼中间那座标志性的外凸明黄弧面楼梯塔，全校一眼就能认出来！力学、电学、光学分组实验课全在这两栋楼里敲敲打打做出来的。”',
     hint: '💡 寻访接力：沿着书案路一路向北攀上全校海拔最高的四级台地，去沁馨苑食堂找干饭搭子！',
     nextId: 'canteen', filter: F.lab,
-    profile: { style: 'labcoat', cut: 'side', glasses: true, shirt: 0xEAEFF4, pants: 0x2A3544, winterColor: 0xCBD6E2, scarfColor: 0x3B6E94, hair: 0x231E1A, skin: 0xEDC29D, height: 1.08, widthScale: 0.92, umb: 0x4A6378 },
+    profile: { adult: true, style: 'labcoat', cut: 'side', glasses: true, shirt: 0xEAEFF4, pants: 0x2A3544, winterColor: 0xCBD6E2, scarfColor: 0x3B6E94, hair: 0x231E1A, skin: 0xEDC29D, height: 1.08, widthScale: 0.92, umb: 0x4A6378 },
   },
   {
     id: 'canteen', badge: '干饭先锋', place: '四级高台 · 沁馨苑食堂', name: '沁馨苑干饭搭子', x: -144, z: -118.2, ry: 0.6, suit: 0xC47464, isTeacher: false,
@@ -5334,7 +5336,7 @@ const WALK_NPCS = [
     text: '“西边高台上就是文凰居、栖梧居、文凤居三苑学生公寓，对面原怡园地块 2025 年刚投用了这栋五层橙红新综合楼！晚自习回来熄灯前，高台晚风最凉快。”',
     hint: '💡 寻访接力：往东穿过四片室外篮球场到波浪体育馆南门厅，篮球队长正在等你！',
     nextId: 'gym', filter: F.life,
-    profile: { style: 'longcoat', cut: 'bun', slim: true, shirt: 0x9B6252, skirtColor: 0x5E3E37, winterColor: 0x734538, winterSkirtColor: 0x452D28, scarfColor: 0xF0E4CF, accent: 0xE8BA4A, hair: 0x2B1E18, skin: 0xF3CCB0, height: 1.01, umb: 0x9B6252 },
+    profile: { adult: true, style: 'longcoat', cut: 'bun', slim: true, shirt: 0x9B6252, skirtColor: 0x5E3E37, winterColor: 0x734538, winterSkirtColor: 0x452D28, scarfColor: 0xF0E4CF, accent: 0xE8BA4A, hair: 0x2B1E18, skin: 0xF3CCB0, height: 1.01, umb: 0x9B6252 },
   },
   {
     id: 'gym', badge: '球场热浪', place: '波浪体育馆 · 篮球场', name: '波浪体育馆篮球队长', x: -44, z: 114, ry: -1.4, suit: 0x2E5C8A, isTeacher: false,
@@ -5348,7 +5350,7 @@ const WALK_NPCS = [
     text: '“2024 年刚完成大修的 400 米标准田径场，2026 年还承办了四川省「贡嘎杯」田径赛！周一清晨全校方阵升国旗，下午绿草坪上永远热火朝天。”',
     hint: '💡 寻访圆满彩蛋：聊齐全部 10 位蓬中楼前向导，即可解锁专属「蓬中全校通」金边朱砂明信片印章！',
     nextId: 'guard', filter: F.sports,
-    profile: { style: 'sport', cut: 'crop', shirt: 0xC44D36, pants: 0x252C36, winterColor: 0x8F3426, scarfColor: 0xE6DFD2, hair: 0x201B18, skin: 0xE9BB94, height: 1.08, widthScale: 0.92, whiteShoes: true, umb: 0xC44D36 },
+    profile: { adult: true, style: 'sport', cut: 'crop', shirt: 0xC44D36, pants: 0x252C36, winterColor: 0x8F3426, scarfColor: 0xE6DFD2, hair: 0x201B18, skin: 0xE9BB94, height: 1.08, widthScale: 0.92, whiteShoes: true, umb: 0xC44D36 },
   },
 ];
 
@@ -6478,7 +6480,7 @@ multiplayerUI = new PengxiMultiplayerUI({
 async function ensureParkourReady() {
   if (parkourSys) return parkourSys;
   if (!parkourInitPromise) {
-    parkourInitPromise = import('./js/parkour.js?v=33').then(({ PengxiParkourSystem }) => {
+    parkourInitPromise = import('./js/parkour.js?v=34').then(({ PengxiParkourSystem }) => {
       const sys = new PengxiParkourSystem({
         isBlocked: isParkourBlocked,
         groundYAt: getWalkGroundY,
@@ -8120,7 +8122,7 @@ function teleport(x,z,yaw=walkYaw) {
 }
 window.__pengxiDebug = Object.freeze({
   lod:()=>({...lod.stats(),batch:syncCampus.audit(),angles:openWindows.map(w=>w.piv.rotation.y)}),
-  snow:async()=> (await import('./js/snow-audit.js?v=33')).audit(campus,snowMeshes,snowSupports),
+  snow:async()=> (await import('./js/snow-audit.js?v=34')).audit(campus,snowMeshes,snowSupports),
   isWalkBlocked: (x, z, pad = 0.45) => isWalkBlocked(x, z, pad),
   getWalkGroundY: (x, z) => getWalkGroundY(x, z),
   returnBook: () => (returnBook ? returnBook.getState() : null),
@@ -8128,7 +8130,31 @@ window.__pengxiDebug = Object.freeze({
   closeReturnBook: () => { if (returnBook) returnBook.closeModal(); },
   triggerFullEgg: () => { if (returnBook) returnBook.triggerFullEgg(); },
   exitFullEgg: () => { if (returnBook) returnBook.exitAllPhotoStates(); },
-  setFantasy: (on) => { if (returnBook) { returnBook.scene.setFantasy(on); returnBook.syncMenuButtons(); } },
+  setFantasy: (on) => {
+    if (returnBook) {
+      returnBook.scene.setFantasy(on);
+      if (typeof animeCameos !== 'undefined' && animeCameos) animeCameos.setEnabled(on);
+      returnBook.syncMenuButtons();
+    }
+  },
+  getAnimeCameos: () => (typeof animeCameos !== 'undefined' && animeCameos ? animeCameos.getSnapshot() : null),
+  focusAnimeCameo: (id, dist = 2.8, sideOffset = 0.4) => {
+    if (typeof animeCameos === 'undefined' || !animeCameos) return null;
+    const a = animeCameos.actors.find((x) => x.def.id === id);
+    if (!a) return null;
+    if (walkOn) setWalk(false);
+    if (tourOn) setTour(false);
+    const p = a.built.root.position;
+    const yaw = a.built.root.rotation.y;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const localCam = new THREE.Vector3(p.x + fx * dist + rx * sideOffset, p.y + 1.32, p.z + fz * dist + rz * sideOffset).applyMatrix4(campus.matrixWorld);
+    const localTgt = new THREE.Vector3(p.x, p.y + 0.92, p.z).applyMatrix4(campus.matrixWorld);
+    camera.position.copy(localCam);
+    controls.target.copy(localTgt);
+    controls.update();
+    return { id, name: a.def.name, series: a.def.series, place: a.def.place, pos: [Number(p.x.toFixed(2)), Number(p.y.toFixed(2)), Number(p.z.toFixed(2))] };
+  },
   setParkourEnabled: (on) => setParkourModeEnabled(on),
   getParkourEnabled: () => parkourModeOn,
   setSpeedTier: (t) => setWalkSpeedTier(t),
@@ -8486,6 +8512,16 @@ const returnBook = installPengxiReturnBook({
 });
 returnBook.syncMenuButtons();
 
+// 蓬中 v34 热门动漫主角校园彩蛋（21 位四级台地主干道巡游 + 樱木花道室外篮球场实战 + 越前龙马田径场南红区网球实战，0 新增纹理）
+const animeCameos = new PengxiAnimeCameos({
+  campus,
+  initialEnabled: returnBook.getState().fantasy,
+  isBlocked: (x, z, pad = 0.32) => isWalkBlocked(x, z, pad),
+  groundYAt: getWalkGroundY,
+  getWeather: () => weatherMode,
+});
+returnBook.attachAnimeCameos(animeCameos);
+
 if ($('#walkReturnBtn')) $('#walkReturnBtn').addEventListener('click', (e) => {
   e.stopPropagation();
   closeAllWalkSidePanels();
@@ -8495,10 +8531,11 @@ if ($('#walkChildhoodToggleBtn')) $('#walkChildhoodToggleBtn').addEventListener(
   e.stopPropagation();
   const next = !returnBook.getState().fantasy;
   returnBook.scene.setFantasy(next);
+  animeCameos.setEnabled(next);
   try { localStorage.setItem('pengxi_childhood_on', next ? '1' : '0'); } catch (_) {}
   returnBook.syncMenuButtons();
   setWalkMoreOpen(false);
-  showWalkToast(next ? '✨ 已开启童年奇遇（20 位数码宝贝与神奇宝贝）' : '已关闭童年奇遇，恢复纯粹写实校园');
+  showWalkToast(next ? '✨ 已开启童年奇遇（20 位数码/神奇宝贝 + 23 位热门动漫主角）' : '已关闭童年奇遇，恢复纯粹写实校园');
 });
 if ($('#walkFullEggBtn')) $('#walkFullEggBtn').addEventListener('click', (e) => {
   e.stopPropagation();
@@ -8512,10 +8549,50 @@ if ($('#walkParkourToggleBtn')) $('#walkParkourToggleBtn').addEventListener('cli
   setWalkMoreOpen(false);
   showWalkToast(next ? '🪙 已开启校园跑酷彩蛋，去四级台地吃金币吧！' : '已切回安静逛校园（跑酷金币与图鉴进度永久保留）');
 });
+const duel = installDuel({
+  renderer,
+  scene,
+  campus,
+  syncCampus,
+  resize,
+  walkKeys,
+  origin: new THREE.Vector3(SOCCER_CX, GROUND_Y + 1.45, SOCCER_CZ),
+  hidden: [
+    mondayCeremonyGroup,
+    soccerBall,
+    ...soccerPlayers.map((p) => p.g),
+    petalMesh,
+    leafMesh,
+    snowFlakeMesh,
+    rainLines,
+    lightningBolt,
+    walkAvatar,
+  ],
+  captureCampusState: () => ({
+    camPos: camera.position.clone(),
+    target: controls.target.clone(),
+    fov: camera.fov,
+    tourOn,
+    walkOn,
+    paused,
+  }),
+  restoreCampusState: (st) => {
+    if (!st) return;
+    camera.position.copy(st.camPos);
+    controls.target.copy(st.target);
+    camera.fov = st.fov;
+    camera.updateProjectionMatrix();
+    controls.update();
+    tourOn = st.tourOn;
+    paused = st.paused;
+    updateTourBar();
+  },
+});
 let lastNow = performance.now(), animMs = 0;
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
+  if (duel.draw(now)) return;
   const dtSim = paused ? 0 : dt * speedMult;
   animMs += dtSim * 1000;
   if (!paused) { simMin += dtSim * 0.9; if (simMin >= 1380) { simMin = 420; setDay(simDay + 1, false); } }
@@ -8738,7 +8815,8 @@ function animate(now) {
       npc.curYaw += nyDiff * Math.min(1, dt * 5.5);
       npc.mesh.rotation.y = npc.curYaw;
       if (npc.isNear && npc.activeNear) {
-        poseGuide(npc.activeNear, secT + i * 0.7, npc.waveAmt, npc.profile);
+        const isTalking = Boolean(activeDialogNpc && activeDialogNpc.id === npc.id && npcModal && !npcModal.hidden);
+        poseGuide(npc.activeNear, secT + i * 0.7, npc.waveAmt, { ...npc.profile, near: playerDist < 12.5, talking: isTalking });
       }
       if (npc.badgeEl) {
         if (!walkOn || !cW || !cH || playerDist > 76) {
@@ -9068,6 +9146,9 @@ function animate(now) {
 
   campus.updateMatrixWorld(true);
   if (returnBook) returnBook.updateFrame(dt, now * 0.001);
+  if ($('#view-campus').classList.contains('active')) {
+    animeCameos.update(dt, animMs * 0.001);
+  }
   if (walkOn) {
     updateWalkOrbit(dt);
     const roleCfg = getActiveWalkRole();
@@ -9439,6 +9520,12 @@ updateClockUI(simMin);
 updateTourBar();
 $('#loading').style.display = 'none';
 requestAnimationFrame(animate);
+{
+  const duelEntry = new URLSearchParams(location.search).get('duel');
+  if (duelEntry === '1' || duelEntry === 'show') {
+    requestAnimationFrame(() => duel.open(duelEntry === 'show'));
+  }
+}
 
 /* ---------- 极轻校园背景轻音乐（《水边的阿狄丽娜》与《起风了》交替循环，含清晰播放/暂停与独立静音键） ---------- */
 {

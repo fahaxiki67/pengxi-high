@@ -1,6 +1,6 @@
 // 蓬溪中学 · 多学段多班级「🎞 同学回忆」独立暗号暗房墙
 // 支持蓬溪 5 阶段筛选、去技术腔画册人话、中文输入法防误提交、各班独立 AES-256-GCM 加密隔离、URL 直达与 .pxclass.json 本地建包/导入即看
-import { MODEL_CONTRIBUTE_FORM_URL, DOUYIN_PROFILE_URL, DOUYIN_HANDLE, copyPlainText } from './contribute.js?v=33';
+import { MODEL_CONTRIBUTE_FORM_URL, DOUYIN_PROFILE_URL, DOUYIN_HANDLE, copyPlainText } from './contribute.js?v=34';
 
 const ASSET_VER = '28';
 const VERIFY_PREFIX = 'PENGXI_ALUMNI_OK';

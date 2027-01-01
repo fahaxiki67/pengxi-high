@@ -1,7 +1,7 @@
-// 蓬溪中学雕塑级程序化人物模块：统一面向 +Z、脚底精准落于 y=0、全顶点色 0 新增纹理。
-// 覆盖 8 位漫步主角、10 位楼前向导（含远景 40 面代理）及全校师生共享平滑放样几何。
+// 蓬溪中学雕塑级程序化人物模块（v34 吸收盐外微表情与教师精模升级）：统一面向 +Z、脚底精准落于 y=0、全顶点色 0 新增纹理。
+// 覆盖 8 位漫步主角、10 位楼前向导（含远景 40 面代理）、超市店员及全校师生共享平滑放样几何与动态面部表情。
 import * as T from 'three';
-import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=33';
+import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=34';
 
 const clothMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
 const ivory = 0xfff6e7;
@@ -110,22 +110,18 @@ function portrait(node, p) {
     skin
   );
 
-  // 双耳、腮红、有神圆豆眼与高光、自然弯眉、可选眼镜
+  // 双耳、腮红（学生）、鼻梁与可选眼镜（静态基底）；眼/眉/唇改为轻量化可动表情子组（0 新增纹理）
   for (const s of [-1, 1]) {
     b.oval(skin, s * 0.155, -0.032, -0.002, 0.031, 0.045, 0.026);
     b.oval(0xd98971, s * 0.165, -0.035, 0.016, 0.013, 0.023, 0.008);
-    b.oval(0xe99d83, s * 0.091, -0.071, 0.123, 0.026, 0.011, 0.007, s * -0.12);
-    b.oval(ink, s * 0.063, -0.026, 0.142, 0.014, 0.023, 0.009);
-    b.oval(ivory, s * 0.063 - 0.003, -0.018, 0.15, 0.0046, 0.005, 0.002);
-    b.trim(hair, [[s * 0.036, 0.014, 0.152], [s * 0.064, 0.022, 0.143], [s * 0.09, 0.017, 0.132]], 0.005);
+    if (!p.adult) b.oval(0xe99d83, s * 0.091, -0.071, 0.123, 0.026, 0.011, 0.007, s * -0.12);
     if (glasses) {
-      b.add(new T.TorusGeometry(0.046, 0.005, 6, 24).scale(1.16, 0.95, 1), ink, s * 0.066, -0.027, 0.158, 0, s * 0.22);
+      b.add(new T.TorusGeometry(0.046, p.adult ? .0035 : .005, 6, 24).scale(1.16, p.adult ? .77 : .95, 1), ink, s * 0.066, -0.027, 0.158, 0, s * 0.22);
       b.trim(ink, [[s * 0.116, -0.02, 0.147], [s * 0.164, -0.013, 0.064], [s * 0.17, 0.002, -0.018]], 0.004);
     }
   }
   if (glasses) b.trim(ink, [[-0.016, -0.019, 0.166], [0, -0.014, 0.169], [0.016, -0.019, 0.166]], 0.0045);
   b.oval(mix(skin, 0xe59779, 0.4), 0, -0.056, 0.149, 0.014, 0.013, 0.012);
-  b.trim(0x914f44, [[-0.029, -0.093, 0.14], [0, -0.102, 0.14], [0.029, -0.093, 0.14]], 0.0046);
 
   // 后脑到前额的连续发际线、侧分刘海与鬓角
   b.add(
@@ -200,10 +196,57 @@ function portrait(node, p) {
     }
   }
   b.mount(node);
+
+  // 可动面部表情子组（双目眨眼 + 眉毛微动 + 常态/微笑唇形，全共享 clothMat，0 新增纹理）
+  const eyes = at(node, 0, -0.026, 0);
+  const eb = new Batch();
+  const eyeCol = p.adult ? 0x262028 : ink;
+  const lidCol = mix(hair, 0x3b2c26, 0.25);
+  for (const s of [-1, 1]) {
+    if (p.adult) {
+      // 成人老师温和杏眼：柔和眼白衬底 + 深棕黑虹膜 + 上眼睑弧线 + 灵动高光
+      eb.oval(0xf7efe4, s * 0.062, 0, 0.138, 0.023, 0.013, 0.008);
+      eb.oval(eyeCol, s * 0.062, -0.001, 0.143, 0.0145, 0.0135, 0.008);
+      eb.oval(ivory, s * 0.062 - 0.004, 0.004, 0.150, 0.0042, 0.0042, 0.002);
+      eb.trim(lidCol, [[s * 0.038, 0.005, 0.148], [s * 0.063, 0.014, 0.145], [s * 0.087, 0.004, 0.137]], 0.0034);
+    } else {
+      eb.oval(eyeCol, s * 0.063, 0, 0.142, 0.014, 0.023, 0.009);
+      eb.oval(ivory, s * 0.063 - 0.003, 0.008, 0.150, 0.0046, 0.005, 0.002);
+    }
+  }
+  eb.mount(eyes, false);
+
+  const brows = at(node, 0, 0.018, 0);
+  const bb = new Batch();
+  const browLift = p.style === 'sport' ? 0.006 : (p.slim ? 0.004 : 0.001);
+  const browThick = p.adult && !p.slim ? 0.0054 : 0.0046;
+  for (const s of [-1, 1]) {
+    bb.trim(hair, [
+      [s * 0.035, -0.003, 0.152],
+      [s * 0.064, 0.005 + browLift, 0.144],
+      [s * 0.091, 0.001 + (p.style === 'sport' ? 0.004 : -0.002), 0.132],
+    ], browThick);
+  }
+  bb.mount(brows, false);
+
+  const mouth = at(node, 0, -0.096, 0);
+  const lipCol = p.adult ? (p.slim ? 0xb45c58 : 0x9b5a4d) : 0x914f44;
+  const mbNorm = new Batch();
+  mbNorm.trim(lipCol, [[-0.026, 0.003, 0.141], [0, -0.004, 0.143], [0.026, 0.003, 0.141]], 0.0044);
+  const mouthNormal = mbNorm.mount(mouth, false);
+
+  const mbSmile = new Batch();
+  mbSmile.trim(lipCol, [[-0.033, 0.008, 0.139], [-0.014, -0.004, 0.143], [0, -0.007, 0.144], [0.014, -0.004, 0.143], [0.033, 0.008, 0.139]], 0.0048);
+  mbSmile.oval(0xfcf6ec, 0, 0.0005, 0.140, 0.016, 0.0045, 0.004);
+  const mouthSmile = mbSmile.mount(mouth, false);
+  mouthSmile.visible = false;
+
+  const seed = (((p.shirt || 0) * 13 + (p.hair || 0) * 7 + (p.height || 1) * 100) % 97) * 0.17;
+  return { eyes, brows, mouth, mouthNormal, mouthSmile, blinkSeed: seed };
 }
 
 function rucksack(b, p) {
-  const c = p.bagColor || p.accent || 0x244f45;
+  const c = p.bagColor || p.accent || 0x29466b;
   const edge = dark(c, 0.5);
   const flap = mix(c, 0xb8c5d8, 0.12);
   for (const s of [-1, 1]) {
@@ -228,11 +271,12 @@ function rucksack(b, p) {
   b.panel(tan, 0, 0.075, -0.208, 0.34, 0.057, 0.152);
 }
 
-// 蓬中女生披肩长发专属：斜挎肩带 + 侧挎翻盖书包（后背零穿模）
+// 盐外女生黑长直专属：斜挎肩带 + 侧挎翻盖书包
 function sidebag(b, p) {
-  const c = p.bagColor || 0xb68a5a;
+  const c = p.bagColor || 0xc8a77e;
   const strap = dark(c, 0.42);
   const flap = mix(c, ivory, 0.26);
+  // 从左肩斜跨过胸前至右胯，再从右胯绕回背后左肩
   b.trim(strap, [[-0.135, 0.515, 0.045], [-0.04, 0.35, 0.145], [0.12, 0.16, 0.145], [0.225, 0.04, 0.02]], 0.015);
   b.trim(strap, [[-0.135, 0.515, -0.045], [-0.03, 0.33, -0.145], [0.12, 0.14, -0.145], [0.225, 0.04, -0.02]], 0.015);
   b.panel(c, 0.245, -0.03, -0.01, 0.105, 0.25, 0.24);
@@ -284,6 +328,21 @@ function jacket(node, p, hemPivot, season) {
     }
   }
 
+  // 档案里的蓝肩白衫。胸前用两道彩条示意布章，合并进衣身网格。
+  if (p.uniform && !isWin) {
+    const blue = p.uniform;
+    for (const side of [-1,1]) {
+      b.trim(blue, [[side*.055,.517,.085],[side*.122,.475,.101],[side*(w-.004),.407,.055]], .025);
+      b.trim(blue, [[side*.055,.517,-.072],[side*.112,.477,-.104],[side*(w-.004),.41,-.058]], .024);
+      b.trim(blue, [[side*(w-.026),.34,.087],[side*(w-.046),.18,.084],[side*(w-.025),.016,.095]],.013);
+    }
+    b.oval(blue,-.085,.337,.133,.037,.04,.009);
+    b.oval(ivory,-.085,.337,.14,.028,.031,.006);
+    b.panel(0xb44434,-.092,.337,.147,.009,.032,.004,.4);
+    b.panel(blue,-.077,.337,.147,.009,.036,.004,-.38);
+    for(let i=0;i<2;i++) b.oval(blue,0,.394-i*.045,.134,.007,.007,.005);
+  }
+
   // 书包 / 侧挎包
   if (p.bagType === 'sidebag') {
     sidebag(b, p);
@@ -291,11 +350,11 @@ function jacket(node, p, hemPivot, season) {
     rucksack(b, p);
   }
 
-  // 独立裙摆 / 套装裙 / 实验服下摆（挂在 hemPivot 走路防穿腿）
+  // 独立裙摆 / 套装裙 / 大衣下摆（挂在 hemPivot 走路防穿腿）
   if (style === 'skirt' || style === 'labcoat' || style === 'longcoat') {
     const hem = new Batch();
     const isSkirt = style === 'skirt';
-    const low = isSkirt ? -0.228 : -0.195;
+    const low = p.adult && style === "longcoat" ? -.342 : (isSkirt ? -0.228 : -0.195);
     const cc = isWin && p.winterSkirtColor ? p.winterSkirtColor : (p.skirtColor || c);
     hem.add(
       loft([
@@ -308,6 +367,7 @@ function jacket(node, p, hemPivot, season) {
     );
     hem.add(loft([[0.07, w * 1.15, 0.162 * puff], [0.109, w * 1.105, 0.151 * puff]], 20, 0.8), style === 'longcoat' ? 0x6b4736 : dark(cc));
     if (isSkirt) {
+      // 盐外校服百褶裙经典白底滚边
       const trimCol = p.skirtTrim !== undefined ? p.skirtTrim : 0xf5f2ea;
       hem.add(
         loft([[low + 0.002, 0.261, 0.217], [low + 0.017, 0.261, 0.217]], 24, 0.83, (co) => -0.03 * Math.abs(co)),
@@ -322,6 +382,11 @@ function jacket(node, p, hemPivot, season) {
     hem.mount(hemPivot);
   }
 
+  if (p.adult && formal) {
+    b.panel(0xd9e2dc,.122,.343,.121,.063,.047,.009);
+    b.panel(0x446d72,.122,.353,.128,.063,.013,.004);
+    b.panel(0xc9a25f,.127,.332,.128,.03,.005,.004);
+  }
   if (formal) {
     b.add(loft([[0.266, 0.012, 0.015, 0, 0.124 * puff], [0.486, 0.091, 0.026, 0, 0.102 * puff], [0.518, 0.069, 0.027, 0, 0.082 * puff]], 12), p.innerColor || ivory);
     for (const s of [-1, 1]) b.panel(mix(c, ivory, 0.18), s * 0.058, 0.397, 0.125 * puff, 0.049, 0.27, 0.026, -s * 0.41);
@@ -329,6 +394,7 @@ function jacket(node, p, hemPivot, season) {
       b.panel(style === 'security' ? 0x1b2b3e : (p.tieColor || 0x923941), 0, 0.411, 0.14 * puff, 0.033, 0.176, 0.014);
     }
     if (style === 'security') {
+      // 保安双胸袋、肩章与工号徽章
       for (const s of [-1, 1]) {
         b.panel(mix(c, ivory, 0.14), s * 0.105, 0.32, 0.132 * puff, 0.072, 0.072, 0.016);
         b.panel(brass, s * 0.155, 0.495, 0, 0.082, 0.016, 0.044, -s * 0.12);
@@ -342,6 +408,7 @@ function jacket(node, p, hemPivot, season) {
     }
     for (let j = 0; j < 3; j++) b.oval(style === 'labcoat' ? 0x9facbe : brass, 0, 0.225 - j * 0.071, 0.135 * puff, 0.012, 0.012, 0.007);
   } else if (style === 'sport') {
+    // 操场体育老师：拉链运动外套 + 胸前白条纹 + 颈部银哨挂绳
     b.trim(ivory, [[0, 0.02, 0.145 * puff], [0, 0.22, 0.128 * puff], [0, 0.49, 0.112 * puff]], 0.007);
     for (const s of [-1, 1]) {
       b.panel(ivory, s * 0.115, 0.33, 0.132 * puff, 0.075, 0.022, 0.012);
@@ -352,12 +419,12 @@ function jacket(node, p, hemPivot, season) {
     for (const s of [-1, 1]) b.trim(accent, [[s * 0.084, 0.52, 0.075], [s * 0.062, 0.41, 0.136 * puff], [0, 0.282, 0.14 * puff]], 0.008);
     b.panel(accent, 0, 0.243, 0.143 * puff, 0.099, 0.088, 0.014);
     b.panel(ivory, 0, 0.235, 0.155 * puff, 0.079, 0.048, 0.008);
-  } else if (style !== 'skirt') {
+  } else if (style !== 'skirt' && !p.uniform) {
     b.trim(edge, [[0, 0.015, 0.145 * puff], [0, 0.19, 0.122 * puff], [0, 0.36, 0.135 * puff], [0, 0.5, 0.107 * puff]], 0.005);
     b.panel(brass, 0, 0.451, 0.14 * puff, 0.017, 0.045, 0.013);
   }
 
-  // 冬雪立体彩色围巾
+  // 冬雪立体彩色围巾（环绕领口 + 胸前自然垂落一截）
   if (isWin) {
     const sc = p.scarfColor || (p.slim ? 0xc93832 : 0xe8ba4a);
     b.add(loft([[0.488, 0.135, 0.125], [0.535, 0.142, 0.132], [0.582, 0.128, 0.118]], 18), sc);
@@ -380,6 +447,11 @@ function limbs(hips, torso, p, s, season) {
   const fore = new Batch();
 
   sleeve.add(loft([[-0.303, 0.061, 0.063], [-0.26, 0.064, 0.067], [-0.08, 0.074, 0.079], [0, 0.074, 0.073], [0.045, 0.057, 0.056], [0.065, 0.025, 0.027]], 12), c);
+  if (p.uniform && !isWin) {
+    sleeve.add(loft([[-.272,.066,.071],[-.25,.068,.073],[-.08,.077,.082],[0,.076,.076],[.045,.058,.059],[.067,.026,.029]],12),p.uniform);
+    sleeve.add(loft([[-.257,.069,.074],[-.242,.07,.075]],12),ivory);
+    sleeve.panel(ivory,s*.073,-.112,0,.009,.18,.031);
+  }
   if (p.style === 'sport') {
     sleeve.panel(ivory, s * 0.066, -0.13, 0, 0.014, 0.22, 0.028);
   }
@@ -391,6 +463,7 @@ function limbs(hips, torso, p, s, season) {
   fore.oval(p.skin, 0, -0.29, 0.007, 0.048, 0.076, 0.052);
   fore.oval(p.skin, -s * 0.029, -0.279, 0.044, 0.023, 0.039, 0.024);
 
+  // 男老师公文包 / 女老师优雅手包 / 向导抱书
   if (s < 0 && p.style === 'briefcase') {
     const leather = p.bagColor || p.accent || 0x5c3621;
     fore.trim(leather, [[0, -0.397, -0.066], [0, -0.306, -0.055], [0, -0.306, 0.055], [0, -0.397, 0.066]], 0.014);
@@ -413,7 +486,7 @@ function limbs(hips, torso, p, s, season) {
   sleeve.mount(arm);
   fore.mount(elbow);
 
-  // 双腿与鞋袜
+  // 双腿与鞋袜（女生裙装盛夏/春秋露小腿配小白袜，冬雪自动换深色修身打底裤）
   const leg = at(hips, s * 0.093);
   const knee = at(leg, 0, -0.366);
   const thigh = new Batch();
@@ -425,6 +498,7 @@ function limbs(hips, torso, p, s, season) {
   thigh.add(loft([[-0.409, 0.061, 0.064], [-0.37, 0.078, 0.079], [-0.21, 0.085, 0.092], [-0.04, 0.09, 0.102], [0.046, 0.076, 0.075]], 12, 0.85), legCol);
   shin.add(loft([[-0.335, 0.065, 0.071], [-0.295, 0.069, 0.075], [-0.143, 0.077, 0.088, 0, -0.009], [-0.025, 0.075, 0.078], [0.015, 0.07, 0.072]], 12, 0.85), legCol);
   if (bareLeg && p.style === 'skirt') {
+    // 盐外女生经典纯白短袜
     shin.add(loft([[-0.335, 0.068, 0.074], [-0.24, 0.072, 0.078], [-0.215, 0.074, 0.08]], 12), ivory);
   } else {
     shin.add(loft([[-0.322, 0.071, 0.076], [-0.29, 0.073, 0.078]], 12), mix(legCol, 0xffffff, 0.06));
@@ -440,6 +514,10 @@ function limbs(hips, torso, p, s, season) {
     shin.panel(ivory, 0, -0.355, -0.099, 0.064, 0.043, 0.019);
     shin.panel(ivory, 0, -0.348, 0.125, 0.098, 0.013, 0.026);
   }
+  if(p.uniform && !isSkirtOrDress && !isWin){
+    thigh.trim(ivory,[[s*.085,-.042,0],[s*.084,-.22,0],[s*.076,-.37,0]],.009);
+    shin.trim(ivory,[[s*.074,-.012,0],[s*.078,-.15,-.006],[s*.07,-.304,0]],.009);
+  }
   thigh.mount(leg);
   shin.mount(knee);
   return { s, arm, elbow, leg, knee };
@@ -453,7 +531,8 @@ export function makePerson(p, season = 'summer') {
   const sx = p.widthScale || 0.88;
   model.scale.set(sx, p.height || 0.96, sx);
 
-  portrait(head, p);
+  if (p.adult) head.scale.set(.82, .88, .84);
+  const face = portrait(head, p);
   const hemPivot = at(pivot);
   jacket(torso, p, hemPivot, season);
   const sides = [-1, 1].map((s) => limbs(pivot, torso, p, s, season));
@@ -495,7 +574,7 @@ export function makePerson(p, season = 'summer') {
     });
   }
 
-  return { model, pivot, torso, head, sides, tail, twinTails, hemPivot, season };
+  return { model, pivot, torso, head, face, sides, tail, twinTails, hemPivot, season };
 }
 
 // 顶点透明度脚底软阴影（0 新增纹理，跳跃时留在地面并随腾空高度自然淡化缩放）
@@ -518,7 +597,29 @@ export function makeFootShadow(radius = 0.42) {
   return mesh;
 }
 
-// 正向 +Z：地面 4× 冲刺切入前倾俯身与双臂后伸火影跑姿势，空中支持第 3 跳 360° 前空翻
+// 轻量化自然面部表情驱动（错峰自然眨眼 + 迎宾微笑 + 交谈微动，0 新增纹理）
+export function poseFace(person, t, opts = {}) {
+  const f = person?.face;
+  if (!f) return;
+  const smile = Math.max(0, Math.min(1, opts.smile || 0));
+  const talking = Boolean(opts.talking);
+  const focus = Math.max(0, Math.min(1, opts.focus || 0));
+  const period = 3.8 + (f.blinkSeed % 2.1);
+  const cyc = (t + f.blinkSeed) % period;
+  const blink = (cyc < 0.14) ? Math.sin((cyc / 0.14) * Math.PI) : 0;
+  const eyeScaleY = Math.max(0.11, (1 - smile * 0.16) * (1 - blink * 0.88));
+  f.eyes.scale.y = eyeScaleY;
+  f.brows.position.y = 0.018 + smile * 0.0055 - focus * 0.003 + (talking ? 0.002 * Math.sin(t * 5.2) : 0);
+  const showSmile = smile > 0.34 || talking;
+  f.mouthNormal.visible = !showSmile;
+  f.mouthSmile.visible = showSmile;
+  if (showSmile) {
+    const talkPulse = talking ? (0.88 + 0.34 * Math.abs(Math.sin(t * 7.8))) : (0.94 + 0.08 * smile);
+    f.mouthSmile.scale.set(0.95 + 0.10 * smile, talkPulse, 1);
+  }
+}
+
+// 正向 +Z：肩关节绕 X 正转带双臂自然向后斜伸，地面 2× 冲刺切入火影跑前倾姿势
 export function poseWalk(person, phase, move, run, air, flip, clock, coat = false) {
   const { pivot, torso, head, sides, tail, twinTails, hemPivot } = person;
   const stride = Math.sin(phase);
@@ -533,17 +634,18 @@ export function poseWalk(person, phase, move, run, air, flip, clock, coat = fals
     hemPivot.scale.z = 1 + step * (0.085 + 0.15 * run) * Math.abs(stride) + 0.46 * air;
   }
 
-  const lean = 0.057 * step + run * (0.64 + 0.025 * beat) + air * 0.13;
+  const lean = 0.057 * step + run * (0.62 + 0.025 * beat) + air * 0.13;
   torso.rotation.set(lean, 0.105 * step * stride * (1 - run * 0.7), 0.037 * step * stride);
   head.rotation.set(-lean * 0.76, -torso.rotation.y * 0.65, -torso.rotation.z * 0.72);
+  poseFace(person, clock, { smile: move > 0.2 ? 0.22 : 0.12 });
 
   if (tail) {
-    tail.rotation.x = -0.14 - 0.14 * move - 0.75 * run + 0.11 * beat * step;
+    tail.rotation.x = -0.14 - 0.14 * move - 0.73 * run + 0.11 * beat * step;
     tail.rotation.z = stride * 0.12 * step;
   }
   if (twinTails) {
     for (const { s, node } of twinTails) {
-      node.rotation.x = -0.08 - 0.12 * move - 0.68 * run + 0.09 * beat * step;
+      node.rotation.x = -0.08 - 0.12 * move - 0.66 * run + 0.09 * beat * step;
       node.rotation.z = s * (0.06 + 0.18 * run) + stride * 0.13 * step;
     }
   }
@@ -555,25 +657,164 @@ export function poseWalk(person, phase, move, run, air, flip, clock, coat = fals
     leg.rotation.x = step * (-swing * (drive + run * (coat ? 0.11 : 0.29)) - 0.07 - run * (coat ? 0.1 : 0.25)) + air * (s < 0 ? -0.95 : 0.34);
     knee.rotation.x = 0.055 + step * (0.12 + bend * (0.48 + 0.88 * run)) + air * (s < 0 ? 0.9 : 1.1);
     const sweep = swing * 0.41 * step + 0.06;
-    arm.rotation.x = sweep * (1 - run - air) + run * (1.08 + 0.052 * beat + s * 0.034 * stride) - air * 1.19;
+    arm.rotation.x = sweep * (1 - run - air) + run * (1.06 + 0.052 * beat + s * 0.034 * stride) - air * 1.19;
     arm.rotation.z = s * (0.098 + run * 0.32 + air * 0.44);
     elbow.rotation.x = -0.15 - 0.19 * step * (1 - run) + run * 0.09 - air * 0.27;
   }
 }
 
-// 10 位楼前向导呼吸与近身屈肘挥手迎宾
+// 10 位楼前向导（含 8 位老师）：分岗位自然日常动作 + 迎宾微笑招手 + 交谈神态
 export function poseGuide(person, t, wave, opts = {}) {
-  person.head.rotation.set(0.035 * Math.sin(t * 2), 0.08 * Math.sin(t), -0.07 * wave);
-  person.torso.rotation.y = 0.034 * Math.sin(t * 1.3);
-  if (person.tail) person.tail.rotation.z = 0.05 * Math.sin(t * 1.8);
+  const style = opts.style || '';
+  const talking = Boolean(opts.talking);
+  const near = Boolean(opts.near) || wave > 0.05 || talking;
+  const breath = Math.sin(t * 2.1);
+  const sway = Math.sin(t * 0.72);
+  // 每 11 秒触发一次持续约 3.2 秒的岗位生活微动作（避开正在打招呼瞬间）
+  const idleSlot = ((t * 0.9 + (person.face?.blinkSeed || 0)) % 11.2);
+  const rawAct = idleSlot < 3.2 ? Math.sin((idleSlot / 3.2) * Math.PI) : 0;
+  const act = rawAct * (1 - Math.min(1, wave * 1.4)) * (talking ? 0.2 : 1);
+
+  person.pivot.position.y = 0.795 + 0.0045 * breath;
+  person.torso.rotation.set(
+    0.015 * breath + (talking ? 0.025 * Math.sin(t * 2.6) : 0),
+    0.048 * sway * (1 - wave * 0.6),
+    0.014 * Math.sin(t * 0.55)
+  );
+  // 站姿重心微调
+  for (const { s, leg, knee } of person.sides) {
+    leg.rotation.set(0.018 * s * sway, 0, s * 0.025);
+    knee.rotation.set(0.045 + Math.max(0, -s * sway) * 0.04, 0, 0);
+  }
+
+  let headPitch = 0.028 * Math.sin(t * 1.6);
+  let headYaw = (near ? 0.035 : 0.14) * Math.sin(t * 0.68);
+  let headRoll = -0.055 * wave + (talking ? 0.03 * Math.sin(t * 1.9) : 0);
+  let focusAmt = 0;
+
+  if (style === 'briefcase' && act > 0.02) {
+    // 班主任：轻抬右手推眼镜 / 端详看表
+    headPitch += 0.06 * act;
+    focusAmt = act;
+  } else if (style === 'book' && act > 0.02) {
+    // 捧书学姐：低头看书页
+    headPitch += 0.16 * act;
+    focusAmt = act;
+  } else if (style === 'sport' && act > 0.02) {
+    // 体育老师：巡视操场左右环望
+    headYaw += 0.22 * Math.sin(t * 1.5) * act;
+  } else if (style === 'skirt' && act > 0.02) {
+    // 幼教/附小老师：温柔微歪头微笑
+    headRoll += 0.09 * act;
+  }
+  if (wave > 0.04) {
+    headPitch += wave * 0.055 * (1 + Math.sin(t * 4.2));
+  }
+  if (talking) {
+    headPitch += 0.045 * Math.sin(t * 3.4);
+  }
+  person.head.rotation.set(headPitch, headYaw, headRoll);
+  poseFace(person, t, {
+    smile: Math.max(wave, talking ? 0.92 : (near ? 0.58 : (style === 'skirt' || style === 'badge' ? 0.38 : 0.18))),
+    talking,
+    focus: focusAmt,
+  });
+
+  if (person.tail) person.tail.rotation.z = 0.05 * Math.sin(t * 1.8) + 0.04 * headRoll;
   if (person.twinTails) {
-    for (const { s, node } of person.twinTails) node.rotation.z = s * 0.06 + 0.04 * Math.sin(t * 1.8);
+    for (const { s, node } of person.twinTails) node.rotation.z = s * 0.05 + 0.04 * Math.sin(t * 1.8);
   }
+
   for (const { s, arm, elbow } of person.sides) {
-    const w = s > 0 ? wave : 0;
-    arm.rotation.set(-0.06 - w * 0.36, 0, s * (0.105 + 1.29 * w));
-    elbow.rotation.set(opts.style === 'book' && s < 0 ? -1.12 : -0.15, 0, w * (1.43 + 0.31 * Math.sin(t * 7.2)));
+    const isRight = s > 0;
+    const w = isRight ? wave : 0;
+    if (['briefcase', 'longcoat', 'sport', 'badge', 'skirt', 'security'].includes(style)) {
+      // 默认自然放松臂姿
+      let ax = 0.05 + 0.02 * breath;
+      let ay = 0;
+      let az = s * (0.095 + 0.015 * breath);
+      let ex = -0.18 - 0.03 * breath;
+      let ey = 0;
+      let ez = 0;
+
+      // 分岗位待机日常动作
+      if (style === 'briefcase') {
+        if (!isRight) { ax = 0.04; az = -0.12; ex = -0.12; } // 左手提公文包
+        else if (act > 0.01) {
+          // 右手自然抬起轻扶眼镜或看表
+          ax -= 1.05 * act; ay += 0.24 * act; az += 0.18 * act;
+          ex -= 1.25 * act; ey -= 0.22 * act;
+        }
+      } else if (style === 'longcoat') {
+        if (!isRight) { ax = -0.14; az = -0.13; ex = -0.42; } // 左手优雅轻挽手包/交叠
+        else if (act > 0.01) {
+          // 右手轻抬至胸侧温和示意
+          ax -= 0.56 * act; ay -= 0.16 * act; az += 0.22 * act;
+          ex -= 0.78 * act; ez += 0.18 * act;
+        }
+      } else if (style === 'sport') {
+        // 体育老师：左手轻叉腰，右手周期看秒表/吹哨手势
+        if (!isRight) { ax = 0.08 * act; az = -0.14 - 0.24 * act; ex = -0.22 - 0.85 * act; ey = -0.35 * act; }
+        else if (act > 0.01) {
+          ax -= 0.78 * act; ay -= 0.22 * act; az += 0.22 * act;
+          ex -= 1.12 * act;
+        }
+      } else if (style === 'badge') {
+        // 双语女老师：自然手势交流
+        if (!isRight) { ax = -0.20 - 0.12 * act; az = -0.11; ex = -0.58 - 0.18 * act; ey = -0.24; }
+        else { ax = -0.18 - 0.28 * act; az = 0.11 + 0.16 * act; ex = -0.52 - 0.34 * act; ey = 0.22; }
+      } else if (style === 'skirt') {
+        // 幼教/附小老师：温柔身前合手或轻挥
+        if (!isRight) { ax = -0.22; az = -0.10; ex = -0.55; ey = -0.25; }
+        else if (act > 0.01) { ax -= 0.52 * act; az += 0.28 * act; ex -= 0.82 * act; ez += 0.24 * Math.sin(t * 4.5) * act; }
+      } else if (style === 'security') {
+        // 校门保安大叔：左手稳扶腰际，右手周期温和摆手指挥通行
+        if (!isRight) { ax = 0.14; az = -0.18; ex = -0.45; }
+        else if (act > 0.01) { ax -= 0.66 * act; az += 0.32 * act; ex -= 0.88 * act; ez += 0.22 * Math.sin(t * 3.8) * act; }
+      }
+
+      // 交谈中温和交流手势
+      if (talking && isRight && w < 0.2) {
+        const g = 0.5 + 0.5 * Math.sin(t * 2.8);
+        ax = ax * 0.4 + (-0.42 - 0.14 * g) * 0.6;
+        az = az * 0.4 + (0.20 + 0.08 * g) * 0.6;
+        ex = ex * 0.4 + (-0.76 - 0.18 * g) * 0.6;
+      }
+
+      // 迎宾招手覆盖（自然柔缓，1.8 秒后平滑落回）
+      if (w > 0.005) {
+        const waveAx = 0.04 - 0.78 * w;
+        const waveAy = 0.14 * w;
+        const waveAz = s * (0.12 + 0.62 * w);
+        const waveEx = -0.18 - 1.48 * w;
+        const waveEy = 0.16 * w;
+        const waveEz = w * (0.58 + 0.24 * Math.sin(t * 6.2));
+        ax = ax * (1 - w) + waveAx * w;
+        ay = ay * (1 - w) + waveAy * w;
+        az = az * (1 - w) + waveAz * w;
+        ex = ex * (1 - w) + waveEx * w;
+        ey = ey * (1 - w) + waveEy * w;
+        ez = ez * (1 - w) + waveEz * w;
+      }
+
+      arm.rotation.set(ax, ay, az);
+      elbow.rotation.set(ex, ey, ez);
+      continue;
+    }
+
+    // 学生向导（泳池学姐 / 食堂学长）
+    arm.rotation.set(-0.06 - w * 0.36 - (talking && isRight ? 0.24 : 0), 0, s * (0.105 + 1.24 * w));
+    elbow.rotation.set(style === 'book' && s < 0 ? -1.12 - 0.06 * act : -0.15 - (talking && isRight ? 0.45 : 0), 0, w * (1.38 + 0.28 * Math.sin(t * 7.0)));
   }
+}
+
+// 校内值班/驻足老师自然待机动作（替代僵硬站桩）
+export function poseStaffIdle(person, t, opts = {}) {
+  poseGuide(person, t, opts.wave || 0, {
+    style: opts.style || 'briefcase',
+    near: Boolean(opts.near),
+    talking: false,
+  });
 }
 
 // 远景向导 40 面轻量代理（0 新增纹理，与近景精模无缝衔接）

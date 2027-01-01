@@ -2,7 +2,7 @@
 // 严格 0 新增 WebGL 纹理：采用平滑放样 loft + ExtrudeGeometry + 顶点色合批（MeshStandardMaterial vertexColors:true）
 // 造型比例与配色忠实参照初代第一季官方 TV 设定（AG 彩稿 / D43 决定稿 & 1998.7.31 修订版 P08/P09），统一面向 +Z、脚底精准落于 y=0。
 import * as T from 'three';
-import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=33';
+import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=34';
 
 export const CHILDHOOD_STORAGE_KEY = 'pengxi_childhood_on';
 

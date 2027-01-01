@@ -80,16 +80,35 @@ export function createCampusSounds(isMutedFn = () => false) {
     }).catch(() => {});
   }
 
+  function playStep(isSprint = false) {
+    if (!enabled || document.hidden || isMutedFn() || !ctx) return;
+    try {
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      const base = isSprint ? 118 : 96;
+      osc.frequency.setValueAtTime(base + Math.random() * 18, t);
+      osc.frequency.exponentialRampToValueAtTime(42, t + 0.055);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(isSprint ? 0.032 : 0.022, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.075);
+    } catch (_) {}
+  }
+
   function update(x, z, weather) {
     if (!enabled || document.hidden || isMutedFn()) {
       if (master) stop();
       return;
     }
     if (!ctx || !noise) return;
-    // 400m 田径场 (96, 88) / 怀昔园跪象池 (-134, -58)
+    // 室外篮球场 (-92, 100) / 400m 田径场 (100, 88) / 怀昔园跪象池 (-134, -58)
     const kind = weather === 'rain'
       ? 'rain'
-      : Math.hypot(x - 96, z - 88) < 62
+      : (Math.hypot(x + 92, z - 100) < 44 || Math.hypot(x - 100, z - 88) < 62)
         ? 'court'
         : Math.hypot(x + 134, z + 58) < 42
           ? 'water'
@@ -158,6 +177,7 @@ export function createCampusSounds(isMutedFn = () => false) {
     setEnabled,
     update,
     playWaterDrop,
+    playStep,
     get enabled() { return enabled; },
   };
 }
