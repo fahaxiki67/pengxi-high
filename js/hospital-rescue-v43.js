@@ -1,8 +1,8 @@
 // 蓬溪中学 · 时光影集 v43：路上受伤小精灵救助 → 主角双臂3D怀抱送医 → 综合医院1F打针与输液至100%康复 → 解锁点开继续游玩伴游闭环
 // 严守底线：严格 +0 新增 WebGL 纹理（全部纯顶点色/纯色共享材质）、严守 v42 版权去名规范（全采用原创可爱中性代称）
 import * as THREE from 'three';
-import { SculptBatch, makeSoftFootShadow } from './childhood-mascots.js?v=44';
-import { HOSPITAL_BOUNDS } from './pokemon-hospital.js?v=44';
+import { SculptBatch, makeSoftFootShadow } from './childhood-mascots.js?v=45';
+import { HOSPITAL_BOUNDS } from './pokemon-hospital.js?v=45';
 
 export const RESCUE_STORAGE_KEY = 'pengxi_hospital_rescue_v1';
 

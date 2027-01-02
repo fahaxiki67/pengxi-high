@@ -3,7 +3,7 @@
 // 1,500+ 立体商品全部贴合 6×6 独立商品包装图集（仅 2 次合批绘制），搭配 4 幅实景风分区渲染灯箱与 12 块悬挂吊牌；
 // 全店仅 4 张 WebGL 纹理（+3 净增），严守手机微信端 < 90 纹理红线。
 import * as THREE from 'three';
-import { makePerson, poseGuide } from './people.js?v=44';
+import { makePerson, poseGuide } from './people.js?v=45';
 import {
   SNACK_SHOP_BOUNDS,
   SNACK_SHOP_STORAGE_KEY,
@@ -11,7 +11,7 @@ import {
   SNACK_ITEMS,
   SNACK_ITEM_MAP,
   WELCOME_BONUS_COINS,
-} from './snack-shop-data.js?v=44';
+} from './snack-shop-data.js?v=45';
 
 const GROUND_Y = 0.55;
 const _m4 = new THREE.Matrix4();
@@ -636,11 +636,11 @@ export class PengxiSnackShopSystem {
 
     // 仅加载 2 张紧凑本地 WebP 图集 + 2 张 CanvasTexture（全店共 4 张纹理，严守手机端 < 90 纹理红线！）
     const loader = new THREE.TextureLoader();
-    const packTex = loader.load('assets/snack/pack_atlas.webp?v=44');
+    const packTex = loader.load('assets/snack/pack_atlas.webp?v=45');
     packTex.colorSpace = THREE.SRGBColorSpace;
     packTex.anisotropy = 4;
 
-    const rendersTex = loader.load('assets/snack/store_renders_atlas.webp?v=44');
+    const rendersTex = loader.load('assets/snack/store_renders_atlas.webp?v=45');
     rendersTex.colorSpace = THREE.SRGBColorSpace;
     rendersTex.anisotropy = 4;
 

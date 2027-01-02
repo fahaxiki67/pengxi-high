@@ -1,7 +1,7 @@
 // 蓬溪中学雕塑级程序化人物模块（v34 吸收盐外微表情与教师精模升级）：统一面向 +Z、脚底精准落于 y=0、全顶点色 0 新增纹理。
 // 覆盖 8 位漫步主角、10 位楼前向导（含远景 40 面代理）、超市店员及全校师生共享平滑放样几何与动态面部表情。
 import * as T from 'three';
-import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=44';
+import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=45';
 
 const clothMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
 const ivory = 0xfff6e7;
@@ -696,18 +696,19 @@ export function poseGuide(person, t, wave, opts = {}) {
   const style = opts.style || '';
   const talking = Boolean(opts.talking);
   const near = Boolean(opts.near) || wave > 0.05 || talking;
-  const breath = Math.sin(t * 2.1);
-  const sway = Math.sin(t * 0.72);
+  const pt = t + (opts.phaseOffset || 0);
+  const breath = Math.sin(pt * 2.1);
+  const sway = Math.sin(pt * 0.72);
   // 每 11 秒触发一次持续约 3.2 秒的岗位生活微动作（避开正在打招呼瞬间）
-  const idleSlot = ((t * 0.9 + (person.face?.blinkSeed || 0)) % 11.2);
+  const idleSlot = ((pt * 0.9 + (person.face?.blinkSeed || 0)) % 11.2);
   const rawAct = idleSlot < 3.2 ? Math.sin((idleSlot / 3.2) * Math.PI) : 0;
   const act = rawAct * (1 - Math.min(1, wave * 1.4)) * (talking ? 0.2 : 1);
 
   person.pivot.position.y = 0.795 + 0.0045 * breath;
   person.torso.rotation.set(
-    0.015 * breath + (talking ? 0.025 * Math.sin(t * 2.6) : 0),
+    0.015 * breath + (talking ? 0.025 * Math.sin(pt * 2.6) : 0),
     0.048 * sway * (1 - wave * 0.6),
-    0.014 * Math.sin(t * 0.55)
+    0.014 * Math.sin(pt * 0.55)
   );
   // 站姿重心微调
   for (const { s, leg, knee } of person.sides) {
@@ -715,9 +716,9 @@ export function poseGuide(person, t, wave, opts = {}) {
     knee.rotation.set(0.045 + Math.max(0, -s * sway) * 0.04, 0, 0);
   }
 
-  let headPitch = 0.028 * Math.sin(t * 1.6);
-  let headYaw = (near ? 0.035 : 0.14) * Math.sin(t * 0.68);
-  let headRoll = -0.055 * wave + (talking ? 0.03 * Math.sin(t * 1.9) : 0);
+  let headPitch = 0.028 * Math.sin(pt * 1.6);
+  let headYaw = (near ? 0.035 : 0.14) * Math.sin(pt * 0.68);
+  let headRoll = -0.055 * wave + (talking ? 0.03 * Math.sin(pt * 1.9) : 0);
   let focusAmt = 0;
 
   if (style === 'briefcase' && act > 0.02) {
@@ -730,19 +731,19 @@ export function poseGuide(person, t, wave, opts = {}) {
     focusAmt = act;
   } else if (style === 'sport' && act > 0.02) {
     // 体育老师：巡视操场左右环望
-    headYaw += 0.22 * Math.sin(t * 1.5) * act;
+    headYaw += 0.22 * Math.sin(pt * 1.5) * act;
   } else if (style === 'skirt' && act > 0.02) {
     // 幼教/附小老师：温柔微歪头微笑
     headRoll += 0.09 * act;
   }
   if (wave > 0.04) {
-    headPitch += wave * 0.055 * (1 + Math.sin(t * 4.2));
+    headPitch += wave * 0.055 * (1 + Math.sin(pt * 4.2));
   }
   if (talking) {
-    headPitch += 0.045 * Math.sin(t * 3.4);
+    headPitch += 0.045 * Math.sin(pt * 3.4);
   }
   person.head.rotation.set(headPitch, headYaw, headRoll);
-  poseFace(person, t, {
+  poseFace(person, pt, {
     smile: Math.max(wave, talking ? 0.92 : (near ? 0.58 : (style === 'skirt' || style === 'badge' ? 0.38 : 0.18))),
     talking,
     focus: focusAmt,

@@ -9,7 +9,7 @@ import {
   loftBone,
   SculptBatch,
   makeSoftFootShadow,
-} from './childhood-mascots.js?v=44';
+} from './childhood-mascots.js?v=45';
 
 // 4 处蓬溪中学标志地标神奇宝贝配置（四级台地实测 0 碰撞、0 悬空、0 挡道）
 export const POKEMON_LANDMARKS = [

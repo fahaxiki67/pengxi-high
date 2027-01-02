@@ -1,13 +1,13 @@
 @font-face {
   font-family: "PengxiSerif";
-  src: url("./fonts/pengxi-serif-sb.woff?v=44") format("woff");
+  src: url("./fonts/pengxi-serif-sb.woff?v=45") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "PengxiWenKai";
-  src: url("./fonts/pengxi-wenkai.woff?v=44") format("woff");
+  src: url("./fonts/pengxi-wenkai.woff?v=45") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -2588,7 +2588,7 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   border-radius: 9px;
   overflow: hidden;
   flex-shrink: 0;
-  background-image: url("./assets/snack/store_renders_atlas.webp?v=44");
+  background-image: url("./assets/snack/store_renders_atlas.webp?v=45");
   background-size: 200% 200%;
   background-repeat: no-repeat;
   border: 1.5px solid rgba(255, 210, 0, 0.85);
@@ -2611,7 +2611,7 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   height: 42px;
   border-radius: 8px;
   flex-shrink: 0;
-  background-image: url("./assets/snack/pack_atlas.webp?v=44");
+  background-image: url("./assets/snack/pack_atlas.webp?v=45");
   background-size: 600% 600%;
   background-repeat: no-repeat;
   border: 1px solid rgba(130, 100, 60, 0.22);
@@ -4283,4 +4283,258 @@ body[data-theme="dark"] .welcome-eyebrow { background: rgba(75, 146, 158, 0.18);
   .page-main { padding: 3px 8px 10px; }
   #gl { height: calc(100dvh - 96px); min-height: 220px; max-height: 360px; }
   .scene-drawer { top: 44px; max-height: calc(100dvh - 52px); }
+}
+
+/* ============================================================================
+   v45 按需 3D 室内交互（文昌教室 / 沁馨苑食堂）+「重返蓬中一天」旗舰剧情路线样式
+   ============================================================================ */
+.sd-oneday-btn {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(184, 74, 50, 0.38);
+  background: linear-gradient(135deg, var(--accent), #2A5F69);
+  color: #FCF9F2;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+}
+.sd-oneday-btn:hover { filter: brightness(1.06); border-color: var(--warm); }
+
+.oneday-route-banner {
+  margin-bottom: 10px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(31, 74, 82, 0.12), rgba(184, 74, 50, 0.10));
+  border: 1.5px solid rgba(31, 74, 82, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.oneday-route-banner strong { font-size: 13px; color: var(--accent); font-family: var(--font-serif); }
+.oneday-route-banner p { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.45; }
+.oneday-route-banner button {
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: none;
+  background: var(--warm);
+  color: #FCF9F2;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* 走近文昌门厅 / 沁馨苑大门时的底部轻量可点击胶囊（pointer-events: auto 零挡屏） */
+.interior-prompt-bar {
+  display: flex;
+  justify-content: center;
+  pointer-events: auto;
+}
+.interior-prompt-bar[hidden] { display: none !important; }
+.interior-prompt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(252, 249, 242, 0.62);
+  background: rgba(31, 74, 82, 0.88);
+  color: #FCF9F2;
+  font-size: 12.5px;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(14, 28, 32, 0.28);
+  cursor: pointer;
+}
+.interior-prompt-btn:hover { background: var(--warm); border-color: #FFFDF8; }
+
+/* 独立 3D 室内交互 HUD */
+#stage.in-interior #walkHud,
+#stage.in-interior #walkJoystick,
+#stage.in-interior #walkJumpBtn,
+#stage.in-interior #globalMapBtn,
+#stage.in-interior #pinsLayer,
+#stage.in-interior #npcBadgesLayer,
+#stage.in-interior #pokeballBadgesLayer,
+#stage.in-interior #tourDeck {
+  display: none !important;
+}
+.interior-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 42;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 14px 14px;
+}
+.interior-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.interior-badge {
+  pointer-events: auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(20, 44, 50, 0.78);
+  color: #FCF9F2;
+  border: 1px solid rgba(245, 241, 232, 0.34);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 12px;
+  font-weight: 600;
+}
+.interior-exit-btn {
+  pointer-events: auto;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 210, 0.45);
+  background: rgba(184, 74, 50, 0.90);
+  color: #FCF9F2;
+  font-size: 12px;
+  font-weight: 700;
+}
+.interior-exit-btn:hover { background: #B84A32; }
+.interior-bar {
+  pointer-events: auto;
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: rgba(252, 249, 242, 0.88);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(18, 28, 32, 0.22);
+}
+body[data-theme="dark"] .interior-bar { background: rgba(24, 34, 40, 0.88); }
+.interior-bar button {
+  padding: 5.5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.interior-bar button.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.interior-note-card {
+  position: absolute;
+  right: 14px;
+  top: 56px;
+  z-index: 44;
+  width: min(320px, calc(100% - 28px));
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: rgba(252, 249, 242, 0.95);
+  border: 1px solid var(--border);
+  color: #1F2426;
+  box-shadow: 0 12px 28px rgba(16, 26, 30, 0.26);
+  pointer-events: auto;
+}
+.interior-note-card[hidden] { display: none !important; }
+.int-note-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-family: var(--font-serif); font-size: 13.5px; color: var(--accent); }
+.interior-note-card p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.65; font-family: var(--font-kai); }
+.int-note-foot { display: flex; justify-content: flex-end; }
+.int-note-next { padding: 4px 11px; font-size: 11.5px; font-weight: 600; background: var(--accent); color: #FCF9F2; border-color: var(--accent); }
+
+/* 「重返蓬中一天」底部轻量宣纸剧情条 + 第 7 站温情尾幕 */
+.oneday-deck {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 38;
+  width: min(560px, calc(100% - 20px));
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: rgba(252, 249, 242, 0.92);
+  color: #1F2426;
+  border: 1px solid rgba(31, 74, 82, 0.30);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px rgba(16, 26, 30, 0.26);
+  pointer-events: auto;
+}
+body[data-theme="dark"] .oneday-deck {
+  background: rgba(22, 31, 37, 0.92);
+  color: #ECF1F2;
+  border-color: rgba(75, 146, 158, 0.36);
+}
+.oneday-deck[hidden] { display: none !important; }
+.od-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.od-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #FCF9F2;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.od-time { font-size: 12px; font-weight: 700; color: var(--warm); font-variant-numeric: tabular-nums; }
+.od-title { font-family: var(--font-serif); font-size: 14.5px; }
+.od-text { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: var(--muted); font-family: var(--font-kai); }
+.od-actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.od-actions button {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.od-actions button:disabled { opacity: 0.42; cursor: not-allowed; }
+.od-actions button.od-accent { background: var(--warm); color: #FCF9F2; border-color: var(--warm); }
+.od-actions button.od-exit { margin-left: auto; color: var(--warm); border-color: rgba(184, 74, 50, 0.35); }
+
+.oneday-epilogue {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  z-index: 37;
+  width: min(500px, calc(100% - 28px));
+  padding: 18px 22px;
+  border-radius: 14px;
+  background: rgba(14, 24, 30, 0.78);
+  color: #F5F1E8;
+  border: 1px solid rgba(245, 241, 232, 0.28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  text-align: center;
+  pointer-events: none;
+}
+.oneday-epilogue[hidden] { display: none !important; }
+.oneday-epilogue p {
+  margin: 0;
+  font-family: var(--font-kai);
+  font-size: 15.5px;
+  line-height: 1.8;
+  letter-spacing: 0.03em;
+}
+
+@media (max-width: 600px) {
+  .interior-hud { padding: 8px 8px 10px; }
+  .interior-badge { font-size: 11px; padding: 4px 9px; }
+  .interior-bar button { padding: 4.5px 8px; font-size: 11px; }
+  .oneday-deck { padding: 8px 10px; bottom: 8px; }
+  .od-title { font-size: 13px; }
+  .od-text { font-size: 11px; }
+  .od-actions button { padding: 3.5px 8px; font-size: 10.5px; }
+  .oneday-epilogue { top: 14%; padding: 12px 14px; }
+  .oneday-epilogue p { font-size: 13px; }
 }

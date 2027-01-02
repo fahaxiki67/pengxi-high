@@ -1,8 +1,8 @@
 // 蓬溪中学 · 时光影集 v42「返校手记」与「童年奇遇」交互面板引擎（路上零显名版权合规版）
 // 保留全校 3D 校园童年伙伴巡游与球场活动本体，取消漫步靠近时显示真实动漫/IP 角色名与作品名
-import { createPengxiReturnScene, GARDEN_POS, GARDEN_CROPS } from './return-scene.js?v=44';
-import { createCampusSounds } from './return-sounds.js?v=44';
-import { CHILDHOOD_STORAGE_KEY } from './childhood-mascots.js?v=44';
+import { createPengxiReturnScene, GARDEN_POS, GARDEN_CROPS } from './return-scene.js?v=45';
+import { createCampusSounds } from './return-sounds.js?v=45';
+import { CHILDHOOD_STORAGE_KEY } from './childhood-mascots.js?v=45';
 
 const STORAGE_KEY = 'pengxi_return_book_v1';
 const GRAD_EGG_QUOTE = '那年凤凰山下的风很轻，我们以为暑假很长，以为永远都不会长大。';

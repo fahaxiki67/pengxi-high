@@ -1,17 +1,17 @@
-import { installDuel } from './js/duel/index.js?v=44';
+import { installDuel } from './js/duel/index.js?v=45';
 import {
   buildRealismLeafTexture,
   buildRealismCanopyGeo,
   installCampusRealismV41,
-} from './js/realism-v41.js?v=44';
+} from './js/realism-v41.js?v=45';
 import {
   computeLightingV42,
   updateWalkShadowSnapped,
   createWalkCameraSpringArm,
   installLightingAndAtmosphereV42,
-} from './js/lighting-v42.js?v=44';
-import { buildingLOD } from './js/building-lod.js?v=44';
-import { batchCampus } from './js/campus-batches.js?v=44';
+} from './js/lighting-v42.js?v=45';
+import { buildingLOD } from './js/building-lod.js?v=45';
+import { batchCampus } from './js/campus-batches.js?v=45';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -19,20 +19,22 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=44';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=44';
-import { createAlumniWallController } from './js/alumni-wall.js?v=44';
-import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=44';
-import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/multiplayer.js?v=44';
-import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=44';
-import { PengxiSnackShopSystem } from './js/snack-shop.js?v=44';
-import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ZONE_MAP, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=44';
-import { PengxiHospitalSystem, HOSPITAL_BOUNDS, STUDENT_TREATMENTS } from './js/pokemon-hospital.js?v=44';
-import { HospitalRescueSystem, RESCUE_SPECIES } from './js/hospital-rescue-v43.js?v=44';
-import { PlaygroundPokeballsSystem, PLAYGROUND_POKEBALL_SPOTS } from './js/legendary-balls.js?v=44';
-import { installPengxiReturnBook } from './js/return-book.js?v=44';
-import { PengxiAnimeCameos } from './js/anime-cameos.js?v=44';
-import { installWelcomeCard } from './js/welcome-card.js?v=44';
+} from './js/people.js?v=45';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=45';
+import { createAlumniWallController } from './js/alumni-wall.js?v=45';
+import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=45';
+import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/multiplayer.js?v=45';
+import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=45';
+import { PengxiSnackShopSystem } from './js/snack-shop.js?v=45';
+import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ZONE_MAP, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=45';
+import { PengxiHospitalSystem, HOSPITAL_BOUNDS, STUDENT_TREATMENTS } from './js/pokemon-hospital.js?v=45';
+import { HospitalRescueSystem, RESCUE_SPECIES } from './js/hospital-rescue-v43.js?v=45';
+import { PlaygroundPokeballsSystem, PLAYGROUND_POKEBALL_SPOTS } from './js/legendary-balls.js?v=45';
+import { installPengxiReturnBook } from './js/return-book.js?v=45';
+import { PengxiAnimeCameos } from './js/anime-cameos.js?v=45';
+import { installWelcomeCard } from './js/welcome-card.js?v=45';
+import { installStreetAndCampusLifeV45 } from './js/street-context-v45.js?v=45';
+import { createOneDayRouteController } from './js/oneday-route-v45.js?v=45';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -43,6 +45,13 @@ let realismV41 = null;
 let lightingV42 = null;
 let walkCamSpringArm = null;
 let welcomeCard = null;
+let streetLifeV45 = null;
+let oneDayRoute = null;
+let interiorCtrl = null;
+let interiorModuleLoaded = false;
+let interiorInitPromise = null;
+let interiorExitCooldownUntil = 0;
+let interiorPromptKind = '';
 let lastLightingState = null;
 let lastShadowBounds = { frustumHalf: 310, span: 620, texelStep: 0 };
 let lastWalkStepHalf = 0;
@@ -268,7 +277,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=44').then((r) => r.json()).then((data) => {
+fetch('data.json?v=45').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -6192,7 +6201,13 @@ function renderRouteUI() {
   const tabs = $('#walkRouteTabs'), body = $('#walkRouteBody');
   if (!tabs || !body) return;
   const curId = activeRouteId || WALK_ROUTES[0].id;
-  tabs.innerHTML = WALK_ROUTES.map((r) => `<button type="button" class="${r.id === curId ? 'active' : ''}" data-rid="${r.id}">${completedRoutes.has(r.id) ? '✓ ' : ''}${r.title}</button>`).join('');
+  tabs.innerHTML = `<div class="oneday-route-banner"><strong>重返蓬中一天 · 7 站旗舰剧情路线</strong><p>07:15 晨光正门 → 文昌早读 → 操场课间 → 沁馨苑干饭 → 怀昔余晖 → 晚自习 → 22:15 熄灯回三苑</p><button type="button" id="startOneDayRouteBtn">立即开启「重返蓬中一天」</button></div>` +
+    WALK_ROUTES.map((r) => `<button type="button" class="${r.id === curId ? 'active' : ''}" data-rid="${r.id}">${completedRoutes.has(r.id) ? '✓ ' : ''}${r.title}</button>`).join('');
+  tabs.querySelector('#startOneDayRouteBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    $('#walkRoutePanel').hidden = true;
+    if (oneDayRoute) oneDayRoute.start(0);
+  });
   tabs.querySelectorAll('button[data-rid]').forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation();
     const rid = b.dataset.rid;
@@ -6857,7 +6872,7 @@ multiplayerUI = new PengxiMultiplayerUI({
 async function ensureParkourReady() {
   if (parkourSys) return parkourSys;
   if (!parkourInitPromise) {
-    parkourInitPromise = import('./js/parkour.js?v=44').then(({ PengxiParkourSystem }) => {
+    parkourInitPromise = import('./js/parkour.js?v=45').then(({ PengxiParkourSystem }) => {
       const sys = new PengxiParkourSystem({
         isBlocked: isParkourBlocked,
         groundYAt: getWalkGroundY,
@@ -8152,6 +8167,9 @@ function setWalk(on, spotKey = null) {
     if ($('#snackActionBar')) $('#snackActionBar').hidden = true;
     if ($('#hospitalActionBar')) $('#hospitalActionBar').hidden = true;
     if ($('#rescueStatusPill')) $('#rescueStatusPill').hidden = true;
+    if ($('#interiorPromptBar')) { $('#interiorPromptBar').hidden = true; $('#interiorPromptBar').innerHTML = ''; }
+    interiorPromptKind = '';
+    if (interiorCtrl && interiorCtrl.getState().active) interiorCtrl.exit(true);
     snackCtxKey = '';
     hospitalCtxKey = '';
     if (multiplayerUI) multiplayerUI.close();
@@ -8544,6 +8562,7 @@ function setWeather(mode, manual = false) {
   if (!r) { lightningBolt.visible = false; lightningFlash = 0; }
   else nextLightningAt = performance.now() + (seasonShowcaseOn ? 900 : 2600 + Math.random() * 3200);
   umbrellas.forEach((u) => { u.visible = r; });
+  if (streetLifeV45) streetLifeV45.update(weatherMode, simMin >= 1140 || simMin < 360);
   lastClockStr = '';
   if (mapOpen) drawMinimap();
 }
@@ -8836,6 +8855,7 @@ let setWideStage = () => false;
     if ($('#sdSnapBtn')) $('#sdSnapBtn').addEventListener('click', () => { setSceneDrawerOpen(false); $('#snap3dBtn')?.click(); });
     if ($('#sdResetBtn')) $('#sdResetBtn').addEventListener('click', () => { setSceneDrawerOpen(false); $('#btnReset')?.click(); });
     if ($('#sdWideBtn')) $('#sdWideBtn').addEventListener('click', () => { setWideStage(!document.body.classList.contains('wide-stage')); syncSceneDrawerUI(); });
+    if ($('#sdOneDayBtn')) $('#sdOneDayBtn').addEventListener('click', () => { setSceneDrawerOpen(false); if (oneDayRoute) oneDayRoute.start(0); });
     if ($('#sdAutoFadeChk')) $('#sdAutoFadeChk').addEventListener('change', (e) => {
       walkHudAutoFadeEnabled = Boolean(e.target.checked);
       saveScenePrefs({ autoFade: walkHudAutoFadeEnabled });
@@ -9375,7 +9395,7 @@ function teleport(x,z,yaw=walkYaw) {
 }
 window.__pengxiDebug = Object.freeze({
   lod:()=>({...lod.stats(),batch:syncCampus.audit(),angles:openWindows.map(w=>w.piv.rotation.y)}),
-  snow:async()=> (await import('./js/snow-audit.js?v=44')).audit(campus,snowMeshes,snowSupports),
+  snow:async()=> (await import('./js/snow-audit.js?v=45')).audit(campus,snowMeshes,snowSupports),
   welcome: Object.freeze({
     open: () => (welcomeCard ? welcomeCard.open() : false),
     close: (save = true) => (welcomeCard ? welcomeCard.close(save) : false),
@@ -9412,6 +9432,29 @@ window.__pengxiDebug = Object.freeze({
   }),
   setWideStage: (on) => setWideStage(on),
   setTheme: (t) => setTheme(t),
+  v45: Object.freeze({
+    streetAudit: () => (streetLifeV45 ? streetLifeV45.audit() : null),
+    hasInteriorLoaded: () => interiorModuleLoaded,
+    enterInterior: (kind = 'classroom') => enterCampusInterior(kind),
+    exitInterior: () => exitCampusInterior(),
+    interiorState: () => (interiorCtrl ? interiorCtrl.getState() : { active: false, kind: null, indoorSnow: 0 }),
+    setClassroomPose: (k) => { if (interiorCtrl) interiorCtrl.setClassroomPose(k); },
+    setClassroomLights: (on) => { if (interiorCtrl) interiorCtrl.setClassroomLights(on); },
+    setCanteenStep: (s) => { if (interiorCtrl) interiorCtrl.setCanteenStep(s); },
+    oneDay: Object.freeze({
+      start: (idx = 0) => (oneDayRoute ? oneDayRoute.start(idx) : false),
+      goStop: (idx = 0) => (oneDayRoute ? oneDayRoute.goStop(idx) : null),
+      pause: (p = true) => { if (oneDayRoute) oneDayRoute.pause(p); },
+      takeoverWalk: () => (oneDayRoute ? oneDayRoute.takeoverWalk() : false),
+      exit: (restore = true) => (oneDayRoute ? oneDayRoute.exit(restore) : false),
+      auditPaths: () => (oneDayRoute ? oneDayRoute.auditPaths() : null),
+      getState: () => (oneDayRoute ? oneDayRoute.getState() : null),
+    }),
+    rainShelterState: () => ({
+      shelteringCount: walkers.filter((w) => w.isSheltering).length,
+      totalWalkers: walkers.length,
+    }),
+  }),
   lighting: () => ({
     phase: lastLightingState ? lastLightingState.phaseName : 'init',
     hemiIntensity: Number(hemiLight.intensity.toFixed(3)),
@@ -9718,7 +9761,7 @@ multiplayerUI = new PengxiMultiplayerUI({
   closeAbout: () => (window.__pengxiCloseAbout ? window.__pengxiCloseAbout() : false),
   alumni: () => ensureAlumniCtrl(),
   getMetrics:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
-    textures:renderer.info.memory.textures,jsHeap:performance.memory?.usedJSHeapSize/1048576 || null,
+    textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,jsHeap:performance.memory?.usedJSHeapSize/1048576 || null,
     mode:getCampusMode(),walkPos:{x:walkPos.x,y:walkPos.y,z:walkPos.z},groundY:getWalkGroundY(walkPos.x,walkPos.z)}),
   auditTerrainAndRoads,teleport,getCollisionCount:()=>walkColliders.length,
   groundY:getWalkGroundY,
@@ -9889,6 +9932,124 @@ walkCamSpringArm = createWalkCameraSpringArm({
   getGroundY: getWalkGroundY,
 });
 
+// v45 学苑路周边街区、蓬溪城东天际线剪影与校园生活烟火气微景（严格 0 新增纹理，挂于 batchCampus 之后防误合批）
+streetLifeV45 = installStreetAndCampusLifeV45({
+  campus,
+  getGroundY: getWalkGroundY,
+  isWalkBlocked,
+  buildingDoors,
+  Y_PLAZA,
+  Y_AUX,
+  Y_LIFE,
+  GROUND_Y,
+});
+
+// v45 按需动态加载真三维室内（文昌高三教室 / 沁馨苑高台食堂）：冷启 0 加载、退出 100% dispose 零泄漏 + 2s 防重入冷却
+async function ensureInteriorController() {
+  if (interiorCtrl) return interiorCtrl;
+  if (!interiorInitPromise) {
+    interiorInitPromise = import('./js/campus-interiors-v45.js?v=45').then(({ createCampusInteriorController }) => {
+      interiorModuleLoaded = true;
+      interiorCtrl = createCampusInteriorController({
+        stageEl: $('#stage'),
+        renderer,
+        getWeather: () => weatherMode,
+        getSimMin: () => simMin,
+        showToast: (msg, ms) => showWalkToast(msg, ms),
+        onStateChange: ({ active, kind, exitedKind }) => {
+          const stg = $('#stage');
+          if (stg) stg.classList.toggle('in-interior', Boolean(active));
+          const ipb = $('#interiorPromptBar');
+          if (active && ipb) { ipb.hidden = true; interiorPromptKind = ''; }
+          if (!active) {
+            interiorExitCooldownUntil = performance.now() + 2000;
+            if (exitedKind === 'classroom') {
+              walkCurY = getWalkGroundY(18.5, -38.0);
+              walkPos.set(18.5, walkCurY, -38.0);
+              walkYaw = walkYawTarget = walkAvatarYaw = Math.PI * 0.5;
+            } else if (exitedKind === 'canteen') {
+              walkCurY = getWalkGroundY(-154.0, -118.2);
+              walkPos.set(-154.0, walkCurY, -118.2);
+              walkYaw = walkYawTarget = walkAvatarYaw = 0;
+            }
+          }
+        },
+      });
+      return interiorCtrl;
+    });
+  }
+  return interiorInitPromise;
+}
+
+async function enterCampusInterior(kind = 'classroom') {
+  const ctrl = await ensureInteriorController();
+  if (!ctrl) return false;
+  closeAllWalkSidePanels();
+  return ctrl.enter(kind);
+}
+function exitCampusInterior() {
+  if (!interiorCtrl) return false;
+  return interiorCtrl.exit(false);
+}
+
+// v45 蓬溪专属旗舰剧情路线：「重返蓬中一天」（7 站沉浸调度 + 无损状态恢复）
+oneDayRoute = createOneDayRouteController({
+  stageEl: $('#stage'),
+  isWalkBlocked,
+  captureSnapshot: () => ({
+    mode: getCampusMode(),
+    simDay,
+    simMin,
+    weatherMode,
+    weatherManual,
+    paused,
+    walkPos: [walkPos.x, walkPos.z],
+    walkYaw,
+    walkPitch,
+  }),
+  restoreSnapshot: (snap) => {
+    if (interiorCtrl && interiorCtrl.getState().active) interiorCtrl.exit(true);
+    simDay = snap.simDay;
+    simMin = snap.simMin;
+    paused = snap.paused;
+    setDay(snap.simDay, false);
+    setWeather(snap.weatherMode, snap.weatherManual);
+    lastClockStr = '';
+    updateClockUI(simMin);
+    if (snap.mode === 'walk') {
+      setWalk(true, 'gate');
+      walkCurY = getWalkGroundY(snap.walkPos[0], snap.walkPos[1]);
+      walkPos.set(snap.walkPos[0], walkCurY, snap.walkPos[1]);
+      walkYaw = walkYawTarget = walkAvatarYaw = snap.walkYaw;
+      walkPitch = walkPitchTarget = snap.walkPitch;
+    } else if (snap.mode === 'tour') {
+      switchCampusMode('tour');
+    } else {
+      switchCampusMode('overview');
+    }
+  },
+  applyStopState: (st) => {
+    if (interiorCtrl && interiorCtrl.getState().active) interiorCtrl.exit(true);
+    if (!walkOn) setWalk(true, 'gate');
+    setWeather(st.weather || 'sunny', true);
+    simDay = 3;
+    simMin = st.simMin;
+    lastClockStr = '';
+    updateClockUI(simMin);
+    walkCurY = getWalkGroundY(st.pos[0], st.pos[1]);
+    walkPos.set(st.pos[0], walkCurY, st.pos[1]);
+    walkYaw = walkYawTarget = walkAvatarYaw = st.yaw;
+    walkPitch = walkPitchTarget = st.pitch || -0.06;
+    walkTarget = null;
+    walkMarker.visible = false;
+  },
+  enterInterior: (kind) => enterCampusInterior(kind),
+  onTakeoverWalk: () => {
+    if (!walkOn) setWalk(true, 'gate');
+  },
+  showToast: (msg, ms) => showWalkToast(msg, ms),
+});
+
 // 蓬中 v33 返校手记、20位校园童年伙伴、怀昔园班级小菜园与写实萌宠总装（挂于 batchCampus 之后防误合批）
 const returnBook = installPengxiReturnBook({
   campus,
@@ -9901,7 +10062,11 @@ const returnBook = installPengxiReturnBook({
   isWalkOn: () => walkOn,
   getWeather: () => weatherMode,
   getSimMin: () => simMin,
-  isIndoor: (x, z) => Boolean((snackShop && snackShop.isInsideStore(x, z)) || (hospitalSys && hospitalSys.isInsideBuilding(x, z))),
+  isIndoor: (x, z) => Boolean(
+    (interiorCtrl && interiorCtrl.getState().active) ||
+    (snackShop && snackShop.isInsideStore(x, z)) ||
+    (hospitalSys && hospitalSys.isInsideBuilding(x, z))
+  ),
   isMuted: () => (typeof window.__pengxiBgmMuted === 'function' ? window.__pengxiBgmMuted() : false),
   enterWalkAndTeleport: (x, z, yaw = -Math.PI / 2) => {
     if (!walkOn) setWalk(true, 'gate');
@@ -10170,6 +10335,12 @@ function animate(now) {
     teachingWinMats.forEach((m) => { m.emissiveIntensity = glow * (simDay === 6 ? 0.15 : 0.88) + (isRain && !isNight ? 0.24 : 0); });
     dormWinMats.forEach((m) => { m.emissiveIntensity = glow * 0.92; });
   }
+  if (streetLifeV45) streetLifeV45.update(weatherMode, isNight);
+  if (oneDayRoute) oneDayRoute.update(dt);
+  if (interiorCtrl && interiorCtrl.getState().active) {
+    if ($('#view-campus').classList.contains('active')) interiorCtrl.updateAndRender(dt);
+    return;
+  }
   lampMats.forEach((m) => { m.emissiveIntensity = Math.max(glow * 1.6, isRain ? 0.6 : 0); });
   const haloOp = Math.max(glow * 0.34, isRain ? 0.16 : 0);
   lampHalos.forEach((hm) => { hm.opacity = haloOp; hm.visible = haloOp > 0; });
@@ -10293,7 +10464,7 @@ function animate(now) {
       npc.mesh.rotation.y = npc.curYaw;
       if (npc.isNear && npc.activeNear) {
         const isTalking = Boolean(activeDialogNpc && activeDialogNpc.id === npc.id && ((npcModal && !npcModal.hidden) || (duelNpcDialogEl && !duelNpcDialogEl.hidden)));
-        poseGuide(npc.activeNear, secT + i * 0.7, npc.waveAmt, { ...npc.profile, near: playerDist < 12.5, talking: isTalking });
+        poseGuide(npc.activeNear, secT, npc.waveAmt, { ...npc.profile, phaseOffset: i * 2.3999632, near: playerDist < 12.5, talking: isTalking });
       }
       if (npc.badgeEl) {
         const showBadge = npc.isDuelHost
@@ -10467,11 +10638,36 @@ function animate(now) {
   });
 
   const activeWalk = simDay === 6 ? 6 : (isSnow ? 10 : walkers.length);
+  const RAIN_SHELTERS = [
+    [13.4, -38.0],
+    [13.4, -18.0],
+    [13.4, -58.0],
+    [76.0, -76.5],
+  ];
   walkers.forEach((w, i) => {
-    w.mesh.visible = i < activeWalk && !isNight; if (!w.mesh.visible) return;
+    w.mesh.visible = i < activeWalk && !isNight; if (!w.mesh.visible) { w.isSheltering = false; return; }
+    const goldenPhase = i * 2.3999632;
+    if (isRain && i < 12) {
+      const sh = RAIN_SHELTERS[i % RAIN_SHELTERS.length];
+      const tx = sh[0] + ((i % 3) - 1) * 0.9;
+      const tz = sh[1] + (Math.floor(i / 4) - 1) * 1.1;
+      const curX = w.mesh.position.x || tx, curZ = w.mesh.position.z || tz;
+      const dx = tx - curX, dz = tz - curZ, dist = Math.hypot(dx, dz);
+      if (dist > 0.45 && dtSim > 0) {
+        const step = Math.min(dist, 5.2 * dtSim);
+        const nx = curX + (dx / dist) * step, nz = curZ + (dz / dist) * step;
+        w.mesh.position.set(nx, getWalkGroundY(nx, nz) + 0.08 + Math.abs(Math.sin(animMs * 0.008 + goldenPhase)) * 0.05, nz);
+        w.mesh.rotation.y = Math.atan2(dx, dz);
+      } else {
+        w.mesh.position.set(tx, getWalkGroundY(tx, tz) + 0.08, tz);
+      }
+      w.isSheltering = true;
+      return;
+    }
+    w.isSheltering = false;
     w.u += w.dir * w.speed * dtSim; if (w.u >= 1) { w.u = 1; w.dir = -1; } if (w.u <= 0) { w.u = 0; w.dir = 1; }
     const [wx, wz, ang] = sampleRoute(w.route, w.u);
-    w.mesh.position.set(wx + w.offX, getWalkGroundY(wx+w.offX,wz+w.offZ) + 0.08 + Math.abs(Math.sin(animMs * 0.008 + i)) * 0.06, wz + w.offZ);
+    w.mesh.position.set(wx + w.offX, getWalkGroundY(wx+w.offX,wz+w.offZ) + 0.08 + Math.abs(Math.sin(animMs * 0.008 + goldenPhase)) * 0.06, wz + w.offZ);
     w.mesh.rotation.y = w.dir > 0 ? ang : ang + Math.PI;
   });
 
@@ -10907,10 +11103,38 @@ function animate(now) {
       }
     }
 
-    // 走近 13 处主楼玻璃大门礼貌弹出「仅开放室外漫步」温馨提示
+    // v45 文昌大楼门厅 / 沁馨苑食堂门前弹出轻量可点击室内胶囊（离开自动收起，其余门斗保留温馨提示）
+    {
+      const ipb = $('#interiorPromptBar');
+      const dWenchang = Math.hypot(10.62 - walkPos.x, -38.00 - walkPos.z);
+      const dCanteen = Math.hypot(-156.00 - walkPos.x, -122.10 - walkPos.z);
+      let wantKind = '';
+      if (now >= interiorExitCooldownUntil && (!interiorCtrl || !interiorCtrl.getState().active)) {
+        if (dWenchang < 7.8) wantKind = 'classroom';
+        else if (dCanteen < 7.8) wantKind = 'canteen';
+      }
+      if (wantKind !== interiorPromptKind && ipb) {
+        interiorPromptKind = wantKind;
+        if (!wantKind) {
+          ipb.hidden = true;
+          ipb.innerHTML = '';
+        } else {
+          const lbl = wantKind === 'classroom' ? '走进文昌教室' : '走进沁馨苑食堂';
+          ipb.innerHTML = `<button type="button" id="interiorEnterBtn" class="interior-prompt-btn">${lbl} →</button>`;
+          ipb.hidden = false;
+          ipb.querySelector('#interiorEnterBtn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            enterCampusInterior(wantKind);
+          });
+        }
+      }
+    }
+
+    // 走近其余主楼玻璃大门礼貌弹出「仅开放室外漫步」温馨提示
     if (now > walkDoorCooldown) {
       for (let i = 0; i < buildingDoors.length; i++) {
         const dr = buildingDoors[i];
+        if (dr.name === '文昌大楼门厅' || dr.name === '沁馨苑食堂') continue;
         if (Math.hypot(dr.x - walkPos.x, dr.z - walkPos.z) < 5.2 && dr.name !== walkLastDoorName) {
           walkLastDoorName = dr.name; walkDoorCooldown = now + 7000;
           showWalkToast(dr.msg, 3400); break;
@@ -11023,6 +11247,7 @@ function animate(now) {
   if (q.get('danmu') === '0') { danmuEnabled = false; if ($('#danmuToggle')) { $('#danmuToggle').classList.remove('active'); $('#danmuToggle').textContent = '弹幕 关'; } danmuLayer.innerHTML = ''; }
   if (q.get('view') && ['campus', 'timeline', 'places', 'history', 'alumni'].includes(q.get('view'))) showView(q.get('view'));
   if (q.get('walk') === '1') setWalk(true, q.get('spot') || 'gate');
+  if (q.get('route') === 'oneday' && oneDayRoute) oneDayRoute.start(0);
   if (q.get('tour') === '0' || q.get('walk') === '1') tourOn = false;
   if (tourOn && !walkOn) goTourStop(0, true, true);
 }
