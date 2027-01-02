@@ -13,13 +13,13 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=42" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff?v=42" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=42">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=43" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=43" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=43">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
-<link rel="stylesheet" href="js/duel/style.css?v=42">
+<link rel="stylesheet" href="js/duel/style.css?v=43">
 </head>
 <body data-theme="light">
 <header class="site-header">
@@ -213,17 +213,18 @@
             <div id="snZoneTabs" class="pk-cat-tabs sn-zone-tabs"></div>
             <div id="snPanelBody" class="sn-panel-body"></div>
           </div>
-          <!-- 右侧折叠式「蓬溪综合医院 · 神奇宝贝治疗中心 & 学生校医室」双科诊疗面板 -->
+          <!-- 右侧折叠式「蓬溪综合医院 · 综合护理与双科诊疗」面板 -->
           <div id="walkHospitalPanel" class="walk-side-panel walk-hospital-panel" hidden>
             <div class="walk-panel-head hospital-panel-head">
-              <strong>🏥 蓬溪医院 · 宝可梦治疗中心</strong>
+              <strong>🏥 蓬溪综合医院 · 护理诊疗</strong>
               <span class="hosp-floor-badge" id="hospFloorBadge">1F 大堂</span>
               <button id="walkHospitalClose" type="button" class="walk-panel-x" aria-label="关闭医院诊疗面板">✕</button>
             </div>
-            <div class="hosp-mode-tabs" role="tablist" aria-label="医院双科诊疗页签">
-              <button type="button" data-hosptab="pokemon" class="active">❤️ 宝可梦治疗</button>
-              <button type="button" data-hosptab="student">🩺 学生校医室</button>
-              <button type="button" data-hosptab="floors">🛗 楼层导览</button>
+            <div class="hosp-mode-tabs" role="tablist" aria-label="医院护理诊疗页签">
+              <button type="button" data-hosptab="rescue" class="active">❤️ 急救输液</button>
+              <button type="button" data-hosptab="pokemon">💖 恢复机</button>
+              <button type="button" data-hosptab="student">🩺 校医室</button>
+              <button type="button" data-hosptab="floors">🛗 楼层</button>
             </div>
             <div id="hospPanelBody" class="hosp-panel-body"></div>
           </div>
@@ -325,6 +326,7 @@
           </div>
           <div class="walk-hud-bottom">
             <div class="walk-bottom-pills">
+              <div id="rescueStatusPill" class="rescue-status-pill" aria-live="polite" hidden></div>
               <div id="hospitalActionBar" class="snack-action-bar hospital-action-bar" hidden></div>
               <div id="snackActionBar" class="snack-action-bar" hidden></div>
               <button id="walkNavBanner" type="button" class="walk-nav-banner" hidden>🧭 导航中：<span id="walkNavTarget"></span>（点击取消）</button>
@@ -802,6 +804,6 @@
   <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网、严禁商用；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 <a class="inline-douyin-link" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="打开宁静De太阳族抖音主页">ningjingDetyz</a> 或点击上方「ⓘ 说明与免责」第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=42"></script>
+<script type="module" src="app.js?v=43"></script>
 </body>
 </html>

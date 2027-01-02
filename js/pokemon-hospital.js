@@ -5,8 +5,8 @@
 // 双路径上下楼：实心双跑折返无障碍大楼梯（连续坡度 100% 可步走）+ 透明玻璃观光电梯（一键直达）
 // 性能红线：全栋仅新增 1 张紧凑门头招牌纹理，其余全部纯色/顶点色共享材质与合批几何体，严守手机微信端 < 90 纹理红线。
 import * as THREE from 'three';
-import { makePerson, poseGuide } from './people.js?v=42';
-import { SculptBatch, makeSoftFootShadow } from './childhood-mascots.js?v=42';
+import { makePerson, poseGuide } from './people.js?v=43';
+import { SculptBatch, makeSoftFootShadow } from './childhood-mascots.js?v=43';
 
 export const HOSPITAL_STORAGE_KEY = 'pengxi_hospital_v1';
 
@@ -326,6 +326,8 @@ export class PengxiHospitalSystem {
     this.nurses = [];
     this.chansey = null;
     this.restingMons = [];
+    this.rescueBeds = [];
+    this.rescueNurse = null;
     this.audioCtx = null;
     this.clock = 0;
 
@@ -334,6 +336,7 @@ export class PengxiHospitalSystem {
     this._buildMaterials();
     this._buildExteriorAndShell();
     this._buildFloor1PokemonCenter();
+    this._buildFloor1RescueNursingZone();
     this._buildFloor1EmergencyAndStairs();
     this._buildFloor2WardsAndRehab();
     this._buildAmbulance();
@@ -807,6 +810,301 @@ export class PengxiHospitalSystem {
     });
   }
 
+  // v43 新增：1F 宽敞大堂北侧「3D 宠物打针输液护理专区」（2 张实体护理病床 + 浅青护栏 + 床头监护屏 + 动态输液架/吊瓶/下坠药液滴/导管 + 治疗护士与 3D 注射器，严格 +0 纹理）
+  _buildFloor1RescueNursingZone() {
+    const B = HOSPITAL_BOUNDS;
+    const f1 = B.floor1Y;
+
+    // 柔和薄荷医疗防滑地垫，清晰划分急救护理专区（位于大堂北侧开阔区，不挡前台、恢复机、沙发、楼梯与电梯）
+    addBox(this.root, 211.2, f1 + 0.012, -16.8, 7.6, 0.024, 4.4, this.m.tileMint);
+    addBox(this.root, 211.2, f1 + 0.018, -14.65, 7.6, 0.012, 0.14, this.m.coralSoft);
+
+    const railMat = makeMat(0x9BE0D6, { roughness: 0.35, metalness: 0.12, transparent: true, opacity: 0.72 });
+    const mattressMat = makeMat(0xFFF9F4, { roughness: 0.82 });
+    const ivBottleGlass = makeMat(0xDFF6FF, { roughness: 0.10, metalness: 0.10, transparent: true, opacity: 0.44 });
+    const ivTubeMat = makeMat(0xBCEBFF, { roughness: 0.22, transparent: true, opacity: 0.78 });
+    const dropMat = makeMat(0x52D8FF, { roughness: 0.12, emissive: 0x3BC8F6, emissiveIntensity: 0.85 });
+
+    const bedConfigs = [
+      { id: 'bed_1', name: '1号急救护理床', x: 209.2, z: -16.8 },
+      { id: 'bed_2', name: '2号急救护理床', x: 213.2, z: -16.8 },
+    ];
+
+    this.rescueBeds = bedConfigs.map((cfg, idx) => {
+      const g = new THREE.Group();
+      g.name = `rescue_${cfg.id}`;
+      g.position.set(cfg.x, f1, cfg.z);
+      this.root.add(g);
+
+      // 1. 实体宠物护理病床（横向展开 w=1.68, d=1.06, 高度齐胸方便清晰看清小精灵、绷带与打针输液）
+      const bedBase = addBox(g, 0, 0.64, 0, 1.68, 0.16, 1.06, this.m.wallWhite, { tag: 'rescue_bed' });
+      this._registerPick(bedBase, 'rescue_bed');
+      // 4 根不锈钢床腿 + 滚轮
+      for (const [lx, lz] of [[-0.74, -0.44], [0.74, -0.44], [-0.74, 0.44], [0.74, 0.44]]) {
+        addCyl(g, lx, 0.30, lz, 0.036, 0.040, 0.60, this.m.metalSilver, { seg: 10 });
+        addCyl(g, lx, 0.05, lz, 0.052, 0.052, 0.08, this.m.darkFrame, { seg: 10 });
+      }
+      // 白洁软垫 + 枕垫
+      const padMesh = addBox(g, 0, 0.78, 0, 1.56, 0.14, 0.94, mattressMat, { tag: 'rescue_bed' });
+      this._registerPick(padMesh, 'rescue_bed');
+      addBox(g, -0.52, 0.87, 0, 0.36, 0.08, 0.68, this.m.bedSheet);
+      // 浅青安全护栏（后护栏、左右护栏、低矮前护栏不挡镜头）
+      addBox(g, 0, 0.98, -0.50, 1.64, 0.24, 0.05, railMat);
+      addBox(g, -0.82, 0.96, 0, 0.05, 0.22, 1.02, railMat);
+      addBox(g, 0.82, 0.96, 0, 0.05, 0.22, 1.02, railMat);
+      addBox(g, 0, 0.90, 0.50, 1.44, 0.11, 0.045, railMat);
+      // 醒目红白小十字床尾徽章
+      addBox(g, 0, 0.64, 0.545, 0.18, 0.06, 0.02, this.m.crossRed);
+      addBox(g, 0, 0.64, 0.545, 0.06, 0.18, 0.02, this.m.crossRed);
+
+      // 2. 床头生命体征监护小屏（西侧 x = -1.04，随治疗进度由红→黄→翠绿亮起！）
+      const monitorScreenMat = makeMat(0x52D1FF, { emissive: 0x35B8F2, emissiveIntensity: 0.55, roughness: 0.22 });
+      const monitorLedMat = makeMat(0x52D1FF, { emissive: 0x35B8F2, emissiveIntensity: 0.70, roughness: 0.20 });
+      addCyl(g, -1.04, 0.56, -0.18, 0.03, 0.04, 1.12, this.m.metalSilver, { seg: 10 });
+      addCyl(g, -1.04, 0.04, -0.18, 0.22, 0.24, 0.08, this.m.darkFrame, { seg: 14 });
+      const monBox = addBox(g, -1.04, 1.24, -0.18, 0.44, 0.34, 0.14, this.m.darkFrame, { tag: 'rescue_bed' });
+      this._registerPick(monBox, 'rescue_bed');
+      addBox(g, -1.04, 1.24, -0.10, 0.36, 0.25, 0.02, monitorScreenMat, { tag: 'rescue_bed' });
+      // 心电脉动光条 + 顶部状态灯珠
+      const ecgBar = addBox(g, -1.04, 1.24, -0.085, 0.28, 0.026, 0.014, this.m.glowWhite);
+      addCyl(g, -1.04, 1.45, -0.18, 0.045, 0.045, 0.07, monitorLedMat, { seg: 10 });
+
+      // 3. 3D 不锈钢输液架 + 透明吊瓶 + 实时下降药液柱 + 滴壶 + 3 颗下坠晶莹药液滴 + 弧形输液导管（东侧 x = +1.04）
+      const ivGroup = new THREE.Group();
+      ivGroup.position.set(1.04, 0, -0.16);
+      g.add(ivGroup);
+
+      // 不锈钢底座十字脚 + 2.18m 立杆 + 顶挂横杆
+      addBox(ivGroup, 0, 0.05, 0, 0.52, 0.05, 0.07, this.m.metalSilver);
+      addBox(ivGroup, 0, 0.05, 0, 0.07, 0.05, 0.52, this.m.metalSilver);
+      addCyl(ivGroup, 0, 1.09, 0, 0.024, 0.030, 2.18, this.m.metalSilver, { seg: 12 });
+      addBox(ivGroup, -0.10, 2.16, 0, 0.30, 0.032, 0.032, this.m.metalSilver);
+
+      // 吊瓶组件（平时半隐或待机，挂水时高位清晰展示）
+      const bottleGroup = new THREE.Group();
+      bottleGroup.position.set(-0.20, 1.88, 0);
+      ivGroup.add(bottleGroup);
+      // 顶部小挂钩 + 透明吊瓶外壳 + 底部橡胶塞
+      addCyl(bottleGroup, 0, 0.24, 0, 0.012, 0.012, 0.14, this.m.metalSilver, { seg: 8 });
+      const bottleShell = addCyl(bottleGroup, 0, 0, 0, 0.095, 0.095, 0.34, ivBottleGlass, { seg: 16, tag: 'rescue_bed' });
+      this._registerPick(bottleShell, 'rescue_bed');
+      addCyl(bottleGroup, 0, -0.18, 0, 0.042, 0.038, 0.05, this.m.darkFrame, { seg: 12 });
+
+      // 内部药液柱（锚定底部，随 dripProgress 0→1 真实线性下降！）
+      const liquidMat = makeMat(0x52D8FF, {
+        roughness: 0.16,
+        transparent: true,
+        opacity: 0.84,
+        emissive: 0x35B8F2,
+        emissiveIntensity: 0.50,
+      });
+      const liquidH = 0.28;
+      const liquidGeo = new THREE.CylinderGeometry(0.080, 0.080, liquidH, 14);
+      liquidGeo.translate(0, liquidH / 2, 0); // 原点在底部，scale.y 直接控制液面高度！
+      const liquidMesh = new THREE.Mesh(liquidGeo, liquidMat);
+      liquidMesh.position.set(0, -0.145, 0);
+      bottleGroup.add(liquidMesh);
+
+      // 中段透明滴壶 + 3 颗匀速下坠 3D 晶莹药液滴
+      const chamberY = -0.34;
+      addCyl(bottleGroup, 0, chamberY, 0, 0.040, 0.036, 0.22, ivBottleGlass, { seg: 12 });
+      const drops = [];
+      const dropGeo = new THREE.SphereGeometry(0.022, 10, 8);
+      for (let d = 0; d < 3; d++) {
+        const dm = new THREE.Mesh(dropGeo, dropMat);
+        dm.scale.set(0.85, 1.35, 0.85);
+        dm.position.set(0, chamberY + 0.08, 0);
+        dm.visible = false;
+        bottleGroup.add(dm);
+        drops.push({ mesh: dm, phase: d / 3 });
+      }
+
+      // 柔和弧形输液导管（从滴壶底部优雅弯曲直连护理床中小精灵侧边）
+      const tubeCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.84, 1.43, -0.16),
+        new THREE.Vector3(0.82, 1.12, -0.06),
+        new THREE.Vector3(0.54, 0.96, 0.06),
+        new THREE.Vector3(0.24, 0.96, 0.02),
+      ]);
+      const tubeMesh = new THREE.Mesh(new THREE.TubeGeometry(tubeCurve, 18, 0.014, 8, false), ivTubeMat);
+      tubeMesh.visible = false;
+      g.add(tubeMesh);
+
+      // 4. 康复治愈光粒环（输液中温柔上升，100% 康复瞬间绿心璀璨绽放！）
+      const fxGroup = new THREE.Group();
+      fxGroup.position.set(0, 0.92, 0);
+      fxGroup.visible = false;
+      g.add(fxGroup);
+      const heartMat = makeMat(0x4EE89B, { emissive: 0x26C485, emissiveIntensity: 0.95, roughness: 0.25 });
+      const goldMat = makeMat(0xFFE066, { emissive: 0xFFC233, emissiveIntensity: 0.90, roughness: 0.25 });
+      const fxOrbs = [];
+      const orbGeo = new THREE.OctahedronGeometry(0.068, 1);
+      for (let k = 0; k < 10; k++) {
+        const om = new THREE.Mesh(orbGeo, k % 3 === 0 ? goldMat : heartMat);
+        fxGroup.add(om);
+        fxOrbs.push({ mesh: om, ang: (k / 10) * Math.PI * 2, lift: (k % 5) * 0.18 });
+      }
+
+      // 小精灵平躺/坐卧在护理床上的精准挂点
+      const petAnchor = new THREE.Group();
+      petAnchor.position.set(-0.04, 0.85, 0.02);
+      g.add(petAnchor);
+
+      return {
+        id: cfg.id,
+        name: cfg.name,
+        index: idx,
+        x: cfg.x,
+        y: f1,
+        z: cfg.z,
+        group: g,
+        petAnchor,
+        monitorScreenMat,
+        monitorLedMat,
+        ecgBar,
+        bottleGroup,
+        liquidMesh,
+        liquidMat,
+        drops,
+        chamberY,
+        tubeMesh,
+        fxGroup,
+        fxOrbs,
+        visualState: 'idle',
+        dripProgress: 0,
+      };
+    });
+
+    // 5. 宠物护理专区专属治疗护士 + 可动 3D 轻巧注射器（0 新增纹理！）
+    const nurseProfile = {
+      adult: true,
+      female: true,
+      style: 'skirt',
+      cut: 'bob',
+      shirt: 0xFFF0F4,
+      pants: 0xFFFFFF,
+      skirtColor: 0x7ED4C8,
+      accent: 0xE63946,
+      hair: 0x4A312C,
+      skin: 0xF7D5BE,
+      height: 1.03,
+      widthScale: 0.90,
+      whiteShoes: true,
+    };
+    const nurseRig = makePerson(nurseProfile);
+    nurseRig.model.position.set(211.2, f1, -18.25);
+    nurseRig.model.rotation.y = 0;
+    if (nurseRig.head) {
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.10), this.m.wallWhite);
+      cap.position.set(0, 0.24, 0.02);
+      const crV = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.082, 0.022), this.m.crossRed);
+      crV.position.set(0, 0.24, 0.072);
+      const crH = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.030, 0.022), this.m.crossRed);
+      crH.position.set(0, 0.24, 0.072);
+      nurseRig.head.add(cap, crV, crH);
+    }
+    this.root.add(nurseRig.model);
+    nurseRig.model.traverse((o) => { if (o.isMesh) this._registerPick(o, 'rescue_bed'); });
+
+    // 精雕 3D 注射器（独立组，打针时由治疗护士稳持靠近护理床轻推注射！）
+    const syringeGrp = new THREE.Group();
+    syringeGrp.visible = false;
+    syringeGrp.scale.setScalar(1.28);
+    // 透明针筒（沿 +Z 指向针尖）
+    const barrelMat = makeMat(0xEEF9FF, { roughness: 0.12, transparent: true, opacity: 0.56 });
+    const medMat = makeMat(0x4EE89B, { roughness: 0.20, emissive: 0x26C485, emissiveIntensity: 0.72 });
+    const needleMat = makeMat(0xDDE5EE, { roughness: 0.18, metalness: 0.88 });
+    addCyl(syringeGrp, 0, 0, 0, 0.044, 0.044, 0.30, barrelMat, { rx: Math.PI / 2, seg: 14 });
+    // 筒口握翼
+    addBox(syringeGrp, 0, 0, -0.15, 0.15, 0.03, 0.018, this.m.wallWhite);
+    // 筒内淡绿消炎药液（随推进缩短）
+    const syrMedGeo = new THREE.CylinderGeometry(0.034, 0.034, 0.22, 12);
+    syrMedGeo.rotateX(Math.PI / 2);
+    syrMedGeo.translate(0, 0, -0.11); // 原点在前端，scale.z 直接向针尖压缩
+    const syrMedMesh = new THREE.Mesh(syrMedGeo, medMat);
+    syrMedMesh.position.set(0, 0, 0.12);
+    syringeGrp.add(syrMedMesh);
+    // 白色推杆 + 推柄
+    const plungerGrp = new THREE.Group();
+    addCyl(plungerGrp, 0, 0, -0.12, 0.016, 0.016, 0.24, this.m.wallWhite, { rx: Math.PI / 2, seg: 10 });
+    addCyl(plungerGrp, 0, 0, -0.24, 0.046, 0.046, 0.022, this.m.coralSoft, { rx: Math.PI / 2, seg: 12 });
+    addCyl(plungerGrp, 0, 0, 0.0, 0.038, 0.038, 0.03, this.m.darkFrame, { rx: Math.PI / 2, seg: 12 });
+    plungerGrp.position.set(0, 0, -0.08);
+    syringeGrp.add(plungerGrp);
+    // 锥形针座 + 细银针头
+    addCyl(syringeGrp, 0, 0, 0.18, 0.016, 0.034, 0.07, this.m.coralSoft, { rx: Math.PI / 2, seg: 10 });
+    addCyl(syringeGrp, 0, 0, 0.28, 0.006, 0.008, 0.16, needleMat, { rx: Math.PI / 2, seg: 8 });
+    this.root.add(syringeGrp);
+
+    this.rescueNurse = {
+      rig: nurseRig,
+      profile: nurseProfile,
+      homeX: 211.2,
+      homeZ: -18.25,
+      x: 211.2,
+      z: -18.25,
+      curYaw: 0,
+      syringeGrp,
+      syrMedMesh,
+      plungerGrp,
+      injectActive: false,
+      injectBedIdx: 0,
+      injectProg: 0,
+    };
+  }
+
+  // 由 js/hospital-rescue-v43.js 实时驱动 2 张护理床的监护屏、吊瓶液面、下坠药滴与治疗护士打针动作
+  setRescueBedVisual(bedIdx, state, opts = {}) {
+    const bed = this.rescueBeds[bedIdx];
+    if (!bed) return;
+    const prog = Math.max(0, Math.min(1, opts.dripProgress ?? 0));
+    const injectProg = Math.max(0, Math.min(1, opts.injectProgress ?? 0));
+    bed.visualState = state;
+    bed.dripProgress = prog;
+
+    // 监护屏颜色：待机浅青 → 待打针珊瑚红 → 已打针琥珀黄 → 输液中脉动蓝绿 → 完全康复翠绿
+    const scr = bed.monitorScreenMat;
+    const led = bed.monitorLedMat;
+    if (state === 'on_bed') {
+      scr.color.setHex(0xFF5A5F); scr.emissive.setHex(0xE63946); scr.emissiveIntensity = 0.78;
+      led.color.setHex(0xFF4D4F); led.emissive.setHex(0xFF2D20); led.emissiveIntensity = 1.0;
+    } else if (state === 'injecting' || state === 'injected') {
+      scr.color.setHex(0xFFD166); scr.emissive.setHex(0xF59E0B); scr.emissiveIntensity = 0.75;
+      led.color.setHex(0xFFD166); led.emissive.setHex(0xF59E0B); led.emissiveIntensity = 0.95;
+    } else if (state === 'dripping') {
+      scr.color.setHex(0x38BDF8); scr.emissive.setHex(0x10B981); scr.emissiveIntensity = 0.85;
+      led.color.setHex(0x34D399); led.emissive.setHex(0x10B981); led.emissiveIntensity = 1.1;
+    } else if (state === 'recovered') {
+      scr.color.setHex(0x4ADE80); scr.emissive.setHex(0x16A34A); scr.emissiveIntensity = 0.95;
+      led.color.setHex(0x4ADE80); led.emissive.setHex(0x22C55E); led.emissiveIntensity = 1.25;
+    } else {
+      scr.color.setHex(0x52D1FF); scr.emissive.setHex(0x35B8F2); scr.emissiveIntensity = 0.45;
+      led.color.setHex(0x52D1FF); led.emissive.setHex(0x35B8F2); led.emissiveIntensity = 0.55;
+    }
+
+    // 输液瓶液面高度与导管/下坠药滴显示控制
+    const showBottle = (state === 'on_bed' || state === 'injecting' || state === 'injected' || state === 'dripping');
+    bed.bottleGroup.visible = showBottle;
+    bed.tubeMesh.visible = (state === 'dripping');
+    if (showBottle) {
+      const level = state === 'dripping' ? Math.max(0.10, 1.0 - prog * 0.88) : 1.0;
+      bed.liquidMesh.scale.set(1, level, 1);
+      bed.liquidMat.color.setHex(state === 'dripping' ? 0x4EE8C8 : 0x52D8FF);
+    }
+
+    // 治疗护士打针动作同步（支持 1 号床与 2 号床任意一床打针）
+    if (this.rescueNurse) {
+      if (state === 'injecting') {
+        this.rescueNurse.injectActive = true;
+        this.rescueNurse.injectBedIdx = bedIdx;
+        this.rescueNurse.injectProg = injectProg;
+      } else if (this.rescueNurse.injectBedIdx === bedIdx) {
+        this.rescueNurse.injectActive = false;
+        this.rescueNurse.injectProg = 0;
+      }
+    }
+  }
+
   _buildFloor1EmergencyAndStairs() {
     const B = HOSPITAL_BOUNDS;
     const f1 = B.floor1Y;
@@ -1264,6 +1562,8 @@ export class PengxiHospitalSystem {
       if (hitBox(202.2, 204.2, -18.8, -17.6, 0.28)) return true;
       if (hitBox(211.4, 215.0, -23.2, -21.6, 0.30)) return true;
       if (hitBox(218.0, 220.2, -20.5, -15.0, 0.32)) return true;
+      // 1F 大堂北侧「3D 打针输液宠物护理专区」（2 张护理床 + 治疗护士区，南侧 z=-15.8..-10.8 保持 5m 宽畅通道）
+      if (hitBox(208.1, 214.4, -18.7, -16.15, 0.26)) return true;
       // 1F 南侧学生急诊台与2张急诊床
       if (hitBox(210.7, 213.4, 1.0, 5.4, 0.30)) return true;
       if (hitBox(216.4, 219.4, 0.9, 6.4, 0.30)) return true;
@@ -1360,6 +1660,7 @@ export class PengxiHospitalSystem {
     const distDoor = Math.hypot(x - HOSPITAL_BOUNDS.doorX, z - HOSPITAL_BOUNDS.doorZ);
     const nearDoor = distDoor < 4.2 && y < 3.0;
     const nearPokemonDesk = inside && floor === 1 && Math.hypot(x - 211.2, z - (-5.0)) < 5.6;
+    const nearRescueBeds = inside && floor === 1 && Math.hypot(x - 211.0, z - (-15.0)) < 5.4;
     const nearTriageDesk = inside && floor === 1 && Math.hypot(x - 209.6, z - 3.2) < 4.6;
     const nearDoctorDesk = inside && floor === 2 && Math.hypot(x - 208.5, z - (-13.0)) < 5.5;
     const nearRehabPods = inside && floor === 2 && x >= 213.6 && z >= -11.0 && z <= 6.5;
@@ -1370,6 +1671,7 @@ export class PengxiHospitalSystem {
       floor,
       nearDoor,
       nearPokemonDesk,
+      nearRescueBeds,
       nearTriageDesk,
       nearDoctorDesk,
       nearRehabPods,
@@ -1417,6 +1719,81 @@ export class PengxiHospitalSystem {
     for (const rm of this.restingMons) {
       const s = 1 + Math.sin(this.clock * 2.1 + rm.phase) * 0.04;
       rm.grp.scale.set(1, s, 1);
+    }
+
+    // 4.5 v43 宠物急救护理床实时动态动画（下坠药液滴 + 床头心电脉冲 + 治愈光粒 + 治疗护士 3D 打针推药）
+    for (let i = 0; i < this.rescueBeds.length; i++) {
+      const bed = this.rescueBeds[i];
+      const st = bed.visualState;
+      const pulse = 0.5 + 0.5 * Math.sin(this.clock * (st === 'on_bed' ? 8.0 : 4.2));
+      if (bed.ecgBar) {
+        bed.ecgBar.scale.x = 0.45 + pulse * 0.65;
+      }
+      // 输液滴壶内晶莹药液滴匀速下坠
+      const dripping = (st === 'dripping');
+      for (let d = 0; d < bed.drops.length; d++) {
+        const dr = bed.drops[d];
+        dr.mesh.visible = dripping;
+        if (dripping) {
+          const u = (this.clock * 1.45 + dr.phase) % 1;
+          dr.mesh.position.y = bed.chamberY + 0.085 - u * u * 0.17;
+          dr.mesh.scale.set(0.85, 1.15 + u * 0.5, 0.85);
+        }
+      }
+      // 治愈光粒（输液中轻柔飘升，100% 康复瞬间绽放欢快旋转绿心！）
+      const showFx = (st === 'dripping' || st === 'recovered');
+      bed.fxGroup.visible = showFx;
+      if (showFx) {
+        const fast = st === 'recovered';
+        bed.fxOrbs.forEach((o, k) => {
+          const ang = o.ang + this.clock * (fast ? 3.2 : 1.6);
+          const rad = fast ? (0.58 + 0.18 * Math.sin(this.clock * 4 + k)) : 0.48;
+          const h = ((this.clock * (fast ? 0.95 : 0.45) + o.lift) % 1.05);
+          o.mesh.position.set(Math.cos(ang) * rad, h, Math.sin(ang) * rad * 0.72);
+          const sc = (fast ? 1.15 : 0.68) * Math.sin(Math.min(1, h / 1.05) * Math.PI);
+          o.mesh.scale.setScalar(Math.max(0.08, sc));
+        });
+      }
+    }
+
+    if (this.rescueNurse) {
+      const rn = this.rescueNurse;
+      const targetBed = this.rescueBeds[rn.injectBedIdx] || this.rescueBeds[0];
+      const wantX = rn.injectActive && targetBed ? targetBed.x + 0.42 : rn.homeX;
+      const wantZ = rn.injectActive && targetBed ? targetBed.z - 0.88 : rn.homeZ;
+      rn.x += (wantX - rn.x) * Math.min(1, dt * 5.2);
+      rn.z += (wantZ - rn.z) * Math.min(1, dt * 5.2);
+      rn.rig.model.position.set(rn.x, HOSPITAL_BOUNDS.floor1Y, rn.z);
+      const distPlayer = walkOn && walkPos.y < 3.6 ? Math.hypot(walkPos.x - rn.x, walkPos.z - rn.z) : 99;
+      const wantYaw = rn.injectActive && targetBed
+        ? Math.atan2(targetBed.x - rn.x, targetBed.z - rn.z)
+        : (distPlayer < 6.5 ? Math.atan2(walkPos.x - rn.x, walkPos.z - rn.z) : 0);
+      rn.curYaw += (wantYaw - rn.curYaw) * Math.min(1, dt * 6.0);
+      rn.rig.model.rotation.y = rn.curYaw;
+      poseGuide(rn.rig, this.clock + 1.4, (!rn.injectActive && distPlayer < 5.5) ? 0.8 : 0, rn.profile);
+
+      if (rn.injectActive && targetBed) {
+        // 3D 轻巧注射器：靠近 → 温柔轻推注射（药液缩短） → 退回
+        const p = rn.injectProg;
+        const approach = p < 0.25 ? (p / 0.25) : (p > 0.82 ? Math.max(0, (1 - p) / 0.18) : 1.0);
+        const push = p < 0.25 ? 0 : Math.min(1, (p - 0.25) / 0.55);
+        // 护士右手抬起前伸持针
+        const rightSide = rn.rig.sides[1];
+        if (rightSide) {
+          rightSide.arm.rotation.set(-0.72 * approach, -0.18 * approach, 0.14);
+          rightSide.elbow.rotation.set(-0.55 * approach, 0, 0);
+        }
+        rn.syringeGrp.visible = true;
+        const sx = THREE.MathUtils.lerp(rn.x + 0.12, targetBed.x + 0.24, approach);
+        const sy = THREE.MathUtils.lerp(HOSPITAL_BOUNDS.floor1Y + 1.32, HOSPITAL_BOUNDS.floor1Y + 1.18, approach);
+        const sz = THREE.MathUtils.lerp(rn.z + 0.46, targetBed.z - 0.18, approach);
+        rn.syringeGrp.position.set(sx, sy, sz);
+        rn.syringeGrp.lookAt(targetBed.x - 0.04, HOSPITAL_BOUNDS.floor1Y + 1.02, targetBed.z + 0.02);
+        rn.syrMedMesh.scale.set(1, 1, Math.max(0.08, 1 - push * 0.88));
+        rn.plungerGrp.position.z = -0.08 + push * 0.18;
+      } else {
+        rn.syringeGrp.visible = false;
+      }
     }
 
     // 5. 6 槽位神奇宝贝恢复机脉冲光效动画

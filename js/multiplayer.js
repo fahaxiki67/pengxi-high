@@ -1,7 +1,7 @@
 // 蓬溪中学 3D 校园 · 零费用轻量多人在线同屏引擎（原生 WebSocket 直连 Supabase Realtime Phoenix Channel / 本地 WS 中转）
 // 默认单机零连接、0 新增三角面、0 新增纹理；仅漫步态主动开启同屏后建连，复用 js/people.js 蓬溪 8 角色。
 import * as THREE from 'three';
-import { makePerson, poseWalk, guideProxy } from './people.js?v=42';
+import { makePerson, poseWalk, guideProxy } from './people.js?v=43';
 
 export const MULTIPLAYER_CONFIG = {
   provider: 'supabase', // 'supabase' | 'ws'

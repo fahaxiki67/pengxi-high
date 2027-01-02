@@ -1,13 +1,13 @@
 @font-face {
   font-family: "PengxiSerif";
-  src: url("./fonts/pengxi-serif-sb.woff?v=42") format("woff");
+  src: url("./fonts/pengxi-serif-sb.woff?v=43") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "PengxiWenKai";
-  src: url("./fonts/pengxi-wenkai.woff?v=42") format("woff");
+  src: url("./fonts/pengxi-wenkai.woff?v=43") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -2585,7 +2585,7 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   border-radius: 9px;
   overflow: hidden;
   flex-shrink: 0;
-  background-image: url("./assets/snack/store_renders_atlas.webp?v=42");
+  background-image: url("./assets/snack/store_renders_atlas.webp?v=43");
   background-size: 200% 200%;
   background-repeat: no-repeat;
   border: 1.5px solid rgba(255, 210, 0, 0.85);
@@ -2608,7 +2608,7 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   height: 42px;
   border-radius: 8px;
   flex-shrink: 0;
-  background-image: url("./assets/snack/pack_atlas.webp?v=42");
+  background-image: url("./assets/snack/pack_atlas.webp?v=43");
   background-size: 600% 600%;
   background-repeat: no-repeat;
   border: 1px solid rgba(130, 100, 60, 0.22);
@@ -3136,9 +3136,9 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
 }
 .hosp-mode-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  padding: 8px 10px 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 8px 6px;
   border-bottom: 1px solid var(--border, #E2DACB);
 }
 .hosp-mode-tabs button {
@@ -3146,10 +3146,13 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   background: transparent;
   color: inherit;
   border-radius: 8px;
-  padding: 6px 4px;
-  font-size: 12px;
+  padding: 6px 2px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hosp-mode-tabs button.active {
   background: #E64646;
@@ -3304,4 +3307,115 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
 @media (max-width: 640px) {
   .pokeball-badge-chip { font-size: 10.5px; padding: 3px 8px; }
   .walk-hospital-panel { max-height: 62vh; }
+  .hosp-mode-tabs button { font-size: 10.5px; padding: 5px 2px; }
+  .rescue-status-pill { max-width: calc(100vw - 24px); font-size: 11.5px; padding: 6px 10px; }
+}
+
+/* v43 路上受伤小精灵救助、打针输液护理与出院伴游轻量样式 */
+.rescue-status-pill {
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(255, 250, 246, 0.92);
+  color: #2A241E;
+  border: 1.5px solid rgba(230, 70, 70, 0.42);
+  box-shadow: 0 6px 18px rgba(36, 20, 18, 0.18);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+body[data-theme="dark"] .rescue-status-pill {
+  background: rgba(34, 28, 26, 0.92);
+  color: #F6EFE6;
+  border-color: rgba(248, 113, 113, 0.46);
+}
+.rescue-status-pill.is-recovered,
+.rescue-status-pill.is-playing {
+  border-color: rgba(22, 163, 74, 0.55);
+  background: rgba(240, 253, 244, 0.94);
+  color: #14532D;
+}
+body[data-theme="dark"] .rescue-status-pill.is-recovered,
+body[data-theme="dark"] .rescue-status-pill.is-playing {
+  background: rgba(20, 48, 34, 0.94);
+  color: #BBF7D0;
+}
+.rescue-step-card {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #E2DACB);
+  background: var(--card, #FFFDF8);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.rescue-step-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(230, 70, 70, 0.14);
+  color: #C92A34;
+}
+.rescue-step-badge.is-warn { background: rgba(245, 158, 11, 0.16); color: #B45309; }
+.rescue-step-badge.is-drip { background: rgba(14, 165, 233, 0.16); color: #0369A1; }
+.rescue-step-badge.is-ok { background: rgba(22, 163, 74, 0.16); color: #15803D; }
+.rescue-step-btn {
+  width: 100%;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid rgba(230, 70, 70, 0.34);
+  background: linear-gradient(135deg, #EF4444, #D12D37);
+  color: #FFFDF8;
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+.rescue-step-btn.step-drip {
+  border-color: rgba(14, 165, 233, 0.42);
+  background: linear-gradient(135deg, #0EA5E9, #0284C7);
+}
+.rescue-step-btn.step-play {
+  border-color: rgba(22, 163, 74, 0.45);
+  background: linear-gradient(135deg, #22C55E, #16A34A);
+  box-shadow: 0 3px 12px rgba(22, 163, 74, 0.32);
+}
+.rescue-step-btn.is-done {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803D;
+  border-color: rgba(22, 163, 74, 0.32);
+  box-shadow: none;
+}
+.rescue-step-btn.is-locked {
+  background: rgba(120, 113, 108, 0.14);
+  color: #78716C;
+  border-color: rgba(120, 113, 108, 0.28);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.rescue-progress-note {
+  font-size: 11.5px;
+  color: #0369A1;
+  font-weight: 700;
+}
+.hospital-action-bar .sn-ctx-btn.rescue-carry {
+  background: linear-gradient(135deg, #F97316, #EA580C);
+  color: #FFFDF8;
+  border-color: rgba(255, 255, 255, 0.30);
+}
+.hospital-action-bar .sn-ctx-btn.rescue-bed {
+  background: linear-gradient(135deg, #0EA5E9, #0284C7);
+  color: #FFFDF8;
+  border-color: rgba(255, 255, 255, 0.30);
+}
+.hospital-action-bar .sn-ctx-btn.rescue-play {
+  background: linear-gradient(135deg, #22C55E, #16A34A);
+  color: #FFFDF8;
+  border-color: rgba(255, 255, 255, 0.32);
 }

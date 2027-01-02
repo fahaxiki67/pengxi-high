@@ -1,7 +1,7 @@
 // 蓬溪中学雕塑级程序化人物模块（v34 吸收盐外微表情与教师精模升级）：统一面向 +Z、脚底精准落于 y=0、全顶点色 0 新增纹理。
 // 覆盖 8 位漫步主角、10 位楼前向导（含远景 40 面代理）、超市店员及全校师生共享平滑放样几何与动态面部表情。
 import * as T from 'three';
-import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=42';
+import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=43';
 
 const clothMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
 const ivory = 0xfff6e7;
@@ -574,7 +574,10 @@ export function makePerson(p, season = 'summer') {
     });
   }
 
-  return { model, pivot, torso, head, face, sides, tail, twinTails, hemPivot, season };
+  // 胸前怀抱挂点（用于 v43 主角双臂稳稳怀抱受伤小精灵护送进医院，自动适配全部 8 位角色体型）
+  const carryAnchor = at(torso, 0, 0.25, 0.34);
+
+  return { model, pivot, torso, head, face, sides, tail, twinTails, hemPivot, carryAnchor, season };
 }
 
 // 顶点透明度脚底软阴影（0 新增纹理，跳跃时留在地面并随腾空高度自然淡化缩放）
@@ -619,47 +622,72 @@ export function poseFace(person, t, opts = {}) {
   }
 }
 
-// 正向 +Z：肩关节绕 X 正转带双臂自然向后斜伸，地面 2× 冲刺切入火影跑前倾姿势
-export function poseWalk(person, phase, move, run, air, flip, clock, coat = false) {
+// 正向 +Z：肩关节绕 X 正转带双臂自然向后斜伸，地面 2× 冲刺切入火影跑前倾姿势；carryAmt>0 时切入双臂前环稳抱小精灵姿态
+export function poseWalk(person, phase, move, run, air, flip, clock, coat = false, carryAmt = 0) {
   const { pivot, torso, head, sides, tail, twinTails, hemPivot } = person;
+  const carry = Math.max(0, Math.min(1, carryAmt || 0));
+  const effRun = run * (1 - carry * 0.88);
   const stride = Math.sin(phase);
   const beat = Math.cos(phase * 2);
   const step = move * (1 - air);
 
-  pivot.position.y = 0.795 + step * (-0.019 + 0.018 * beat + run * 0.018) + 0.004 * Math.sin(clock * 2.4);
+  pivot.position.y = 0.795 + step * (-0.019 + 0.018 * beat + effRun * 0.018) + 0.004 * Math.sin(clock * 2.4);
   pivot.rotation.x = flip;
 
   if (coat && hemPivot) {
-    hemPivot.rotation.x = -step * (0.07 + 0.095 * run) - 0.31 * air;
-    hemPivot.scale.z = 1 + step * (0.085 + 0.15 * run) * Math.abs(stride) + 0.46 * air;
+    hemPivot.rotation.x = -step * (0.07 + 0.095 * effRun) - 0.31 * air;
+    hemPivot.scale.z = 1 + step * (0.085 + 0.15 * effRun) * Math.abs(stride) + 0.46 * air;
   }
 
-  const lean = 0.057 * step + run * (0.62 + 0.025 * beat) + air * 0.13;
-  torso.rotation.set(lean, 0.105 * step * stride * (1 - run * 0.7), 0.037 * step * stride);
-  head.rotation.set(-lean * 0.76, -torso.rotation.y * 0.65, -torso.rotation.z * 0.72);
-  poseFace(person, clock, { smile: move > 0.2 ? 0.22 : 0.12 });
+  const lean = 0.057 * step + effRun * (0.62 + 0.025 * beat) + air * 0.13 + carry * 0.04;
+  torso.rotation.set(lean, 0.105 * step * stride * (1 - effRun * 0.7) * (1 - carry * 0.55), 0.037 * step * stride * (1 - carry * 0.5));
+  head.rotation.set(-lean * 0.76 + carry * 0.08, -torso.rotation.y * 0.65, -torso.rotation.z * 0.72);
+  poseFace(person, clock, { smile: carry > 0.3 ? 0.55 : (move > 0.2 ? 0.22 : 0.12) });
 
   if (tail) {
-    tail.rotation.x = -0.14 - 0.14 * move - 0.73 * run + 0.11 * beat * step;
+    tail.rotation.x = -0.14 - 0.14 * move - 0.73 * effRun + 0.11 * beat * step;
     tail.rotation.z = stride * 0.12 * step;
   }
   if (twinTails) {
     for (const { s, node } of twinTails) {
-      node.rotation.x = -0.08 - 0.12 * move - 0.66 * run + 0.09 * beat * step;
-      node.rotation.z = s * (0.06 + 0.18 * run) + stride * 0.13 * step;
+      node.rotation.x = -0.08 - 0.12 * move - 0.66 * effRun + 0.09 * beat * step;
+      node.rotation.z = s * (0.06 + 0.18 * effRun) + stride * 0.13 * step;
     }
   }
 
+  const cradleBob = Math.sin(clock * 2.6) * 0.025 + beat * step * 0.02;
   for (const { s, arm, elbow, leg, knee } of sides) {
     const swing = s * stride;
     const bend = Math.max(0, s * Math.cos(phase));
     const drive = coat ? 0.31 : 0.49;
-    leg.rotation.x = step * (-swing * (drive + run * (coat ? 0.11 : 0.29)) - 0.07 - run * (coat ? 0.1 : 0.25)) + air * (s < 0 ? -0.95 : 0.34);
-    knee.rotation.x = 0.055 + step * (0.12 + bend * (0.48 + 0.88 * run)) + air * (s < 0 ? 0.9 : 1.1);
+    leg.rotation.x = step * (-swing * (drive + effRun * (coat ? 0.11 : 0.29)) - 0.07 - effRun * (coat ? 0.1 : 0.25)) + air * (s < 0 ? -0.95 : 0.34);
+    knee.rotation.x = 0.055 + step * (0.12 + bend * (0.48 + 0.88 * effRun)) + air * (s < 0 ? 0.9 : 1.1);
     const sweep = swing * 0.41 * step + 0.06;
-    arm.rotation.x = sweep * (1 - run - air) + run * (1.06 + 0.052 * beat + s * 0.034 * stride) - air * 1.19;
-    arm.rotation.z = s * (0.098 + run * 0.32 + air * 0.44);
-    elbow.rotation.x = -0.15 - 0.19 * step * (1 - run) + run * 0.09 - air * 0.27;
+    const baseAx = sweep * (1 - effRun - air) + effRun * (1.06 + 0.052 * beat + s * 0.034 * stride) - air * 1.19;
+    const baseAz = s * (0.098 + effRun * 0.32 + air * 0.44);
+    const baseEx = -0.15 - 0.19 * step * (1 - effRun) + effRun * 0.09 - air * 0.27;
+
+    if (carry > 0.001) {
+      // 双臂自然前抬并内环托抱小精灵（零穿入胸口、稳托胸前）
+      const holdAx = -0.76 + cradleBob;
+      const holdAy = -s * 0.26;
+      const holdAz = s * 0.15;
+      const holdEx = -1.16 + cradleBob * 0.6;
+      const holdEy = -s * 0.44;
+      arm.rotation.set(
+        baseAx * (1 - carry) + holdAx * carry,
+        holdAy * carry,
+        baseAz * (1 - carry) + holdAz * carry
+      );
+      elbow.rotation.set(
+        baseEx * (1 - carry) + holdEx * carry,
+        holdEy * carry,
+        0
+      );
+    } else {
+      arm.rotation.set(baseAx, 0, baseAz);
+      elbow.rotation.set(baseEx, 0, 0);
+    }
   }
 }
 
