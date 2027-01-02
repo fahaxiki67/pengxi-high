@@ -5,8 +5,8 @@ import { POKEMON_LANDMARKS, buildPokemonSculpt } from '../pokemon-cast.js?v=34';
 import { DIGIMON_PAIRS, buildDigimonPartner } from '../digimon-cast.js?v=34';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DuelAnimationController } from './animation-controller.js?v=35';
-import { disposeObjectTree } from './performance-manager.js?v=35';
+import { DuelAnimationController } from './animation-controller.js?v=36';
+import { disposeObjectTree } from './performance-manager.js?v=36';
 
 export const palette = {
   spark: 0xffd23f,
@@ -109,7 +109,7 @@ let extrasLoaded = false;
 
 export async function extras() {
   if (extrasLoaded) return roster;
-  const response = await fetch(new URL('roster.json?v=35', assetsBase), { cache: 'no-cache' });
+  const response = await fetch(new URL('roster.json?v=36', assetsBase), { cache: 'no-cache' });
   if (!response.ok) throw new Error('无法读取角色配置 assets/duel/roster.json');
   const rows = await response.json();
   if (!Array.isArray(rows)) throw new Error('roster.json 顶层必须为数组');
@@ -194,16 +194,35 @@ async function loadGlbModel(r) {
   oriented.add(rawScene);
 
   // 确保材质在 sRGB 与明亮体育场光照下表现清晰饱满、不黑屏
+  // 同时修复喷火龙尾尖火焰等原生灰度遮罩材质，还原橙红/金黄自发光真火
   rawScene.traverse((n) => {
     if (!n.isMesh) return;
     n.frustumCulled = false;
+    const meshName = String(n.name || '');
     const mats = Array.isArray(n.material) ? n.material : [n.material];
     for (const m of mats) {
       if (!m) continue;
       if (m.map) m.map.colorSpace = T.SRGBColorSpace;
-      if (m.roughness !== undefined && m.roughness > 0.85) m.roughness = 0.68;
-      if (m.metalness !== undefined && m.metalness > 0.85) m.metalness = 0.45;
-      if (m.transparent && m.opacity < 0.08) m.opacity = 1;
+      const matName = String(m.name || '');
+      const isFireCore = /FireCore/i.test(meshName) || /FireCore/i.test(matName) || (r.id === 'charizard' && matName === 'Material #15');
+      const isFireOuter = /FireA?Sten/i.test(meshName) || /FireA?Sten/i.test(matName) || (r.id === 'charizard' && matName === 'Material #16');
+      if (isFireCore || isFireOuter) {
+        if (m.color) m.color.setHex(isFireCore ? 0xfff08a : 0xff5a18);
+        if (m.emissive) {
+          m.emissive.setHex(isFireCore ? 0xffb830 : 0xff4510);
+          m.emissiveMap = m.map || null;
+          m.emissiveIntensity = isFireCore ? 1.9 : 1.6;
+        }
+        m.transparent = true;
+        m.opacity = isFireCore ? 0.96 : 0.92;
+        m.blending = T.AdditiveBlending;
+        m.depthWrite = false;
+        m.side = T.DoubleSide;
+      } else {
+        if (m.roughness !== undefined && m.roughness > 0.85) m.roughness = 0.68;
+        if (m.metalness !== undefined && m.metalness > 0.85) m.metalness = 0.45;
+        if (m.transparent && m.opacity < 0.08) m.opacity = 1;
+      }
       m.needsUpdate = true;
     }
   });

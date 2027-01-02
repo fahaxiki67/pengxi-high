@@ -2,7 +2,7 @@
 // 全部采用 InstancedMesh + 固定对象池，零每帧几何/材质新建，退出时彻底释放
 
 import * as T from 'three';
-import { disposeObjectTree } from './performance-manager.js?v=35';
+import { disposeObjectTree } from './performance-manager.js?v=36';
 
 const MAX_SPARKS = 220;
 const MAX_RINGS = 10;

@@ -1,4 +1,4 @@
-import { installDuel } from './js/duel/index.js?v=35';
+import { installDuel } from './js/duel/index.js?v=36';
 import { buildingLOD } from './js/building-lod.js?v=34';
 import { batchCampus } from './js/campus-batches.js?v=34';
 import {
@@ -5459,13 +5459,140 @@ WALK_NPCS.forEach((npc, idx) => {
   }
 });
 
+// 操场专属 NPC「体育场决斗裁判」（位于 400 米标准田径场西侧中线跑道边，对话即可选择进入跨次元巅峰决斗模式，不挤占 10 位校园向导寻访计数）
+const duelRefNpc = {
+  id: 'duel_referee',
+  isDuelHost: true,
+  badge: '跨次元决斗',
+  place: '400 米标准田径场 · 西侧中线',
+  name: '体育场决斗裁判',
+  x: 74,
+  z: 88,
+  ry: -1.45,
+  suit: 0x1D4E89,
+  isTeacher: true,
+  profile: {
+    adult: true,
+    style: 'sport',
+    cut: 'crop',
+    glasses: false,
+    shirt: 0x1D4E89,
+    pants: 0x162234,
+    accent: 0xF5BE42,
+    winterColor: 0x153B6B,
+    scarfColor: 0xF5BE42,
+    hair: 0x1F1A16,
+    skin: 0xECC098,
+    height: 1.12,
+    widthScale: 0.96,
+    whiteShoes: true,
+    umb: 0x1D4E89,
+  },
+};
+{
+  const ny = getWalkGroundY(duelRefNpc.x, duelRefNpc.z);
+  const g = new THREE.Group();
+  g.position.set(duelRefNpc.x, ny + 0.02, duelRefNpc.z);
+  g.rotation.y = duelRefNpc.ry;
+  g.userData.staticPose = true;
+
+  g.add(makeFootShadow(0.46));
+  const proxy = guideProxy(duelRefNpc.suit, duelRefNpc.profile.height);
+  g.add(proxy.group);
+  registerNpcClickable(proxy.group, duelRefNpc);
+
+  const nearHolder = new THREE.Group();
+  g.add(nearHolder);
+
+  const umb = makeUmbrella(duelRefNpc.profile.umb);
+  umb.position.y = 0.16;
+  g.add(umb);
+  g.userData.umbrella = umb;
+
+  duelRefNpc.mesh = g;
+  duelRefNpc.groundY = ny;
+  duelRefNpc.proxy = proxy;
+  duelRefNpc.nearHolder = nearHolder;
+  duelRefNpc.nearCache = new Map();
+  duelRefNpc.activeNear = null;
+  duelRefNpc.isNear = false;
+  duelRefNpc.curYaw = duelRefNpc.ry;
+  duelRefNpc.waveAmt = 0;
+  duelRefNpc.badgeHeight = 2.68;
+  npcRoot.add(g);
+
+  // 专属蓝金双环脚底光阵，方便在操场一眼辨认
+  const innerRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.76, 1.18, 28),
+    new THREE.MeshBasicMaterial({ color: 0x45D8FF, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })
+  );
+  innerRing.rotation.x = -Math.PI / 2;
+  innerRing.position.set(duelRefNpc.x, ny + 0.07, duelRefNpc.z);
+  npcRoot.add(innerRing);
+
+  const outerRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.32, 1.56, 32),
+    new THREE.MeshBasicMaterial({ color: 0xFFD866, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false })
+  );
+  outerRing.rotation.x = -Math.PI / 2;
+  outerRing.position.set(duelRefNpc.x, ny + 0.065, duelRefNpc.z);
+  npcRoot.add(outerRing);
+
+  duelRefNpc.ring = innerRing;
+  duelRefNpc.outerRing = outerRing;
+  npcRings.push({ ring: innerRing, outerRing, phase: 0.4, npc: duelRefNpc });
+
+  if (npcBadgesLayerEl) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'npc-badge-chip duel-ref';
+    chip.textContent = '⚔️ 决斗裁判';
+    chip.title = '与体育场决斗裁判对话，开启跨次元巅峰对决观战模式';
+    chip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openDuelNpcDialog();
+    });
+    npcBadgesLayerEl.appendChild(chip);
+    duelRefNpc.badgeEl = chip;
+  }
+}
+
+const duelNpcDialogEl = $('#duelNpcDialog');
+function openDuelNpcDialog() {
+  if (!duelNpcDialogEl) return;
+  if (npcModal) npcModal.hidden = true;
+  if (typeof closeAllWalkSidePanels === 'function') closeAllWalkSidePanels(null);
+  if (npcQuestTargetId === duelRefNpc.id) {
+    npcQuestTargetId = null;
+    setActiveNav(null);
+    refreshNpcBadges();
+    renderQuestUI();
+  }
+  activeDialogNpc = duelRefNpc;
+  duelNpcDialogEl.hidden = false;
+  if (npcPillEl) npcPillEl.hidden = true;
+}
+function closeDuelNpcDialog() {
+  if (duelNpcDialogEl) duelNpcDialogEl.hidden = true;
+  if (activeDialogNpc && activeDialogNpc.isDuelHost) activeDialogNpc = null;
+}
+if ($('#duelNpcClose')) $('#duelNpcClose').addEventListener('click', (e) => { e.stopPropagation(); closeDuelNpcDialog(); });
+if ($('#duelNpcCancelBtn')) $('#duelNpcCancelBtn').addEventListener('click', (e) => { e.stopPropagation(); closeDuelNpcDialog(); });
+if ($('#duelNpcEnterBtn')) $('#duelNpcEnterBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeDuelNpcDialog();
+  if (typeof duel !== 'undefined' && duel && typeof duel.open === 'function') {
+    duel.open(false);
+  }
+});
+
 applySculptPeopleSeason = (season) => {
   const cfg = getActiveWalkRole();
   const entry = ensureWalkAvatarEntry(cfg, season);
   walkAvatarCache.forEach((e) => { e.holder.visible = (e === entry); });
   walkAvatarActiveEntry = entry;
   entry.umb.visible = (weatherMode === 'rain');
-  WALK_NPCS.forEach((npc) => {
+  [...WALK_NPCS, duelRefNpc].forEach((npc) => {
     setNpcLodState(npc, npc.isNear, season);
     if (npc.mesh?.userData?.umbrella) npc.mesh.userData.umbrella.visible = (weatherMode === 'rain');
   });
@@ -5532,6 +5659,28 @@ function renderQuestUI() {
     });
     listEl.appendChild(item);
   });
+  // 附：操场专属 NPC 决斗裁判导航入口（不计入 10 位校园向导打卡计数）
+  const duelItem = document.createElement('button');
+  duelItem.type = 'button';
+  const duelTargeted = npcQuestTargetId === duelRefNpc.id;
+  duelItem.className = 'walk-quest-item' + (duelTargeted ? ' target' : '');
+  duelItem.innerHTML = `
+    <div class="walk-quest-item-l">
+      <strong>⚔️ ${esc(duelRefNpc.name)}</strong>
+      <span>${esc(duelRefNpc.place)} · 对话开启跨次元决斗</span>
+    </div>
+    <span class="walk-quest-status">${duelTargeted ? '★ 引导中' : '🧭 去对话'}</span>`;
+  duelItem.addEventListener('click', (e) => {
+    e.stopPropagation();
+    npcQuestTargetId = duelRefNpc.id;
+    if (!walkOn) setWalk(true, 'track');
+    setActiveNav({ name: `${duelRefNpc.name}（${duelRefNpc.place}）`, x: duelRefNpc.x, z: duelRefNpc.z });
+    refreshNpcBadges();
+    renderQuestUI();
+    if ($('#walkQuestPanel')) $('#walkQuestPanel').hidden = true;
+    showWalkToast('🧭 金线已指向操场「体育场决斗裁判」，走近对话即可选择观看决斗！', 3400);
+  });
+  listEl.appendChild(duelItem);
 }
 
 function guideToNextNpc(preferredId = null) {
@@ -5548,7 +5697,13 @@ function guideToNextNpc(preferredId = null) {
 }
 
 function openNpcDialog(npc, isAuto = false) {
-  if (!npc || !npcModal) return;
+  if (!npc) return;
+  if (npc.isDuelHost) {
+    openDuelNpcDialog();
+    return;
+  }
+  if (!npcModal) return;
+  closeDuelNpcDialog();
   activeDialogNpc = npc;
   const wasMet = metNpcs.has(npc.id);
   if (!wasMet) {
@@ -5591,10 +5746,12 @@ function openNpcDialog(npc, isAuto = false) {
 function setNearbyNpc(npc, dist = 99, nowMs = performance.now()) {
   nearbyNpc = npc;
   if (!npcPillEl || !npcPillName) return;
-  if (npc && dist < 12.0) {
-    npcPillName.textContent = npc.name;
-    npcPillEl.hidden = Boolean(npcModal && !npcModal.hidden);
-    if (npcAutoPopup && !walkOrbit && dist < 5.6 && npcModal && npcModal.hidden) {
+  const anyNpcDialogOpen = Boolean((npcModal && !npcModal.hidden) || (duelNpcDialogEl && !duelNpcDialogEl.hidden));
+  const triggerDist = npc && npc.isDuelHost ? 14.5 : 12.0;
+  if (npc && dist < triggerDist) {
+    npcPillName.textContent = npc.isDuelHost ? `⚔️ ${npc.name} · 对话观战` : npc.name;
+    npcPillEl.hidden = anyNpcDialogOpen;
+    if (npcAutoPopup && !walkOrbit && dist < 5.6 && !anyNpcDialogOpen) {
       const lastAt = npcAutoCooldown.has(npc.id) ? npcAutoCooldown.get(npc.id) : -999999;
       if (nowMs - lastAt > 60000) {
         npcAutoCooldown.set(npc.id, nowMs);
@@ -5605,6 +5762,9 @@ function setNearbyNpc(npc, dist = 99, nowMs = performance.now()) {
     npcPillEl.hidden = true;
     if (npcModal && !npcModal.hidden && activeDialogNpc && (!npc || dist > 14.5 || npc.id !== activeDialogNpc.id)) {
       npcModal.hidden = true;
+    }
+    if (duelNpcDialogEl && !duelNpcDialogEl.hidden && walkOn && activeDialogNpc && activeDialogNpc.isDuelHost && (!npc || dist > 18.0 || !npc.isDuelHost)) {
+      closeDuelNpcDialog();
     }
   }
 }
@@ -7931,6 +8091,12 @@ canvas.addEventListener('pointerup', (e) => {
     }
     return;
   }
+  const npcHitsOverview = raycaster.intersectObjects(npcClickTargets, false);
+  if (npcHitsOverview.length && npcHitsOverview[0].object.userData?.npcObj?.isDuelHost) {
+    if (tourOn) setTour(false, true);
+    openDuelNpcDialog();
+    return;
+  }
   const hits = raycaster.intersectObjects(clickableMeshes, false);
   if (!hits.length) return;
   if (tourOn) setTour(false, true);
@@ -8395,7 +8561,13 @@ multiplayerUI = new PengxiMultiplayerUI({
   toggleOrbit: () => toggleWalkOrbit(),
   resetOrbit: () => resetWalkOrbit(),
   setSprintEnabled: (v) => { walkJoy.sprintEnabled = Boolean(v); if (window.__syncSprintChip) window.__syncSprintChip(); },
-  openNpc: (id) => { const n = WALK_NPCS.find((x) => x.id === id); if (n) openNpcDialog(n, false); return Boolean(n); },
+  openNpc: (id) => {
+    if (id === duelRefNpc.id) { openDuelNpcDialog(); return true; }
+    const n = WALK_NPCS.find((x) => x.id === id);
+    if (n) openNpcDialog(n, false);
+    return Boolean(n);
+  },
+  getDuelReferee: () => ({ id: duelRefNpc.id, name: duelRefNpc.name, place: duelRefNpc.place, x: duelRefNpc.x, z: duelRefNpc.z, y: Number(duelRefNpc.groundY.toFixed(2)), dialogVisible: Boolean(duelNpcDialogEl && !duelNpcDialogEl.hidden) }),
   auditNpcs: () => ({
     total: WALK_NPCS.length,
     met: metNpcs.size,
@@ -8567,15 +8739,22 @@ const duel = installDuel({
     rainLines,
     lightningBolt,
     walkAvatar,
+    duelRefNpc.mesh,
+    duelRefNpc.ring,
+    duelRefNpc.outerRing,
   ],
-  captureCampusState: () => ({
-    camPos: camera.position.clone(),
-    target: controls.target.clone(),
-    fov: camera.fov,
-    tourOn,
-    walkOn,
-    paused,
-  }),
+  captureCampusState: () => {
+    closeDuelNpcDialog();
+    if (duelRefNpc.badgeEl) duelRefNpc.badgeEl.style.display = 'none';
+    return {
+      camPos: camera.position.clone(),
+      target: controls.target.clone(),
+      fov: camera.fov,
+      tourOn,
+      walkOn,
+      paused,
+    };
+  },
   restoreCampusState: (st) => {
     if (!st) return;
     camera.position.copy(st.camPos);
@@ -8802,11 +8981,15 @@ function animate(now) {
       const nr = npcRings[i], npc = nr.npc;
       const sc = 0.90 + Math.sin(secT * 3.0 + nr.phase) * 0.15;
       nr.ring.scale.set(sc, sc, 1);
+      if (nr.outerRing) {
+        const sc2 = 1.0 + Math.sin(secT * 2.4 + nr.phase + 1.2) * 0.12;
+        nr.outerRing.scale.set(sc2, sc2, 1);
+      }
       const distRef = Math.hypot(npc.x - refX, npc.z - refZ);
       const wantNear = npc.isNear ? distRef < 36 : distRef < 34;
       if (wantNear !== npc.isNear) setNpcLodState(npc, wantNear, npcSeasonNow);
       const playerDist = walkOn ? Math.hypot(npc.x - walkPos.x, npc.z - walkPos.z) : 999;
-      const wantWave = walkOn && playerDist < 12.5 ? 1 : 0;
+      const wantWave = (walkOn && playerDist < 12.5) || (npc.isDuelHost && distRef < 28) ? 1 : 0;
       npc.waveAmt += (wantWave - npc.waveAmt) * Math.min(1, dt * 6);
       const wantYaw = (walkOn && playerDist < 14.0) ? Math.atan2(walkPos.x - npc.x, walkPos.z - npc.z) : npc.ry;
       let nyDiff = wantYaw - npc.curYaw;
@@ -8815,11 +8998,14 @@ function animate(now) {
       npc.curYaw += nyDiff * Math.min(1, dt * 5.5);
       npc.mesh.rotation.y = npc.curYaw;
       if (npc.isNear && npc.activeNear) {
-        const isTalking = Boolean(activeDialogNpc && activeDialogNpc.id === npc.id && npcModal && !npcModal.hidden);
+        const isTalking = Boolean(activeDialogNpc && activeDialogNpc.id === npc.id && ((npcModal && !npcModal.hidden) || (duelNpcDialogEl && !duelNpcDialogEl.hidden)));
         poseGuide(npc.activeNear, secT + i * 0.7, npc.waveAmt, { ...npc.profile, near: playerDist < 12.5, talking: isTalking });
       }
       if (npc.badgeEl) {
-        if (!walkOn || !cW || !cH || playerDist > 76) {
+        const showBadge = npc.isDuelHost
+          ? (Boolean(cW && cH) && !duel.isOpen() && (walkOn ? playerDist <= 96 : distRef <= 185))
+          : (walkOn && Boolean(cW && cH) && playerDist <= 76);
+        if (!showBadge) {
           npc.badgeEl.style.display = 'none';
         } else {
           _proj.set(npc.x, npc.groundY + npc.badgeHeight + Math.sin(secT * 3.0 + i) * 0.08, npc.z).applyMatrix4(campus.matrixWorld).project(camera);
@@ -8831,7 +9017,8 @@ function animate(now) {
               npc.badgeEl.style.display = 'none';
             } else {
               npc.badgeEl.style.display = 'flex';
-              npc.badgeEl.style.transform = `translate3d(${Math.round(sx - 12)}px, ${Math.round(sy - 12)}px, 0)`;
+              const halfW = npc.isDuelHost ? Math.round((npc.badgeEl.offsetWidth || 88) * 0.5) : 12;
+              npc.badgeEl.style.transform = `translate3d(${Math.round(sx - halfW)}px, ${Math.round(sy - 14)}px, 0)`;
             }
           }
         }
@@ -9427,9 +9614,10 @@ function animate(now) {
       const nb = $('#walkNearby'), nm = $('#walkNearbyName');
       if (nb && nm) { if (best) { nm.textContent = best.title; nb.hidden = false; } else nb.hidden = true; }
       let bestNpc = null, bestNpcD = 15.0;
-      for (let i = 0; i < WALK_NPCS.length; i++) {
-        const d = Math.hypot(WALK_NPCS[i].x - walkPos.x, WALK_NPCS[i].z - walkPos.z);
-        if (d < bestNpcD) { bestNpcD = d; bestNpc = WALK_NPCS[i]; }
+      const allNpcs = [...WALK_NPCS, duelRefNpc];
+      for (let i = 0; i < allNpcs.length; i++) {
+        const d = Math.hypot(allNpcs[i].x - walkPos.x, allNpcs[i].z - walkPos.z);
+        if (d < bestNpcD) { bestNpcD = d; bestNpc = allNpcs[i]; }
       }
       setNearbyNpc(bestNpc, bestNpcD, now);
     }

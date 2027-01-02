@@ -19,7 +19,7 @@
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
-<link rel="stylesheet" href="js/duel/style.css?v=35">
+<link rel="stylesheet" href="js/duel/style.css?v=36">
 </head>
 <body data-theme="light">
 <header class="site-header">
@@ -69,7 +69,6 @@
           <button type="button" id="btnModeTour" class="mode-btn active" data-mode="tour" aria-pressed="true" title="自动巡游全校 9 处代表建筑，播完自动进入正门德才广场自由漫游">自动导览</button>
           <button type="button" id="btnModeWalk" class="mode-btn" data-mode="walk" aria-pressed="false" title="落到地面顺着斜坡与石梯步自由逛蓬中四级台地：8位角色、10位向导、360°绕拍与3×火影跑">自由漫游</button>
           <button type="button" id="btnModeOverview" class="mode-btn" data-mode="overview" aria-pressed="false" title="高空全景俯瞰蓬溪中学，自由旋转平移缩放并点击建筑看实拍">校园全景</button>
-          <button type="button" id="btnDuel" aria-haspopup="dialog" title="飞往蓬溪中学400米体育场中央，观赏「阿尔宙斯 vs 奥米加兽」跨次元巅峰对决">决斗模式</button>
         </nav>
         <span class="campus-tip">摇杆平移 · 拖动旋转 · 滚轮缩放 · 点击建筑看实拍</span>
       </div>
@@ -133,6 +132,22 @@
         <div id="danmuLayer" aria-hidden="true"></div>
         <div id="pinsLayer" aria-hidden="true"></div>
         <div id="npcBadgesLayer" class="npc-badges-layer" aria-hidden="true"></div>
+        <!-- 操场专属 NPC「体育场决斗裁判」对话弹窗（漫步走近或点击操场裁判即可选择观看决斗） -->
+        <div id="duelNpcDialog" class="duel-npc-dialog" role="dialog" aria-modal="false" aria-label="体育场决斗裁判对话" hidden>
+          <div class="duel-npc-head">
+            <div class="duel-npc-title-wrap">
+              <span class="duel-npc-badge">⚔️ 操场专属 · 跨次元决斗</span>
+              <strong>体育场决斗裁判</strong>
+            </div>
+            <button id="duelNpcClose" type="button" class="duel-npc-x" aria-label="关闭对话">✕</button>
+          </div>
+          <p class="duel-npc-text">“欢迎来到蓬溪中学 400 米标准田径场！草坪中央的跨次元巅峰擂台已经就绪——阿尔宙斯、奥米加兽、喷火龙、水箭龟、妙蛙花、祖顿兽、天女兽、天使兽等 23 位角色随时可以登台演武。要现在展开擂台观看决斗吗？”</p>
+          <div class="duel-npc-hint">💡 纯 3D 动画观赏演出，永远不分胜负；支持自由换角、8 种电影机位、慢动作与全屏观战，退出后恢复当前校园位置。</div>
+          <div class="duel-npc-foot">
+            <button id="duelNpcCancelBtn" type="button" class="duel-npc-btn alt">先继续逛操场</button>
+            <button id="duelNpcEnterBtn" type="button" class="duel-npc-btn primary">⚔️ 观看决斗（进入决斗模式）</button>
+          </div>
+        </div>
         <div id="peerLabelLayer" class="peer-label-layer" aria-hidden="true"></div>
         <!-- 左上角全模式通用蓬溪四级台地 2D 小地图（快捷键 M） -->
         <button id="globalMapBtn" type="button" class="global-map-btn" title="展开/收起蓬溪四级台地小地图（快捷键 M）">🗺 地图</button>
@@ -769,6 +784,6 @@
   <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网、严禁商用；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 <a class="inline-douyin-link" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="打开宁静De太阳族抖音主页">ningjingDetyz</a> 或点击上方「ⓘ 说明与免责」第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=35"></script>
+<script type="module" src="app.js?v=36"></script>
 </body>
 </html>

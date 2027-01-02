@@ -101,6 +101,18 @@ export class DuelAnimationController {
         'Feelerhead1', 'Feelerhead2', 'Feelerhead3', 'FeelerC',
         'ArmL', 'ArmR', 'LegL', 'LegR', 'Tail1', 'Tail2', 'Tail3',
       ]);
+      this.rigMode = 'arceus';
+    } else if (config.proceduralRig === 'pokemon_xy') {
+      this.rigBones = captureRestRotations(root, [
+        'Waist', 'Hips', 'Spine1', 'Spine2', 'Neck', 'Neck1', 'Neck2', 'Head', 'Jaw',
+        'LArm', 'RArm', 'LForeArm', 'RForeArm', 'LThigh', 'RThigh',
+        'Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5',
+        'LEar', 'REar', 'LEar1', 'REar1', 'LEar2', 'REar2',
+        'LFeeler1', 'LFeeler2', 'LFeeler3', 'RFeeler1', 'RFeeler2', 'RFeeler3',
+        'FeelerA1', 'FeelerB1', 'FeelerC1', 'LFeelerC1', 'RFeelerC1',
+        'LFeelerC', 'RFeelerC',
+      ]);
+      this.rigMode = 'pokemon_xy';
     }
   }
 
@@ -125,7 +137,11 @@ export class DuelAnimationController {
     if (this.mixer) {
       this.mixer.update(dt);
     } else if (this.rigBones) {
-      this._updateArceusBones(elapsed, state || 'idle');
+      if (this.rigMode === 'pokemon_xy') {
+        this._updatePokemonXYBones(elapsed, state || 'idle');
+      } else {
+        this._updateArceusBones(elapsed, state || 'idle');
+      }
     } else if (this.legacyUpdater) {
       const legacyState = state === 'melee' || state === 'combo' || state === 'ranged' || state === 'special'
         ? 'attack'
@@ -185,6 +201,103 @@ export class DuelAnimationController {
     setRot('Tail2', feelerWave * 0.8, Math.sin(t * 2.6) * 0.18, 0);
     setRot('Feelerhead1', feelerWave * 0.4, 0, 0);
     setRot('Feelerhead2', feelerWave * 0.55, 0, 0);
+  }
+
+  _updatePokemonXYBones(t, state) {
+    const b = this.rigBones;
+    const setRot = (name, dx = 0, dy = 0, dz = 0) => {
+      const item = b.get(name);
+      if (!item) return;
+      item.node.rotation.set(item.rx + dx, item.ry + dy, item.rz + dz);
+    };
+
+    const breath = Math.sin(t * 2.8);
+    const fast = Math.sin(t * 8.4);
+    const wing = Math.sin(t * (state === 'move' || state === 'melee' || state === 'combo' ? 7.4 : 3.6));
+    const tail = Math.sin(t * 3.1);
+
+    let spinePitch = breath * 0.04;
+    let headPitch = breath * 0.05;
+    let jawOpen = 0.04 + Math.max(0, breath) * 0.05;
+    let armSwing = breath * 0.08;
+    let legSwing = breath * 0.04;
+    let wingAmp = 0.14;
+
+    if (state === 'charge' || state === 'special') {
+      spinePitch = -0.14 + Math.sin(t * 10) * 0.03;
+      headPitch = -0.16;
+      jawOpen = 0.24 + Math.sin(t * 12) * 0.04;
+      armSwing = -0.22;
+      wingAmp = 0.24;
+    } else if (state === 'ranged') {
+      spinePitch = 0.08;
+      headPitch = -0.06;
+      jawOpen = 0.26 + Math.sin(t * 9) * 0.05;
+      armSwing = 0.14;
+      wingAmp = 0.18;
+    } else if (state === 'melee' || state === 'combo') {
+      spinePitch = 0.16 + fast * 0.06;
+      headPitch = 0.12;
+      jawOpen = 0.2;
+      armSwing = fast * 0.32;
+      legSwing = fast * 0.22;
+      wingAmp = 0.24;
+    } else if (state === 'move') {
+      spinePitch = 0.1 + fast * 0.04;
+      armSwing = fast * 0.22;
+      legSwing = fast * 0.26;
+      wingAmp = 0.22;
+    } else if (state === 'guard') {
+      spinePitch = -0.08;
+      headPitch = 0.1;
+      jawOpen = 0.02;
+      armSwing = -0.18;
+      wingAmp = 0.08;
+    } else if (state === 'hit') {
+      spinePitch = -0.22;
+      headPitch = -0.2;
+      jawOpen = 0.22;
+      armSwing = 0.18;
+      wingAmp = 0.2;
+    }
+
+    setRot('Spine1', spinePitch * 0.6, 0, 0);
+    setRot('Spine2', spinePitch * 0.7, 0, 0);
+    setRot('Neck', headPitch * 0.4, 0, 0);
+    setRot('Neck1', headPitch * 0.4, 0, 0);
+    setRot('Head', headPitch, Math.sin(t * 1.5) * 0.05, 0);
+    setRot('Jaw', jawOpen, 0, 0);
+
+    setRot('LArm', armSwing, 0, 0.05 * breath);
+    setRot('RArm', -armSwing * 0.85, 0, -0.05 * breath);
+    setRot('LThigh', legSwing, 0, 0);
+    setRot('RThigh', -legSwing, 0, 0);
+
+    // 喷火龙双翼（LFeeler1..3 / RFeeler1..3）柔和振翅
+    setRot('LFeeler1', 0, wing * wingAmp, wing * wingAmp * 0.45);
+    setRot('LFeeler2', 0, wing * wingAmp * 0.75, 0);
+    setRot('RFeeler1', 0, -wing * wingAmp, -wing * wingAmp * 0.45);
+    setRot('RFeeler2', 0, -wing * wingAmp * 0.75, 0);
+
+    // 妙蛙花背花藤蔓与水箭龟炮口微律动
+    const flowerWave = Math.sin(t * 3.4) * (state === 'charge' || state === 'special' ? 0.14 : 0.06);
+    setRot('FeelerA1', flowerWave, 0, 0);
+    setRot('FeelerB1', -flowerWave * 0.8, 0, flowerWave * 0.5);
+    setRot('FeelerC1', flowerWave * 0.8, 0, -flowerWave * 0.5);
+    setRot('LFeelerC1', flowerWave, 0, flowerWave * 0.6);
+    setRot('RFeelerC1', flowerWave, 0, -flowerWave * 0.6);
+    setRot('LFeelerC', spinePitch * 0.35, 0, 0);
+    setRot('RFeelerC', spinePitch * 0.35, 0, 0);
+
+    // 尾巴与双耳律动
+    setRot('Tail1', 0.05 * breath, tail * 0.14, 0);
+    setRot('Tail2', 0.04 * breath, tail * 0.18, 0);
+    setRot('Tail3', 0, tail * 0.2, 0);
+    setRot('Tail4', 0, tail * 0.16, 0);
+    setRot('LEar1', 0.06 * breath, 0, Math.sin(t * 4.2) * 0.12);
+    setRot('REar1', 0.06 * breath, 0, -Math.sin(t * 4.2 + 0.5) * 0.12);
+    setRot('LEar', 0.05 * breath, 0, 0);
+    setRot('REar', 0.05 * breath, 0, 0);
   }
 
   dispose() {

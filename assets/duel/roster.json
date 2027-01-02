@@ -18,19 +18,71 @@
     "canFly": true,
     "proceduralRig": "arceus",
     "emitters": {
-      "melee": ["Head", "Bust"],
-      "ranged": ["Bust", "Head"],
-      "sky": ["Head", "Bust"],
-      "ultimate": ["Bust", "Head"]
+      "melee": [
+        "Head",
+        "Bust"
+      ],
+      "ranged": [
+        "Bust",
+        "Head"
+      ],
+      "sky": [
+        "Head",
+        "Bust"
+      ],
+      "ultimate": [
+        "Bust",
+        "Head"
+      ]
     },
-    "moves": ["神速突袭", "制裁光砾", "创世审判·万象归一"],
+    "moves": [
+      "神速突袭",
+      "制裁光砾",
+      "创世审判·万象归一"
+    ],
     "skills": [
-      { "name": "神速突袭", "type": "dash", "role": "melee", "emitter": "melee", "desc": "化作金色神光高速突进冲击" },
-      { "name": "制裁光砾", "type": "skyfall", "role": "ranged", "emitter": "sky", "desc": "召来漫天金色圣光陨雨覆盖擂台" },
-      { "name": "时空闪现", "type": "teleport", "role": "melee", "emitter": "melee", "desc": "穿梭空间闪现连击" },
-      { "name": "神圣波动", "type": "orb", "role": "ranged", "emitter": "ranged", "desc": "汇聚创世石板之力发射高能光弹" },
-      { "name": "千宙神盾", "type": "shield", "role": "defense", "emitter": "ranged", "desc": "展开十六属性法则护盾" },
-      { "name": "创世审判·万象归一", "type": "ultimate", "role": "ultimate", "emitter": "ultimate", "desc": "胸口金轮共鸣，释放贯通天地的金色创世洪流" }
+      {
+        "name": "神速突袭",
+        "type": "dash",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "化作金色神光高速突进冲击"
+      },
+      {
+        "name": "制裁光砾",
+        "type": "skyfall",
+        "role": "ranged",
+        "emitter": "sky",
+        "desc": "召来漫天金色圣光陨雨覆盖擂台"
+      },
+      {
+        "name": "时空闪现",
+        "type": "teleport",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "穿梭空间闪现连击"
+      },
+      {
+        "name": "神圣波动",
+        "type": "orb",
+        "role": "ranged",
+        "emitter": "ranged",
+        "desc": "汇聚创世石板之力发射高能光弹"
+      },
+      {
+        "name": "千宙神盾",
+        "type": "shield",
+        "role": "defense",
+        "emitter": "ranged",
+        "desc": "展开十六属性法则护盾"
+      },
+      {
+        "name": "创世审判·万象归一",
+        "type": "ultimate",
+        "role": "ultimate",
+        "emitter": "ultimate",
+        "desc": "胸口金轮共鸣，释放贯通天地的金色创世洪流"
+      }
     ]
   },
   {
@@ -63,19 +115,71 @@
       "hit": "bd01"
     },
     "emitters": {
-      "melee": ["J_sword_l", "J_wrist_l"],
-      "ranged": ["J_gun", "J_head_r"],
-      "sky": ["J_sword_l", "J_gun"],
-      "ultimate": ["J_gun", "J_sword_l"]
+      "melee": [
+        "J_sword_l",
+        "J_wrist_l"
+      ],
+      "ranged": [
+        "J_gun",
+        "J_head_r"
+      ],
+      "sky": [
+        "J_sword_l",
+        "J_gun"
+      ],
+      "ultimate": [
+        "J_gun",
+        "J_sword_l"
+      ]
     },
-    "moves": ["暴龙飓风剑", "加鲁鲁炮", "全部删除 · 终极暴龙加鲁鲁"],
+    "moves": [
+      "暴龙飓风剑",
+      "加鲁鲁炮",
+      "全部删除 · 终极暴龙加鲁鲁"
+    ],
     "skills": [
-      { "name": "暴龙飓风剑", "type": "slash", "role": "melee", "emitter": "melee", "desc": "左臂暴龙剑炽焰挥斩，撕裂空气" },
-      { "name": "加鲁鲁炮", "type": "beam", "role": "ranged", "emitter": "ranged", "desc": "释放贯穿全场的冰蓝高能光束" },
-      { "name": "圣骑连斩", "type": "combo", "role": "melee", "emitter": "melee", "desc": "高速疾驰连续挥剑突击" },
-      { "name": "绝对零度炮", "type": "orb", "role": "ranged", "emitter": "ranged", "desc": "右臂加鲁鲁炮发射极寒能量弹" },
-      { "name": "圣骑士披风护盾", "type": "shield", "role": "defense", "emitter": "ranged", "desc": "展开数码合金能源护盾抵御冲击" },
-      { "name": "全部删除 · 终极暴龙加鲁鲁", "type": "ultimate", "role": "ultimate", "emitter": "ultimate", "desc": "暴龙剑与加鲁鲁炮双重充能，轰出苍蓝炽焰毁灭洪流" }
+      {
+        "name": "暴龙飓风剑",
+        "type": "slash",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "左臂暴龙剑炽焰挥斩，撕裂空气"
+      },
+      {
+        "name": "加鲁鲁炮",
+        "type": "beam",
+        "role": "ranged",
+        "emitter": "ranged",
+        "desc": "释放贯穿全场的冰蓝高能光束"
+      },
+      {
+        "name": "圣骑连斩",
+        "type": "combo",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "高速疾驰连续挥剑突击"
+      },
+      {
+        "name": "绝对零度炮",
+        "type": "orb",
+        "role": "ranged",
+        "emitter": "ranged",
+        "desc": "右臂加鲁鲁炮发射极寒能量弹"
+      },
+      {
+        "name": "圣骑士披风护盾",
+        "type": "shield",
+        "role": "defense",
+        "emitter": "ranged",
+        "desc": "展开数码合金能源护盾抵御冲击"
+      },
+      {
+        "name": "全部删除 · 终极暴龙加鲁鲁",
+        "type": "ultimate",
+        "role": "ultimate",
+        "emitter": "ultimate",
+        "desc": "暴龙剑与加鲁鲁炮双重充能，轰出苍蓝炽焰毁灭洪流"
+      }
     ]
   },
   {
@@ -107,18 +211,58 @@
       "hit": "damage"
     },
     "emitters": {
-      "melee": ["J_garuru_weapon", "J_wrist_r"],
-      "ranged": ["J_grey_weapon", "J_wrist_l"],
-      "sky": ["J_grey_weapon"],
-      "ultimate": ["J_grey_weapon", "J_garuru_weapon"]
+      "melee": [
+        "J_garuru_weapon",
+        "J_wrist_r"
+      ],
+      "ranged": [
+        "J_grey_weapon",
+        "J_wrist_l"
+      ],
+      "sky": [
+        "J_grey_weapon"
+      ],
+      "ultimate": [
+        "J_grey_weapon",
+        "J_garuru_weapon"
+      ]
     },
-    "moves": ["加鲁鲁剑闪", "暴龙加农炮", "超电磁等离子炮"],
+    "moves": [
+      "加鲁鲁剑闪",
+      "暴龙加农炮",
+      "超电磁等离子炮"
+    ],
     "skills": [
-      { "name": "加鲁鲁剑闪", "type": "slash", "role": "melee", "emitter": "melee" },
-      { "name": "双刃突进", "type": "combo", "role": "melee", "emitter": "melee" },
-      { "name": "暴龙加农炮", "type": "beam", "role": "ranged", "emitter": "ranged" },
-      { "name": "爆裂火雨", "type": "skyfall", "role": "ranged", "emitter": "sky" },
-      { "name": "超电磁等离子炮", "type": "ultimate", "role": "ultimate", "emitter": "ultimate" }
+      {
+        "name": "加鲁鲁剑闪",
+        "type": "slash",
+        "role": "melee",
+        "emitter": "melee"
+      },
+      {
+        "name": "双刃突进",
+        "type": "combo",
+        "role": "melee",
+        "emitter": "melee"
+      },
+      {
+        "name": "暴龙加农炮",
+        "type": "beam",
+        "role": "ranged",
+        "emitter": "ranged"
+      },
+      {
+        "name": "爆裂火雨",
+        "type": "skyfall",
+        "role": "ranged",
+        "emitter": "sky"
+      },
+      {
+        "name": "超电磁等离子炮",
+        "type": "ultimate",
+        "role": "ultimate",
+        "emitter": "ultimate"
+      }
     ]
   },
   {
@@ -150,18 +294,672 @@
       "hit": "bd01"
     },
     "emitters": {
-      "melee": ["J_sword_l", "J_hand_l"],
-      "ranged": ["J_canon_r", "J_hand_r"],
-      "sky": ["J_head"],
-      "ultimate": ["J_canon_r", "J_sword_l"]
+      "melee": [
+        "J_sword_l",
+        "J_hand_l"
+      ],
+      "ranged": [
+        "J_canon_r",
+        "J_hand_r"
+      ],
+      "sky": [
+        "J_head"
+      ],
+      "ultimate": [
+        "J_canon_r",
+        "J_sword_l"
+      ]
     },
-    "moves": ["虞美人刀斩", "雅致加农炮", "苍穹慈悲 · 圣翼光裁"],
+    "moves": [
+      "虞美人刀斩",
+      "雅致加农炮",
+      "苍穹慈悲 · 圣翼光裁"
+    ],
     "skills": [
-      { "name": "虞美人刀斩", "type": "slash", "role": "melee", "emitter": "melee" },
-      { "name": "圣翼瞬闪", "type": "teleport", "role": "melee", "emitter": "melee" },
-      { "name": "雅致加农炮", "type": "beam", "role": "ranged", "emitter": "ranged" },
-      { "name": "羽落星雨", "type": "skyfall", "role": "ranged", "emitter": "sky" },
-      { "name": "苍穹慈悲 · 圣翼光裁", "type": "ultimate", "role": "ultimate", "emitter": "ultimate" }
+      {
+        "name": "虞美人刀斩",
+        "type": "slash",
+        "role": "melee",
+        "emitter": "melee"
+      },
+      {
+        "name": "圣翼瞬闪",
+        "type": "teleport",
+        "role": "melee",
+        "emitter": "melee"
+      },
+      {
+        "name": "雅致加农炮",
+        "type": "beam",
+        "role": "ranged",
+        "emitter": "ranged"
+      },
+      {
+        "name": "羽落星雨",
+        "type": "skyfall",
+        "role": "ranged",
+        "emitter": "sky"
+      },
+      {
+        "name": "苍穹慈悲 · 圣翼光裁",
+        "type": "ultimate",
+        "role": "ultimate",
+        "emitter": "ultimate"
+      }
     ]
+  },
+  {
+    "id": "venusaur",
+    "name": "妙蛙花",
+    "subtitle": "种子宝可梦 · 巨型绽放",
+    "group": "神奇宝贝 · 经典主力",
+    "faction": "pokemon",
+    "file": "venusaur.glb",
+    "element": "leaf",
+    "energyColor": "#57eb88",
+    "accentColor": "#ff8fb8",
+    "yaw": 0,
+    "pitch": 0,
+    "targetHeight": 5.2,
+    "maxWidth": 7.8,
+    "hoverHeight": 0.0,
+    "canFly": false,
+    "stripRootMotion": false,
+    "emitters": {
+      "melee": [
+        "FeelerA1",
+        "Head"
+      ],
+      "ranged": [
+        "Jaw",
+        "Head"
+      ],
+      "sky": [
+        "LFeelerC1",
+        "RFeelerC1",
+        "FeelerC1"
+      ],
+      "ultimate": [
+        "FeelerA1",
+        "FeelerB1",
+        "FeelerC1"
+      ]
+    },
+    "moves": [
+      "藤鞭",
+      "飞叶快刀",
+      "日光束"
+    ],
+    "skills": [
+      {
+        "name": "藤鞭突击",
+        "type": "dash",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "背花藤蔓高速抽击并突进"
+      },
+      {
+        "name": "飞叶快刀",
+        "type": "orb",
+        "role": "ranged",
+        "emitter": "sky",
+        "desc": "背部大花旋出锋利叶片弹幕"
+      },
+      {
+        "name": "寄生种子",
+        "type": "shield",
+        "role": "defense",
+        "emitter": "ranged",
+        "desc": "藤蔓盘绕成护盾并吸取对手体力"
+      },
+      {
+        "name": "飞叶风暴",
+        "type": "shockwave",
+        "role": "ranged",
+        "emitter": "sky",
+        "desc": "背部花冠掀起环形叶刃风暴"
+      },
+      {
+        "name": "日光束·绽放",
+        "type": "ultimate",
+        "role": "ultimate",
+        "emitter": "ultimate",
+        "desc": "口部与背花同时汇聚阳光，释放贯穿擂台的日光束"
+      }
+    ],
+    "proceduralRig": "pokemon_xy"
+  },
+  {
+    "id": "blastoise",
+    "name": "水箭龟",
+    "subtitle": "甲壳宝可梦 · 双炮堡垒",
+    "group": "神奇宝贝 · 经典主力",
+    "faction": "pokemon",
+    "file": "blastoise.glb",
+    "element": "ice",
+    "energyColor": "#45c8ff",
+    "accentColor": "#d9b06a",
+    "yaw": 0,
+    "pitch": 0,
+    "targetHeight": 5.2,
+    "maxWidth": 7.6,
+    "hoverHeight": 0.0,
+    "canFly": false,
+    "stripRootMotion": false,
+    "emitters": {
+      "melee": [
+        "Head",
+        "Jaw"
+      ],
+      "ranged": [
+        "LFeelerC",
+        "RFeelerC"
+      ],
+      "sky": [
+        "LFeelerC",
+        "RFeelerC"
+      ],
+      "ultimate": [
+        "LFeelerC",
+        "RFeelerC"
+      ]
+    },
+    "moves": [
+      "水流喷射",
+      "水之波动",
+      "加农水炮"
+    ],
+    "skills": [
+      {
+        "name": "水流喷射",
+        "type": "dash",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "缩身借水流高速撞向对手"
+      },
+      {
+        "name": "缩入壳中",
+        "type": "shield",
+        "role": "defense",
+        "emitter": "melee",
+        "desc": "缩入甲壳提升防御并弹开水流"
+      },
+      {
+        "name": "水之波动",
+        "type": "orb",
+        "role": "ranged",
+        "emitter": "ranged",
+        "desc": "双炮口交替发射水波弹"
+      },
+      {
+        "name": "泡沫光线",
+        "type": "beam",
+        "role": "ranged",
+        "emitter": "ranged",
+        "desc": "水炮口喷射高速泡沫光束"
+      },
+      {
+        "name": "加农水炮·双门齐射",
+        "type": "ultimate",
+        "role": "ultimate",
+        "emitter": "ultimate",
+        "desc": "背甲双炮同时全开，释放高压水柱洪流"
+      }
+    ],
+    "proceduralRig": "pokemon_xy"
+  },
+  {
+    "id": "charizard",
+    "name": "喷火龙",
+    "subtitle": "火焰宝可梦 · 烈焰飞龙",
+    "group": "神奇宝贝 · 经典主力",
+    "faction": "pokemon",
+    "file": "charizard.glb",
+    "element": "fire",
+    "energyColor": "#ff5a2c",
+    "accentColor": "#ffd866",
+    "yaw": 0,
+    "pitch": 0,
+    "targetHeight": 5.6,
+    "maxWidth": 7.8,
+    "hoverHeight": 0.2,
+    "canFly": true,
+    "stripRootMotion": false,
+    "emitters": {
+      "melee": [
+        "RFingerA1",
+        "LFingerA1"
+      ],
+      "ranged": [
+        "Jaw",
+        "Head"
+      ],
+      "sky": [
+        "LFeeler6",
+        "RFeeler6"
+      ],
+      "ultimate": [
+        "Jaw",
+        "Head"
+      ]
+    },
+    "moves": [
+      "龙爪突袭",
+      "喷射火焰",
+      "爆烈燃烧·红莲风暴"
+    ],
+    "skills": [
+      {
+        "name": "龙爪突袭",
+        "type": "slash",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "高速俯冲挥爪撕裂"
+      },
+      {
+        "name": "闪焰冲锋",
+        "type": "dash",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "全身燃火高速冲锋"
+      },
+      {
+        "name": "喷射火焰",
+        "type": "beam",
+        "role": "ranged",
+        "emitter": "ranged",
+        "desc": "口中喷出贯穿全场的炽热火柱"
+      },
+      {
+        "name": "流星火雨",
+        "type": "skyfall",
+        "role": "ranged",
+        "emitter": "sky",
+        "desc": "鼓动双翼召唤漫天火球轰击擂台"
+      },
+      {
+        "name": "热风护壁",
+        "type": "shield",
+        "role": "defense",
+        "emitter": "ranged",
+        "desc": "双翼卷起热风形成烈焰屏障"
+      },
+      {
+        "name": "爆烈燃烧·红莲风暴",
+        "type": "ultimate",
+        "role": "ultimate",
+        "emitter": "ultimate",
+        "desc": "蓄满烈焰释放毁天灭地的苍红火龙洪流"
+      }
+    ],
+    "proceduralRig": "pokemon_xy"
+  },
+  {
+    "id": "zudomon",
+    "name": "祖顿兽",
+    "subtitle": "兽人型数码宝贝 · 雷神重锤",
+    "group": "数码宝贝 · 究极体",
+    "faction": "digimon",
+    "file": "zudomon.glb",
+    "element": "spark",
+    "energyColor": "#ffe066",
+    "accentColor": "#ff8a3c",
+    "yaw": 0,
+    "pitch": 0,
+    "targetHeight": 5.4,
+    "maxWidth": 7.6,
+    "hoverHeight": 0.0,
+    "canFly": false,
+    "stripRootMotion": true,
+    "animations": {
+      "idle": "idle",
+      "move": "move",
+      "charge": "win",
+      "melee": "attack01",
+      "combo": "attack02",
+      "ranged": "special01",
+      "special": "special01",
+      "guard": "guard",
+      "hit": "damage"
+    },
+    "emitters": {
+      "melee": [
+        "J_buki",
+        "J_te_R"
+      ],
+      "ranged": [
+        "J_buki",
+        "J_yubi_R"
+      ],
+      "sky": [
+        "J_buki",
+        "J_kao"
+      ],
+      "ultimate": [
+        "J_buki",
+        "J_mune"
+      ]
+    },
+    "moves": [
+      "重锤火花",
+      "雷神之锤",
+      "冰河重击"
+    ],
+    "skills": [
+      {
+        "name": "雷神重锤",
+        "type": "slash",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "挥动雷神锤砸向近身对手"
+      },
+      {
+        "name": "重锤火花",
+        "type": "shockwave",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "重锤砸地激起环形雷火冲击"
+      },
+      {
+        "name": "冰河突进",
+        "type": "dash",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "甲壳护体高速冲撞"
+      },
+      {
+        "name": "武尔坎之锤",
+        "type": "orb",
+        "role": "ranged",
+        "emitter": "ranged",
+        "desc": "锤头蓄雷后掷出雷光巨锤"
+      },
+      {
+        "name": "雷神天降",
+        "type": "skyfall",
+        "role": "ranged",
+        "emitter": "sky",
+        "desc": "高举雷神锤引落天雷"
+      },
+      {
+        "name": "雷神之锤·终式",
+        "type": "ultimate",
+        "role": "ultimate",
+        "emitter": "ultimate",
+        "desc": "全身雷光汇于锤头，释放终结重击"
+      }
+    ]
+  },
+  {
+    "id": "angewomon",
+    "name": "天女兽",
+    "subtitle": "大天使型数码宝贝 · 神圣射手",
+    "group": "数码宝贝 · 完全体",
+    "faction": "digimon",
+    "file": "angewomon.glb",
+    "element": "gold",
+    "energyColor": "#ffd25a",
+    "accentColor": "#ff8fd0",
+    "yaw": 0,
+    "pitch": 0,
+    "targetHeight": 6.0,
+    "maxWidth": 8.2,
+    "hoverHeight": 0.3,
+    "canFly": true,
+    "stripRootMotion": true,
+    "animations": {
+      "idle": "idle",
+      "move": "move",
+      "charge": "win",
+      "melee": "attack01",
+      "combo": "attack02",
+      "ranged": "special01",
+      "special": "special01",
+      "guard": "guard",
+      "hit": "damage"
+    },
+    "emitters": {
+      "melee": [
+        "J_hand_r",
+        "J_finger_r"
+      ],
+      "ranged": [
+        "J_bow_C",
+        "J_hand_r"
+      ],
+      "sky": [
+        "J_chest",
+        "J_head"
+      ],
+      "ultimate": [
+        "J_bow_C",
+        "J_chest"
+      ]
+    },
+    "moves": [
+      "天堂之魅",
+      "神圣弓箭",
+      "天堂紫光"
+    ],
+    "skills": [
+      {
+        "name": "天堂之魅",
+        "type": "slash",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "右手凝聚圣光劈斩近敌"
+      },
+      {
+        "name": "神圣弓箭",
+        "type": "beam",
+        "role": "ranged",
+        "emitter": "ranged",
+        "desc": "光弓拉满射出贯穿赛场的圣光箭"
+      },
+      {
+        "name": "圣光护盾",
+        "type": "shield",
+        "role": "defense",
+        "emitter": "ranged",
+        "desc": "双翼合拢展开金色光盾"
+      },
+      {
+        "name": "天堂紫光",
+        "type": "shockwave",
+        "role": "ranged",
+        "emitter": "sky",
+        "desc": "胸口与双翼释放环形紫金圣光"
+      },
+      {
+        "name": "天堂之光降世",
+        "type": "skyfall",
+        "role": "ranged",
+        "emitter": "sky",
+        "desc": "召唤圣光柱从天而降"
+      },
+      {
+        "name": "神圣弓箭·终结",
+        "type": "ultimate",
+        "role": "ultimate",
+        "emitter": "ultimate",
+        "desc": "八翼展开，以光弓释放终结圣箭"
+      }
+    ]
+  },
+  {
+    "id": "angemon",
+    "name": "天使兽",
+    "subtitle": "天使型数码宝贝 · 希望之杖",
+    "group": "数码宝贝 · 成熟期",
+    "faction": "digimon",
+    "file": "angemon.glb",
+    "element": "gold",
+    "energyColor": "#ffe08a",
+    "accentColor": "#7fc8ff",
+    "yaw": 0,
+    "pitch": 0,
+    "targetHeight": 6.0,
+    "maxWidth": 8.2,
+    "hoverHeight": 0.25,
+    "canFly": true,
+    "stripRootMotion": true,
+    "animations": {
+      "idle": "idle",
+      "move": "move",
+      "charge": "win",
+      "melee": "attack01",
+      "combo": "attack02",
+      "ranged": "special01",
+      "special": "special01",
+      "guard": "guard",
+      "hit": "damage"
+    },
+    "emitters": {
+      "melee": [
+        "J_wrist_r",
+        "J_arm_r"
+      ],
+      "ranged": [
+        "J_item_f01",
+        "J_wrist_r"
+      ],
+      "sky": [
+        "J_item_f01",
+        "j_wing3_l",
+        "j_wing3_r"
+      ],
+      "ultimate": [
+        "J_item_f01",
+        "J_spine"
+      ]
+    },
+    "moves": [
+      "天堂之拳",
+      "神圣权杖",
+      "希望之光"
+    ],
+    "skills": [
+      {
+        "name": "天堂之拳",
+        "type": "slash",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "右拳积蓄圣光轰击近敌"
+      },
+      {
+        "name": "神圣权杖",
+        "type": "combo",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "权杖连续挥击并追击"
+      },
+      {
+        "name": "希望之光",
+        "type": "beam",
+        "role": "ranged",
+        "emitter": "ranged",
+        "desc": "权杖射出贯穿擂台的金色光束"
+      },
+      {
+        "name": "天使羽翼",
+        "type": "shield",
+        "role": "defense",
+        "emitter": "ranged",
+        "desc": "六翼合拢形成光之屏障"
+      },
+      {
+        "name": "圣光天降",
+        "type": "skyfall",
+        "role": "ranged",
+        "emitter": "sky",
+        "desc": "展翼召唤圣光柱轰击目标"
+      },
+      {
+        "name": "希望之杖·觉醒",
+        "type": "ultimate",
+        "role": "ultimate",
+        "emitter": "ultimate",
+        "desc": "权杖与胸口圣光共鸣，释放终结光柱"
+      }
+    ]
+  },
+  {
+    "id": "pikachu_3d",
+    "name": "皮卡丘 · 精模",
+    "subtitle": "电鼠宝可梦 · 雷鸣王牌",
+    "group": "神奇宝贝 · 经典主力",
+    "faction": "pokemon",
+    "file": "pikachu.glb",
+    "element": "spark",
+    "energyColor": "#ffd83a",
+    "accentColor": "#ff5c5c",
+    "yaw": 0,
+    "pitch": 0,
+    "targetHeight": 4.2,
+    "maxWidth": 5.6,
+    "hoverHeight": 0.0,
+    "canFly": false,
+    "stripRootMotion": false,
+    "emitters": {
+      "melee": [
+        "Tail3",
+        "Tail2"
+      ],
+      "ranged": [
+        "Head",
+        "LEar1"
+      ],
+      "sky": [
+        "Head",
+        "REar1"
+      ],
+      "ultimate": [
+        "Head",
+        "Tail3"
+      ]
+    },
+    "moves": [
+      "电光一闪",
+      "铁尾",
+      "十万伏特"
+    ],
+    "skills": [
+      {
+        "name": "电光一闪",
+        "type": "dash",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "压低身形高速突进撞击"
+      },
+      {
+        "name": "铁尾连击",
+        "type": "combo",
+        "role": "melee",
+        "emitter": "melee",
+        "desc": "闪电形尾巴连续抽击"
+      },
+      {
+        "name": "电球",
+        "type": "orb",
+        "role": "ranged",
+        "emitter": "ranged",
+        "desc": "尾巴甩出蓄电光球"
+      },
+      {
+        "name": "打雷天降",
+        "type": "skyfall",
+        "role": "ranged",
+        "emitter": "sky",
+        "desc": "引动云层落雷轰击擂台"
+      },
+      {
+        "name": "十万伏特",
+        "type": "ultimate",
+        "role": "ultimate",
+        "emitter": "ultimate",
+        "desc": "全身电力爆发释放黄金雷电洪流"
+      }
+    ],
+    "proceduralRig": "pokemon_xy"
   }
 ]

@@ -1,28 +1,144 @@
 /* 蓬溪中学 · 跨次元巅峰对决 响应式观战样式（适配桌面、手机竖屏、手机横屏） */
 
-#campusModeGroup #btnDuel {
-  background: linear-gradient(135deg, #9a4026, #c6672b);
-  color: #fff8e2;
-  font-weight: 700;
-  padding: 5px 14px;
-  border-radius: 30px;
-  font-size: 12.5px;
-  border: 1px solid rgba(255, 224, 155, 0.45);
-  box-shadow: 0 2px 8px rgba(154, 64, 38, 0.25);
-  cursor: pointer;
-  transition: transform 0.15s ease, filter 0.15s ease;
+/* 操场专属 NPC「体育场决斗裁判」头顶醒目胶囊铭牌 */
+.npc-badge-chip.duel-ref {
+  width: auto;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: linear-gradient(135deg, #163a6e, #2468b8 55%, #d68b2e);
+  color: #fff8e4;
+  border: 1.5px solid rgba(255, 226, 145, 0.88);
+  box-shadow: 0 4px 16px rgba(24, 96, 196, 0.48), 0 0 12px rgba(255, 206, 102, 0.42);
 }
-#campusModeGroup #btnDuel:hover {
+.npc-badge-chip.duel-ref:hover {
+  filter: brightness(1.12);
+}
+
+/* 操场专属 NPC 对话弹窗（全模式可用） */
+.duel-npc-dialog {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 28px));
+  z-index: 42;
+  padding: 16px 18px 15px;
+  border-radius: 16px;
+  color: #eef6ff;
+  background: linear-gradient(160deg, rgba(10, 22, 42, 0.94), rgba(14, 30, 56, 0.92));
+  border: 1px solid rgba(114, 196, 255, 0.44);
+  box-shadow: 0 16px 40px rgba(4, 12, 26, 0.56), inset 0 1px 0 rgba(255, 232, 165, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: auto;
+  -webkit-text-size-adjust: 100%;
+}
+.duel-npc-dialog[hidden] {
+  display: none !important;
+}
+.duel-npc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.duel-npc-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.duel-npc-title-wrap strong {
+  font-size: 16px;
+  color: #fff9e6;
+  letter-spacing: 0.02em;
+}
+.duel-npc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #211606;
+  background: linear-gradient(135deg, #ffd866, #ffae42);
+}
+.duel-npc-x {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(164, 212, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: #d8ebff;
+  font-size: 14px;
+  cursor: pointer;
+}
+.duel-npc-x:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.duel-npc-text {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #e6f2ff;
+}
+.duel-npc-hint {
+  margin-bottom: 13px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b7dafd;
+  background: rgba(45, 118, 206, 0.18);
+  border: 1px solid rgba(102, 186, 255, 0.24);
+}
+.duel-npc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.duel-npc-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid rgba(164, 212, 255, 0.35);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.duel-npc-btn.alt {
+  background: rgba(255, 255, 255, 0.09);
+  color: #d9ecff;
+}
+.duel-npc-btn.primary {
+  background: linear-gradient(135deg, #2778d8, #38a2ff 52%, #e8a232);
+  color: #fffdf6;
+  border-color: rgba(255, 224, 146, 0.72);
+  box-shadow: 0 4px 16px rgba(45, 142, 245, 0.42);
+}
+.duel-npc-btn:hover {
   filter: brightness(1.08);
   transform: translateY(-1px);
 }
-@media (max-width: 860px) {
-  #campusModeGroup {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+@media (max-width: 600px) {
+  .duel-npc-dialog {
+    bottom: 64px;
+    padding: 14px 14px 13px;
   }
-  #campusModeGroup #btnDuel {
-    padding: 0 2px;
-    font-size: 12px;
+  .duel-npc-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .duel-npc-btn {
+    text-align: center;
   }
 }
 

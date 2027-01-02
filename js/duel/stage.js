@@ -2,7 +2,7 @@
 // 严格以足球场中圈为局部原点 (0, 0, 0)，底面严实贴合草坪，无悬空无穿模
 
 import * as T from 'three';
-import { disposeObjectTree } from './performance-manager.js?v=35';
+import { disposeObjectTree } from './performance-manager.js?v=36';
 
 const TAU = Math.PI * 2;
 
