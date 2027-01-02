@@ -1,4 +1,9 @@
 import { installDuel } from './js/duel/index.js?v=40';
+import {
+  buildRealismLeafTexture,
+  buildRealismCanopyGeo,
+  installCampusRealismV41,
+} from './js/realism-v41.js?v=41';
 import { buildingLOD } from './js/building-lod.js?v=34';
 import { batchCampus } from './js/campus-batches.js?v=34';
 import {
@@ -25,6 +30,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 let hospitalSys = null;
 let legendaryBalls = null;
+let realismV41 = null;
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -450,34 +456,12 @@ const lampHaloTex = (() => {
   return tex;
 })();
 
-// 程序化碎叶肌理（配合有机微扰树冠，告别光滑圆球树！）
-const surfLeaf = (() => {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
-  const ctx = c.getContext('2d');
-  let sr = 404; const fr = () => (sr = (sr * 16807) % 2147483647) / 2147483647;
-  ctx.fillStyle = '#F6F7F4'; ctx.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 420; i++) {
-    const x = fr() * 128, y = fr() * 128, r = 2 + fr() * 4.5, v = fr();
-    ctx.fillStyle = v > 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(26,42,24,0.15)';
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-  }
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(2, 2);
-  return map;
-})();
-const leafClusterGeo = (() => {
-  const g = new THREE.IcosahedronGeometry(1, IS_MOBILE ? 1 : 2);
-  const pos = g.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const n = 1 + 0.14 * Math.sin(x * 5.2 + y * 3.7) * Math.cos(z * 4.9 - y * 2.8) + 0.08 * Math.sin(z * 7.3 + x * 6.1);
-    pos.setXYZ(i, x * n, y * n, z * n);
-  }
-  g.computeVertexNormals();
-  return g;
-})();
+// v41 写实 512 镂空分叉枝叶簇真树冠（原地复用 +0 新增纹理，面数比原 320 面球壳直降 82%，真叶缝透光！）
+const surfLeaf = buildRealismLeafTexture(IS_MOBILE);
+const leafClusterGeo = buildRealismCanopyGeo(IS_MOBILE);
+const tagMat = (m, kind) => { if (m) { m.userData = { ...(m.userData || {}), v41Kind: kind }; } return m; };
 
-// 实时平面镜面水面倒影系统（怀昔园跪象池 + 西侧标准泳池与双圆池共享离屏镜像缓冲，近距高清倒影+手机节流零卡顿！）
+// 实时平面镜面水面倒影系统（怀昔园跪象池 + 西侧标准泳池与双圆池共享离屏镜像缓冲；v41 新增三层波纹、动态水下阳光焦散、岸线水深微沫、雷雨雨滴同心涟漪与双层碎金波光，+0 新增纹理！）
 const waterReflectRT = new THREE.WebGLRenderTarget(IS_MOBILE ? 256 : 512, IS_MOBILE ? 256 : 512, {
   minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true,
 });
@@ -507,6 +491,8 @@ function makeReflectWaterMat({ baseMap = null, tint = 0x4E8E88, reflectMin = 0.2
       uSunDir: skyUniforms.uSunDir,
       uSunCol: skyUniforms.uSunCol,
       uSunPow: skyUniforms.uSunPower,
+      uRain: { value: 0.0 },
+      uNight: { value: 0.0 },
       uFogCol: { value: new THREE.Color(0xD8E9F7) },
       uFogNear: { value: 380.0 },
       uFogFar: { value: 1080.0 },
@@ -521,29 +507,65 @@ function makeReflectWaterMat({ baseMap = null, tint = 0x4E8E88, reflectMin = 0.2
       }`,
     fragmentShader: `
       uniform sampler2D uReflectTex; uniform sampler2D uBaseMap;
-      uniform float uHasBaseMap, uTime, uReflMin, uReflMax, uWaveAmp, uWaveFreq, uSunPow, uFogNear, uFogFar;
+      uniform float uHasBaseMap, uTime, uReflMin, uReflMax, uWaveAmp, uWaveFreq, uSunPow, uRain, uNight, uFogNear, uFogFar;
       uniform vec3 uTint, uSunDir, uSunCol, uFogCol;
       varying vec4 vReflUv; varying vec2 vUv; varying vec3 vWorldPos;
       void main() {
         vec2 p = vWorldPos.xz * uWaveFreq;
-        float w1 = sin(p.x * 1.9 + uTime * 1.55 + cos(p.y * 1.4 - uTime * 0.9));
-        float w2 = cos(p.y * 2.3 - uTime * 1.25 + sin(p.x * 1.6 + uTime * 1.1));
-        vec2 ripple = vec2(w1, w2) * uWaveAmp;
+        // 1) 三层交叉微风波纹
+        float w1 = sin(p.x * 1.9 + uTime * 1.55 + cos(p.y * 1.4 - uTime * 0.90));
+        float w2 = cos(p.y * 2.4 - uTime * 1.25 + sin(p.x * 1.7 + uTime * 1.15));
+        float w3 = sin((p.x + p.y) * 3.8 - uTime * 2.10) * 0.45;
+        // 2) 雷雨动态雨滴扩散同心涟漪
+        float rainRing = 0.0;
+        if (uRain > 0.05) {
+          vec2 g = vWorldPos.xz * 1.35;
+          float rnd = fract(52.982 * fract(dot(floor(g), vec2(0.06711, 0.00583))));
+          float age = fract(uTime * 1.65 + rnd);
+          vec2 offs = fract(g) - 0.5 + 0.18 * vec2(sin(rnd * 47.0), cos(rnd * 31.0));
+          float d = length(offs) - age * 0.34;
+          rainRing = (1.0 - age) * exp(-620.0 * d * d) * cos(88.0 * d) * uRain;
+        }
+        vec2 ripple = (vec2(w1 + w3 * 0.6, w2 - w3 * 0.5) + vec2(rainRing * 1.6)) * uWaveAmp;
         vec2 projUv = vReflUv.xy / max(0.0001, vReflUv.w);
         vec3 refl = texture2D(uReflectTex, clamp(projUv + ripple, vec2(0.004), vec2(0.996))).rgb;
+        // 3) 岸边水深渐变（边缘清浅、池心深翠）+ 池岸柔白波沫细线
+        float edgeDist = uHasBaseMap > 0.5
+          ? min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)) * 2.0
+          : clamp(1.0 - length(vUv - vec2(0.5)) * 2.0, 0.0, 1.0);
+        float depthK = smoothstep(0.0, 0.48, edgeDist);
         vec3 baseCol = uTint;
         if (uHasBaseMap > 0.5) {
-          vec3 texC = texture2D(uBaseMap, clamp(vUv + ripple * 0.45, vec2(0.002), vec2(0.998))).rgb;
-          baseCol = mix(texC, uTint, 0.14);
+          vec3 texC = texture2D(uBaseMap, clamp(vUv + ripple * 0.48, vec2(0.002), vec2(0.998))).rgb;
+          baseCol = mix(texC, uTint, 0.15);
         } else {
-          baseCol *= (0.86 + 0.14 * sin(p.x * 0.9 + p.y * 0.7));
+          vec3 shallowTint = uTint * vec3(1.24, 1.22, 1.12);
+          vec3 deepTint = uTint * vec3(0.68, 0.80, 0.84);
+          baseCol = mix(shallowTint, deepTint, depthK);
+          baseCol *= (0.92 + 0.08 * sin(p.x * 0.9 + p.y * 0.7));
         }
+        // 4) 动态水下阳光焦散网（Caustics，白天晴朗清晰、雷雨/夜晚自然收柔）
+        vec2 cp = vWorldPos.xz * 0.95;
+        float ca1 = sin(cp.x * 2.1 + uTime * 1.35 + sin(cp.y * 1.8 - uTime * 1.10));
+        float ca2 = sin(cp.y * 2.4 - uTime * 1.50 + cos(cp.x * 2.0 + uTime * 1.20));
+        float caustic = pow(clamp(1.0 - abs(ca1 + ca2) * 0.52, 0.0, 1.0), 4.5);
+        float causticMask = (1.0 - uRain * 0.78) * (1.0 - uNight * 0.88) * (uHasBaseMap > 0.5 ? 0.34 : mix(0.28, 0.11, depthK));
+        baseCol += vec3(0.56, 0.86, 0.92) * caustic * causticMask * uSunPow;
+        // 5) 池岸柔和动态水波泡沫细线
+        float shoreFoam = (1.0 - smoothstep(0.0, 0.09, edgeDist + 0.018 * sin(p.x * 2.6 + p.y * 2.3 + uTime * 2.0))) * (1.0 - uNight * 0.55);
+        baseCol = mix(baseCol, vec3(0.84, 0.93, 0.94), shoreFoam * (uHasBaseMap > 0.5 ? 0.24 : 0.32));
+        baseCol += vec3(0.24, 0.28, 0.32) * max(0.0, rainRing) * 0.42;
+
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
-        vec3 nrm = normalize(vec3(ripple.x * 5.2, 1.0, ripple.y * 5.2));
+        vec3 nrm = normalize(vec3(ripple.x * 5.8, 1.0, ripple.y * 5.8));
         float fresnel = mix(uReflMin, uReflMax, pow(1.0 - clamp(dot(nrm, viewDir), 0.0, 1.0), 2.3));
         vec3 col = mix(baseCol, refl, fresnel);
+        // 6) 宽窄双层太阳/月光碎金高光闪烁
         vec3 halfV = normalize(normalize(uSunDir) + viewDir);
-        col += uSunCol * pow(max(dot(nrm, halfV), 0.0), 72.0) * 0.48 * uSunPow;
+        float ndh = max(dot(nrm, halfV), 0.0);
+        float specWide = pow(ndh, 54.0) * 0.32;
+        float specGlint = pow(ndh, 240.0) * 1.15;
+        col += uSunCol * (specWide + specGlint) * uSunPow * (1.0 - uRain * 0.72);
         float fogF = smoothstep(uFogNear, uFogFar, length(cameraPosition - vWorldPos));
         gl_FragColor = vec4(mix(col, uFogCol, fogF), 1.0);
       }`,
@@ -618,20 +640,20 @@ let applyPeopleSeason = () => {};
 let applyWaterSeason = () => {};
 let treeIdxCounter = 0, foliageSeed = 0;
 
-const leafMatOpts = { map: surfLeaf, roughness: 0.86 };
-const springLeafMats = [0x78BA62, 0x89C76E, 0x6AA959].map((c) => MAT(c, leafMatOpts));
-const summerLeafMats = [0x5B7F5C, 0x6A8D66, 0x76996E, 0x4E7353, 0x809E72].map((c) => MAT(c, leafMatOpts));
-const autumnLeafMats = [0xE3B43C, 0xD68632, 0xEAC552, 0xC46834, 0xB64B34].map((c) => MAT(c, leafMatOpts));
-const winterLeafMats = [0x586C60, 0x64726A, 0x726D65].map((c) => MAT(c, { ...leafMatOpts, roughness: 0.90 }));
+const leafMatOpts = { map: surfLeaf, alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.84 };
+const springLeafMats = [0x78BA62, 0x89C76E, 0x6AA959].map((c) => tagMat(MAT(c, leafMatOpts), 'foliage'));
+const summerLeafMats = [0x5B7F5C, 0x6A8D66, 0x76996E, 0x4E7353, 0x809E72].map((c) => tagMat(MAT(c, leafMatOpts), 'foliage'));
+const autumnLeafMats = [0xE3B43C, 0xD68632, 0xEAC552, 0xC46834, 0xB64B34].map((c) => tagMat(MAT(c, leafMatOpts), 'foliage'));
+const winterLeafMats = [0x586C60, 0x64726A, 0x726D65].map((c) => tagMat(MAT(c, { ...leafMatOpts, roughness: 0.90 }), 'foliage'));
 const grassSeasonMats = {
-  spring: MAT(0x9BC784, { roughness: 0.94 }),
-  autumn: MAT(0xC8B77C, { roughness: 0.94 }),
-  winter: MAT(0xE8EFF5, { roughness: 0.92 }),
+  spring: tagMat(MAT(0x9BC784, { roughness: 0.94 }), 'grass'),
+  autumn: tagMat(MAT(0xC8B77C, { roughness: 0.94 }), 'grass'),
+  winter: tagMat(MAT(0xE8EFF5, { roughness: 0.92 }), 'grass'),
 };
 const hillSeasonMats = {
-  spring: [0x8BB576, 0x79A666, 0x6A9658, 0x5B864D].map((c) => MAT(c, { roughness: 0.96 })),
-  autumn: [0xBCAA70, 0xAC965D, 0x9C814C, 0x8C6E42].map((c) => MAT(c, { roughness: 0.96 })),
-  winter: [0xE4ECF4, 0xDCE6F0, 0xD2DFEC, 0xC8D7E6].map((c) => MAT(c, { roughness: 0.92 })),
+  spring: [0x8BB576, 0x79A666, 0x6A9658, 0x5B864D].map((c) => tagMat(MAT(c, { roughness: 0.96 }), 'hill')),
+  autumn: [0xBCAA70, 0xAC965D, 0x9C814C, 0x8C6E42].map((c) => tagMat(MAT(c, { roughness: 0.96 }), 'hill')),
+  winter: [0xE4ECF4, 0xDCE6F0, 0xD2DFEC, 0xC8D7E6].map((c) => tagMat(MAT(c, { roughness: 0.92 }), 'hill')),
 };
 const hillMeshes = [];
 const snowMat = MAT(0xF6F9FC, { roughness: 0.90, metalness: 0.02 });
@@ -718,6 +740,7 @@ function applySeasonTheme(mode) {
   }
   applyPeopleSeason(season);
   applyWaterSeason(season);
+  if (realismV41) realismV41.setSeason(season);
 }
 
 // 真实川中浅丘四级阶梯台地高程基准（东低西高、南低北高）
@@ -874,7 +897,7 @@ const world = new THREE.Group();
 scene.add(world);
 
 // 无限自然延伸川中浅丘大地（与远雾及连绵山麓温润融合，随四季联动变色，彻底告别惨白平板！）
-const outerGroundMat = MAT(0xCFD9C4, { roughness: 0.96 });
+const outerGroundMat = tagMat(MAT(0xCFD9C4, { roughness: 0.96 }), 'grass');
 const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), outerGroundMat);
 outerGround.rotation.x = -Math.PI / 2; outerGround.position.y = -0.15; outerGround.receiveShadow = true;
 world.add(outerGround);
@@ -1029,8 +1052,28 @@ function makeFacadeMat({ floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1
     ctx.fillRect(0, 0, W, H);
     const fh = H / floors, cw = W / cols;
     if (mode === 'color') {
-      ctx.fillStyle = 'rgba(120,114,104,0.06)';
+      // 川中潮湿气候微妙灰泥纹理 + 檐口向下轻雨痕 + 底层墙根柔和返潮暗带（0 新增纹理）
+      ctx.fillStyle = 'rgba(116,108,96,0.06)';
       for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);
+      // 檐口顶沿微阴影与竖向细淡雨痕
+      const eaveGrad = ctx.createLinearGradient(0, 0, 0, Math.min(28, fh * 0.48));
+      eaveGrad.addColorStop(0, 'rgba(64,58,50,0.22)');
+      eaveGrad.addColorStop(1, 'rgba(64,58,50,0.0)');
+      ctx.fillStyle = eaveGrad; ctx.fillRect(0, 0, W, Math.min(28, fh * 0.48));
+      for (let rx = 7; rx < W; rx += 19) {
+        const len = 16 + ((rx * 37) % 34);
+        const rg = ctx.createLinearGradient(rx, 0, rx, len);
+        rg.addColorStop(0, 'rgba(72,66,58,0.13)');
+        rg.addColorStop(1, 'rgba(72,66,58,0.0)');
+        ctx.fillStyle = rg; ctx.fillRect(rx, 0, 2.2, len);
+      }
+      // 底层墙根潮湿泛暗渐变（高度约底部 14% 柔和过渡）
+      const dampH = Math.max(18, H * 0.14);
+      const dampGrad = ctx.createLinearGradient(0, H - dampH, 0, H);
+      dampGrad.addColorStop(0, 'rgba(54,56,48,0.0)');
+      dampGrad.addColorStop(0.55, 'rgba(54,56,48,0.09)');
+      dampGrad.addColorStop(1, 'rgba(42,45,38,0.24)');
+      ctx.fillStyle = dampGrad; ctx.fillRect(0, H - dampH, W, dampH);
     }
     for (let f = 0; f < floors; f++) {
       if (mode === 'color') {
@@ -1040,7 +1083,7 @@ function makeFacadeMat({ floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1
           ctx.fillStyle = 'rgba(255,250,242,0.14)';
           for (let by = f * fh + fh * (1 - stripeH) + 3; by < (f + 1) * fh; by += 4) ctx.fillRect(0, by, W, 1);
         }
-        ctx.fillStyle = 'rgba(105,98,88,0.22)';
+        ctx.fillStyle = 'rgba(98,90,80,0.24)';
         ctx.fillRect(0, f * fh, W, 2.5);
       }
       for (let i = 0; i < cols; i++) {
@@ -1049,30 +1092,73 @@ function makeFacadeMat({ floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1
         const wx = i * cw + px, wy = f * fh + pyTop;
         const ww = Math.max(3, cw - px * 2), wh = Math.max(8, fh - pyTop - pyBot);
         if (isEmissive) {
-          if (((f * 7 + i * 11) % 5) !== 0) {
-            ctx.fillStyle = (f + i) % 3 === 0 ? '#FFE6A8' : '#FFCD73';
+          // 多色温错落夜景灯火（教室日光白/暖白晚自习、宿舍温馨暖黄/淡蓝护眼灯 + 室内明暗纵深渐变）
+          const hKey = (f * 13 + i * 17 + floors * 5) % 11;
+          const litRatio = kind === 'dorm' ? 7 : 8;
+          if (hKey < litRatio) {
+            const lg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+            if (kind === 'teaching') {
+              const warm = hKey % 3 === 0;
+              lg.addColorStop(0, warm ? '#FFF3D0' : '#F4F7FF');
+              lg.addColorStop(0.45, warm ? '#FFE09A' : '#DCE9FF');
+              lg.addColorStop(1, warm ? '#D4A45C' : '#A6BCD8');
+            } else {
+              const cool = hKey === 5;
+              lg.addColorStop(0, cool ? '#E2F0FF' : '#FFE8B0');
+              lg.addColorStop(0.55, cool ? '#B4D0EC' : '#FFC86A');
+              lg.addColorStop(1, cool ? '#7A98B6' : '#C98A3A');
+            }
+            ctx.fillStyle = lg;
             ctx.fillRect(wx + 1, wy + 1, ww - 2, wh - 2);
+            // 夜间窗帘半遮阴影与窗棂细剪影，让亮灯更有室内层次
+            if ((f + i) % 3 === 0 && ww > 8) {
+              ctx.fillStyle = 'rgba(20,16,12,0.34)';
+              ctx.fillRect(wx + 1, wy + 1, ww * 0.24, wh - 2);
+            }
+            ctx.fillStyle = 'rgba(18,16,14,0.42)';
+            ctx.fillRect(wx + ww * 0.33, wy + 1, 1.0, wh - 2);
+            ctx.fillRect(wx + ww * 0.66, wy + 1, 1.0, wh - 2);
+            ctx.fillRect(wx + 1, wy + wh * 0.65, ww - 2, 1.1);
           }
         } else if (isRough) {
-          ctx.fillStyle = '#202020'; ctx.fillRect(wx + 1, wy + 1, ww - 2, wh - 2);
+          ctx.fillStyle = '#181818'; ctx.fillRect(wx + 1, wy + 1, ww - 2, wh - 2);
         } else if (isBump) {
-          ctx.fillStyle = '#303030'; ctx.fillRect(wx + 1, wy + 1, ww - 2, wh - 2);
-          ctx.fillStyle = '#E0E0E0'; ctx.fillRect(wx - 2, wy + wh - 1, ww + 4, 3);
+          ctx.fillStyle = '#282828'; ctx.fillRect(wx + 1, wy + 1, ww - 2, wh - 2);
+          ctx.fillStyle = '#E4E4E4'; ctx.fillRect(wx - 2, wy + wh - 1, ww + 4, 3);
         } else {
+          // 窗洞深邃内阴影 + 室内纵深层次（天花顶灯带、深色内室、左右窗帘褶皱与斜向天空玻璃高光）
           const gg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-          gg.addColorStop(0, '#324E62'); gg.addColorStop(0.32, win); gg.addColorStop(1, '#3D5C70');
+          gg.addColorStop(0, '#22384A'); gg.addColorStop(0.28, win); gg.addColorStop(0.76, '#395568'); gg.addColorStop(1, '#263A48');
           ctx.fillStyle = gg; ctx.fillRect(wx, wy, ww, wh);
-          ctx.fillStyle = 'rgba(14,22,30,0.34)'; ctx.fillRect(wx, wy, ww, wh * 0.16);
-          if ((f * 3 + i * 5) % 3 !== 0) {
-            ctx.fillStyle = 'rgba(236,230,218,0.22)';
-            ctx.fillRect(wx + 1.5, wy + wh * 0.24, ww * 0.22, wh * 0.72);
-            ctx.fillRect(wx + ww * 0.76, wy + wh * 0.24, ww * 0.20, wh * 0.72);
+          // 顶沿深框阴影与隐约室内天棚灯带
+          ctx.fillStyle = 'rgba(12,20,28,0.42)'; ctx.fillRect(wx, wy, ww, wh * 0.14);
+          if ((f * 5 + i * 7) % 4 !== 0) {
+            ctx.fillStyle = 'rgba(232,238,242,0.16)';
+            ctx.fillRect(wx + ww * 0.16, wy + wh * 0.16, ww * 0.68, Math.max(1.2, wh * 0.08));
           }
-          ctx.fillStyle = 'rgba(255,253,248,0.28)'; ctx.fillRect(wx, wy, ww, wh * 0.24);
-          ctx.fillStyle = 'rgba(244,240,234,0.74)';
+          // 室内窗帘与底部家具暗部纵深
+          if ((f * 3 + i * 5) % 3 !== 0) {
+            ctx.fillStyle = 'rgba(238,232,218,0.26)';
+            ctx.fillRect(wx + 1.2, wy + wh * 0.18, ww * 0.22, wh * 0.78);
+            ctx.fillRect(wx + ww * 0.76, wy + wh * 0.18, ww * 0.20, wh * 0.78);
+          }
+          // 斜向天空反光玻璃高光带
+          ctx.fillStyle = 'rgba(255,253,248,0.22)';
+          ctx.beginPath();
+          ctx.moveTo(wx + ww * 0.08, wy + 1);
+          ctx.lineTo(wx + ww * 0.56, wy + 1);
+          ctx.lineTo(wx + ww * 0.28, wy + wh * 0.64);
+          ctx.lineTo(wx + 1, wy + wh * 0.42);
+          ctx.closePath();
+          ctx.fill();
+          // 窗棂细框
+          ctx.fillStyle = 'rgba(244,240,234,0.78)';
           ctx.fillRect(wx + ww * 0.33, wy, Math.max(0.8, Math.min(1.3, ww * 0.04)), wh);
           ctx.fillRect(wx + ww * 0.66, wy, Math.max(0.8, Math.min(1.3, ww * 0.04)), wh);
           ctx.fillRect(wx, wy + wh * 0.65, ww, 1.4);
+          // 窗台下方轻微雨水渗流淡痕
+          ctx.fillStyle = 'rgba(70,64,56,0.14)';
+          ctx.fillRect(wx + 1, wy + wh + 0.5, ww - 2, 2.4);
           const colGap = Math.min(4.0, Math.max(1.4, cw * 0.11));
           ctx.fillStyle = wall; ctx.fillRect(i * cw - colGap * 0.5, f * fh, colGap, fh);
           if (ac && (i % 4 === 1) && f < floors - 1 && ww >= 12) {
@@ -1335,9 +1421,9 @@ function tree(p, x, z, o = {}) {
   const th = o.h || (2.3 + rnd() * 0.9);
   if (o.pine) {
     cyl(g, 0, th / 2, 0, 0.16, 0.25, th, 0x6F5744, { seg: 7 });
-    const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.75, 3.8, 7), MAT(0x4A6E50, leafMatOpts));
+    const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.75, 3.8, 7), tagMat(MAT(0x4A6E50, { roughness: 0.88 }), 'foliage'));
     c1.position.y = th + 1.1; c1.castShadow = true; g.add(c1);
-    const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.25, 2.9, 7), MAT(0x5A7E5E, leafMatOpts));
+    const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.25, 2.9, 7), tagMat(MAT(0x5A7E5E, { roughness: 0.88 }), 'foliage'));
     c2.position.y = th + 2.9; c2.castShadow = true; g.add(c2);
     addSnowMesh(g, coneSnowGeo, 0, th + 3.65, 0);
     swayTrees.push({ g, phase: tid * 1.1, amp: 0.60 });
@@ -1352,7 +1438,7 @@ function tree(p, x, z, o = {}) {
   const r = o.r || (2.1 + rnd() * 0.85);
   const sy = o.willow ? 1.18 : 0.84;
   const keepInWinter = !o.blossom && !o.willow && (tid % 5 === 0);
-  const baseLeafMat = o.leaf !== undefined ? MAT(o.leaf, leafMatOpts) : summerLeafMats[Math.floor(rnd() * summerLeafMats.length)];
+  const baseLeafMat = o.leaf !== undefined ? tagMat(MAT(o.leaf, leafMatOpts), 'foliage') : summerLeafMats[Math.floor(rnd() * summerLeafMats.length)];
   const addCluster = (cx, cy, cz, cr, csy = sy, cast = true) => {
     const m = new THREE.Mesh(leafClusterGeo, baseLeafMat);
     m.position.set(cx, cy, cz); m.scale.set(cr, cr * csy, cr);
@@ -1477,7 +1563,7 @@ function addTerracePlateau(pts, topY, { topColor = 0xC5D4B7, sideColor = 0xB8B1A
   pts.forEach(([px, pz], i) => (i === 0 ? s.moveTo(px, pz) : s.lineTo(px, pz)));
   s.closePath();
   const geo = new THREE.ExtrudeGeometry(s, { depth: topY, bevelEnabled: false });
-  const topMat = MAT(topColor, { roughness: 0.94 });
+  const topMat = tagMat(MAT(topColor, { roughness: 0.94 }), 'grass');
   terraceTopItems.push({ mat: topMat, summerHex: topColor });
   const sideMat = MAT(sideColor, { roughness: 0.90 });
   const mesh = new THREE.Mesh(geo, [topMat, sideMat]);
@@ -1512,7 +1598,7 @@ function addGrassSlope(x0, z0, x1, z1, yLow, yHigh, run = 6.5, col = 0x8BA878) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setIndex([0, 1, 2, 0, 2, 3]);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, MAT(col, { roughness: 0.95, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(geo, tagMat(MAT(col, { roughness: 0.95, side: THREE.DoubleSide }), 'grass'));
   m.receiveShadow = true;
   registerGrass(m);
   campus.add(m);
@@ -1524,11 +1610,12 @@ function addGrassCorner(cx, cz, yLow, yHigh, dx1, dz1, dx2, dz2, col = 0x7E9C6D)
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setIndex([0, 1, 2]);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, MAT(col, { roughness: 0.95, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(geo, tagMat(MAT(col, { roughness: 0.95, side: THREE.DoubleSide }), 'grass'));
   m.receiveShadow = true; registerGrass(m); campus.add(m);
 }
 
 // 实心斜坡车行道（整体楔形实心底座 + 平滑路面，绝不悬空、无底缝亦无横纹穿模！）
+const slopedRoadSurfaceMat = tagMat(MAT(0xE2DBD0, { roughness: 0.90 }), 'road');
 function addSlopedRoad(x0,z0,y0,x1,z1,y1,w=10,col=0xE2DBD0,kind='road') {
   const r=registerGrade(x0,z0,y0,x1,z1,y1,w/2,kind);
   // 垂直切口让顶面与接驳平台共边，避免倾斜盒体伸入台地。
@@ -1539,7 +1626,8 @@ function addSlopedRoad(x0,z0,y0,x1,z1,y1,w=10,col=0xE2DBD0,kind='road') {
     s.lineTo(0,base ? -0.25 : low-0.18); s.closePath();
     const geo=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:false});
     geo.translate(0,0,-w/2);
-    const mesh=new THREE.Mesh(geo,MAT(color,{roughness:0.9}));
+    const mat = (!base && color === 0xE2DBD0) ? slopedRoadSurfaceMat : (base ? MAT(color,{roughness:0.9}) : tagMat(MAT(color,{roughness:0.9}), 'road'));
+    const mesh=new THREE.Mesh(geo,mat);
     mesh.position.set(x0,0,z0); mesh.rotation.y=-Math.atan2(r.uz,r.ux);
     mesh.receiveShadow=true; campus.add(mesh); return mesh;
   };
@@ -1618,7 +1706,7 @@ addGrassSlope(-142, 136, -232, 136, GROUND_Y, Y_AUX, 10.5, 0x8AA678);
 addGrassSlope(-52, 186, -130.5, 186, GROUND_Y, Y_POOL, 7.5, 0x8FA97D);
 
 // 温润米白石材校内立体主干道网（严守各台地边界，0 悬空 0 活埋！）
-const roadMat = MAT(0xE2DBD0, { roughness: 0.91 });
+const roadMat = tagMat(MAT(0xE2DBD0, { roughness: 0.91 }), 'road');
 const addRoad = (x, z, w, d, y = GROUND_Y) => {
   const mesh=box(campus,x,y-0.04,z,w,0.22,d,0,{mat:roadMat,cast:false});
   flatRoads.push({x,z,w,d,y,mesh});
@@ -1715,7 +1803,7 @@ function getHillHeight(lx, lz) {
   }
   hillGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   hillGeo.computeVertexNormals();
-  const hillSumMat = MAT(0xFFFFFF, { vertexColors: true, roughness: 0.96 });
+  const hillSumMat = tagMat(MAT(0xFFFFFF, { vertexColors: true, roughness: 0.96 }), 'hill');
   const hillMesh = new THREE.Mesh(hillGeo, hillSumMat);
   hillMesh.receiveShadow = true; hillMesh.castShadow = false;
   phoenixHill.add(hillMesh);
@@ -1799,11 +1887,11 @@ let hillShrubCount = 0;
   const everCount = hillTrees.filter((t) => t.ever).length;
   const decCount = hillTrees.length - everCount;
   // 明润层次树冠材质 + 柔亮微调 instanceColor（四季切换清透鲜亮、告别深色相乘发黑！）
-  const everIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x5E8558, leafMatOpts), Math.max(1, everCount));
-  const everSubIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x6D9464, leafMatOpts), Math.max(1, everCount));
-  const decIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x7AA06B, leafMatOpts), Math.max(1, decCount));
+  const everIM = new THREE.InstancedMesh(leafClusterGeo, tagMat(MAT(0x5E8558, leafMatOpts), 'foliage'), Math.max(1, everCount));
+  const everSubIM = new THREE.InstancedMesh(leafClusterGeo, tagMat(MAT(0x6D9464, leafMatOpts), 'foliage'), Math.max(1, everCount));
+  const decIM = new THREE.InstancedMesh(leafClusterGeo, tagMat(MAT(0x7AA06B, leafMatOpts), 'foliage'), Math.max(1, decCount));
   const snowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, Math.max(1, everCount));
-  const hillBushIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x668E5E, leafMatOpts), Math.max(1, hillShrubs.length));
+  const hillBushIM = new THREE.InstancedMesh(leafClusterGeo, tagMat(MAT(0x668E5E, leafMatOpts), 'foliage'), Math.max(1, hillShrubs.length));
   const hillBushSnowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, Math.max(1, hillShrubs.length));
   const cPal = [
     new THREE.Color(0xFFFFFF), new THREE.Color(0xEDF5E8), new THREE.Color(0xE1ECE0),
@@ -1890,7 +1978,7 @@ for (let vz = -120; vz <= 140; vz += 36) {
 }
 
 // 东侧学苑路 + 南侧文星路（西侧人行道在正门斜坡引道 z=-82..-14 处精准断开，绝不横切斜坡！）
-const asphaltMat = MAT(0x74777C, { roughness: 0.92 });
+const asphaltMat = tagMat(MAT(0x74777C, { roughness: 0.92 }), 'asphalt');
 box(campus, 178, 0.30, 15, 24, 0.60, 620, 0, { mat: asphaltMat, cast: false });
 box(campus, 164, 0.36, 155, 5, 0.6, 340, 0xDFD9CE, { cast: false });   // 西人行道南段（z=-15..325）
 box(campus, 164, 0.36, -188, 5, 0.6, 214, 0xDFD9CE, { cast: false });  // 西人行道北段（z=-295..-81）
@@ -1912,7 +2000,7 @@ const gateGroup = new THREE.Group(); campus.add(gateGroup);
 
 const plazaFloor = new THREE.Mesh(
   new THREE.BoxGeometry(132, 0.14, 58),
-  new THREE.MeshStandardMaterial({ map: makePlazaTex(), roughness: 0.88 })
+  tagMat(new THREE.MeshStandardMaterial({ map: makePlazaTex(), roughness: 0.88 }), 'plaza')
 );
 plazaFloor.position.set(90, Y_PLAZA + 0.05, -49); plazaFloor.receiveShadow = true; gateGroup.add(plazaFloor);
 box(gateGroup, 90, Y_PLAZA + 0.125, -38.5, 130, 0.03, 1.35, 0xDAC9A8, { cast: false });
@@ -2623,7 +2711,7 @@ registerClickable(yifuGroup, {
    8. 怀昔园 & 跪象池（1:1 呼应实拍：青石驳岸、天然叠石假山瀑布、池中锦鲤、镂空状元拱桥、芭蕉月季与青石汀步！）
    ============================================================================ */
 const gardenGroup = new THREE.Group(); gardenGroup.position.set(-134, Y_AUX, -58); campus.add(gardenGroup);
-const gardenLawn = box(gardenGroup, 0, 0.06, 0, 48, 0.12, 30, 0x6F9360, { cast: false });
+const gardenLawn = box(gardenGroup, 0, 0.06, 0, 48, 0.12, 30, 0, { mat: tagMat(MAT(0x6F9360, { roughness: 0.94 }), 'grass'), cast: false });
 registerGrass(gardenLawn);
 // 怀昔园跪象池：立体深青灰石砌驳岸 + 实时镜面倒影 + 池中 14 条游动红白锦鲤 + 叠水瀑布涟漪！
 const pondWaterMat = makeReflectWaterMat({ tint: 0x3A6F66, reflectMin: 0.30, reflectMax: 0.84, waveAmp: 0.0085, waveFreq: 0.74 });
@@ -3581,7 +3669,7 @@ const treeSpots = [
     bushSpots.push([bx, bz, getTerrainY(bx, bz) + 0.42, 1.3]);
   }
   for (let i=bushSpots.length-1;i>=0;i--) if(!plantAllowed(bushSpots[i][0],bushSpots[i][1],0.65)) bushSpots.splice(i,1);
-  const bushIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x5F8957, leafMatOpts), bushSpots.length);
+  const bushIM = new THREE.InstancedMesh(leafClusterGeo, tagMat(MAT(0x5F8957, leafMatOpts), 'foliage'), bushSpots.length);
   const bSnowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, bushSpots.length);
   const bdm = new THREE.Object3D();
   const bPal = [new THREE.Color(0xFFFFFF), new THREE.Color(0xECF4E6), new THREE.Color(0xDDEBD9)];
@@ -3902,9 +3990,9 @@ const campusGreenAudit = { extraTrees: [], extraBushes: [], blossomClusters: 0, 
 
   if (extraTrees.length > 0) {
     const tTrunkIM = new THREE.InstancedMesh(getUnitCylGeo(6), MAT(0x6D5542, { roughness: 0.92 }), extraTrees.length);
-    const tEverIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x5E8558, leafMatOpts), Math.max(1, everList.length));
-    const tEverSubIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x6F9566, leafMatOpts), Math.max(1, everList.length));
-    const tDecIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x7BA16C, leafMatOpts), Math.max(1, decList.length));
+    const tEverIM = new THREE.InstancedMesh(leafClusterGeo, tagMat(MAT(0x5E8558, leafMatOpts), 'foliage'), Math.max(1, everList.length));
+    const tEverSubIM = new THREE.InstancedMesh(leafClusterGeo, tagMat(MAT(0x6F9566, leafMatOpts), 'foliage'), Math.max(1, everList.length));
+    const tDecIM = new THREE.InstancedMesh(leafClusterGeo, tagMat(MAT(0x7BA16C, leafMatOpts), 'foliage'), Math.max(1, decList.length));
     const tSnowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, Math.max(1, everList.length));
     let ei = 0, di = 0;
     extraTrees.forEach((t, idx) => {
@@ -3945,7 +4033,7 @@ const campusGreenAudit = { extraTrees: [], extraBushes: [], blossomClusters: 0, 
   }
 
   if (extraBushes.length > 0) {
-    const ebIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0x638D59, leafMatOpts), extraBushes.length);
+    const ebIM = new THREE.InstancedMesh(leafClusterGeo, tagMat(MAT(0x638D59, leafMatOpts), 'foliage'), extraBushes.length);
     const ebSnowIM = new THREE.InstancedMesh(snowCapGeo, snowSoftMat, extraBushes.length);
     extraBushes.forEach((b, idx) => {
       dm.position.set(b.x, b.y + b.sc * 0.24 - 0.18, b.z); dm.rotation.set(0, b.rot, 0);
@@ -3965,7 +4053,7 @@ const campusGreenAudit = { extraTrees: [], extraBushes: [], blossomClusters: 0, 
   }
 
   if (extraBlossoms.length > 0) {
-    const fIM = new THREE.InstancedMesh(leafClusterGeo, MAT(0xE2A4B4, { roughness: 0.85 }), extraBlossoms.length);
+    const fIM = new THREE.InstancedMesh(leafClusterGeo, tagMat(MAT(0xF0A8BC, { ...leafMatOpts, roughness: 0.82 }), 'foliage'), extraBlossoms.length);
     const fPal = [new THREE.Color(0xFFFFFF), new THREE.Color(0xF8E4EC), new THREE.Color(0xFFEFF3)];
     extraBlossoms.forEach((fl, idx) => {
       const py = fl.isTree ? (fl.y + (2.2 * fl.sc) + 1.55 * fl.sc) : (fl.y + fl.sc * 0.52);
@@ -8965,13 +9053,45 @@ multiplayerUI = new PengxiMultiplayerUI({
     extraTrees: campusGreenAudit.extraTrees.length, extraBushes: campusGreenAudit.extraBushes.length,
     blossomClusters: campusGreenAudit.blossomClusters,
     glGeos: renderer.info.memory.geometries, glTexs: renderer.info.memory.textures,
-    glCalls: renderer.info.render.calls, isMobile: IS_MOBILE, weatherMode, seasonShowcaseOn, walkOn, simDay, simMin,
+    glCalls: renderer.info.render.calls, glTris: renderer.info.render.triangles, isMobile: IS_MOBILE, weatherMode, seasonShowcaseOn, walkOn, simDay, simMin,
   }),
+  getRealismV41State: () => (realismV41 ? realismV41.getState() : null),
+  setCameraLocalPose: (cx, cy, cz, tx, ty, tz) => {
+    if (walkOn) setWalk(false);
+    if (tourOn) setTour(false);
+    const camW = new THREE.Vector3(cx, cy, cz).applyMatrix4(campus.matrixWorld);
+    const tgtW = new THREE.Vector3(tx, ty, tz).applyMatrix4(campus.matrixWorld);
+    camera.position.copy(camW);
+    controls.target.copy(tgtW);
+    controls.update();
+    return true;
+  },
   auditGreenery: () => JSON.parse(JSON.stringify(campusGreenAudit)),
 });
 
 const syncCampus = batchCampus(campus, walkAvatar, edgeMat);
 const lod = buildingLOD(campus,IS_MOBILE,_lodHideNodes);
+
+// v41 全量写实着色器与水岸/山岩 0 纹理生态总装（置于 batchCampus 之后，自动覆盖所有合批网格与四季材质！）
+realismV41 = installCampusRealismV41({
+  world,
+  campus,
+  gardenGroup,
+  phoenixHill,
+  getTerrainY,
+  getHillHeight,
+  plantAllowed,
+  isMobile: IS_MOBILE,
+  skyUniforms,
+  seasonMats: [
+    { mat: springLeafMats, kind: 'foliage' },
+    { mat: summerLeafMats, kind: 'foliage' },
+    { mat: autumnLeafMats, kind: 'foliage' },
+    { mat: winterLeafMats, kind: 'foliage' },
+    { mat: Object.values(grassSeasonMats), kind: 'grass' },
+    { mat: Object.values(hillSeasonMats).flat(), kind: 'hill' },
+  ],
+});
 
 // 蓬中 v33 返校手记、20位数码宝贝与神奇宝贝童年奇遇、怀昔园班级小菜园与写实萌宠总装（挂于 batchCampus 之后防误合批）
 const returnBook = installPengxiReturnBook({
@@ -9197,11 +9317,16 @@ function animate(now) {
     hemiLight.intensity = 0.72;
   }
 
-  // 水面微波与雾色联动
+  // 水面微波、雷雨雨滴与写实气候着色器联动
   if (dtSim > 0) waterSharedTime.value += dt;
   for (let i = 0; i < waterReflectMats.length; i++) {
     const u = waterReflectMats[i].uniforms;
     u.uFogCol.value.copy(scene.fog.color); u.uFogNear.value = scene.fog.near; u.uFogFar.value = scene.fog.far;
+    if (u.uRain) u.uRain.value = isRain ? 1.0 : 0.0;
+    if (u.uNight) u.uNight.value = nightK;
+  }
+  if (realismV41) {
+    realismV41.update({ nowSec: now * 0.001, weatherMode, nightK, fogCol: scene.fog.color });
   }
 
   // 夜晚分级闪烁星空与皎洁明月
