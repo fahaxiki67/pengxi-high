@@ -1,4 +1,4 @@
-import { installDuel } from './js/duel/index.js?v=36';
+import { installDuel } from './js/duel/index.js?v=38';
 import { buildingLOD } from './js/building-lod.js?v=34';
 import { batchCampus } from './js/campus-batches.js?v=34';
 import {
@@ -16,8 +16,8 @@ import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/
 import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=34';
 import { PengxiSnackShopSystem } from './js/snack-shop.js?v=34';
 import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ZONE_MAP, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=34';
-import { PengxiHospitalSystem, HOSPITAL_BOUNDS, STUDENT_TREATMENTS } from './js/pokemon-hospital.js?v=37';
-import { PlaygroundPokeballsSystem, PLAYGROUND_POKEBALL_SPOTS } from './js/legendary-balls.js?v=37';
+import { PengxiHospitalSystem, HOSPITAL_BOUNDS, STUDENT_TREATMENTS } from './js/pokemon-hospital.js?v=38';
+import { PlaygroundPokeballsSystem, PLAYGROUND_POKEBALL_SPOTS } from './js/legendary-balls.js?v=38';
 import { installPengxiReturnBook } from './js/return-book.js?v=34';
 import { PengxiAnimeCameos } from './js/anime-cameos.js?v=34';
 import * as THREE from 'three';

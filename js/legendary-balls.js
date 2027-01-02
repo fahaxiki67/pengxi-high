@@ -237,174 +237,214 @@ function buildSpecialPokeball(ballType, radius = 0.56, ringColor = 0xFFFFFF) {
 }
 
 // ============================================================================
-// 二、超梦 Mewtwo（3D 零纹理精雕，高约 2.35m，凌空悬浮 + 紫粉超能力光球）
+// 二、超梦 Mewtwo（对照官方 HOME 3D / 可动手办正侧背三视图精雕，零纹理，高约 2.45m）
 // ============================================================================
 function buildMewtwoSculpt() {
   const root = new T.Group();
   root.name = 'legendary_mewtwo';
-  root.add(makeSoftFootShadow(0.75));
+  root.add(makeSoftFootShadow(0.78));
 
   const rig = new T.Group();
-  rig.position.y = 0.38; // 凌空悬浮威严感
+  rig.position.y = 0.42; // 凌空悬浮威严感
   root.add(rig);
 
-  const PALE = 0xE6E0EC;
-  const PALE_SH = 0xC8BED4;
-  const PURP = 0x844BB8;
-  const PURP_DK = 0x623092;
-  const EYE = 0x9C27B0;
+  const PALE = 0xE7E1EE;
+  const PALE_HI = 0xF4F0F9;
+  const PALE_SH = 0xC4B8D4;
+  const PURP = 0x8F53C4;
+  const PURP_DK = 0x622F96;
+  const EYE = 0x8E24AA;
+  const BROW = 0xB6A6C9;
   const WHITE = 0xFFFFFF;
 
   const bodyB = new SculptBatch();
 
-  // 1. 流线型人形胸腹与窄腰（loft 放样）
+  // 1. 纤瘦流线型上半身 + 蜂腰 + 立体胸骨双瓣轮廓
   const torso = loft([
-    [0.88, 0.22, 0.18, 0, 0],
-    [1.06, 0.20, 0.16, 0, 0.02],
-    [1.24, 0.15, 0.13, 0, 0.03],
-    [1.48, 0.28, 0.19, 0, 0.04],
-    [1.64, 0.27, 0.18, 0, 0.03],
-    [1.74, 0.13, 0.12, 0, 0.01],
+    [0.92, 0.21, 0.17, 0, 0],
+    [1.08, 0.17, 0.14, 0, 0.02],
+    [1.26, 0.135, 0.12, 0, 0.03],
+    [1.48, 0.24, 0.17, 0, 0.04],
+    [1.64, 0.25, 0.16, 0, 0.03],
+    [1.75, 0.11, 0.10, 0, 0.01],
   ], 22, 0.9);
-  bodyB.addGrad(torso, PALE_SH, PALE, 0.88, 1.74);
+  bodyB.addGrad(torso, PALE_SH, PALE, 0.92, 1.75);
 
-  // 胸甲凸起（经典猫科超梦胸骨轮廓）
-  const chest = new T.SphereGeometry(0.24, 16, 12);
-  chest.scale(1.12, 0.82, 0.72);
-  chest.translate(0, 1.54, 0.12);
-  bodyB.add(chest, PALE);
+  // 经典凸起胸甲（类似手办分件的立体胸骨与双侧胸肌轮廓）
+  const sternum = new T.SphereGeometry(0.22, 16, 12);
+  sternum.scale(1.16, 0.86, 0.68);
+  sternum.translate(0, 1.54, 0.11);
+  bodyB.addGrad(sternum, PALE, PALE_HI, 1.38, 1.70);
+  for (const s of [-1, 1]) {
+    const clav = new T.SphereGeometry(0.08, 10, 8);
+    clav.scale(1.55, 0.62, 0.72);
+    clav.rotateZ(-s * 0.24);
+    clav.translate(s * 0.15, 1.66, 0.11);
+    bodyB.add(clav, PALE_HI);
+  }
 
-  // 标志性紫色下腹与骨盆
-  const pelvis = new T.SphereGeometry(0.25, 16, 12);
-  pelvis.scale(1.06, 1.02, 0.92);
-  pelvis.translate(0, 0.88, -0.02);
-  bodyB.addGrad(pelvis, PURP_DK, PURP, 0.65, 1.12);
+  // 标志性紫罗兰色光滑饱满下腹与骨盆（与粗壮紫尾连成一体）
+  const belly = new T.SphereGeometry(0.26, 18, 14);
+  belly.scale(1.02, 1.12, 0.96);
+  belly.translate(0, 0.86, 0.01);
+  bodyB.addGrad(belly, PURP_DK, PURP, 0.58, 1.14);
 
-  // 2. 头部 + 双角耳 + 锐利紫瞳 + 经典后颈神经管
-  const head = new T.SphereGeometry(0.21, 18, 14);
-  head.scale(0.92, 1.05, 1.12);
-  head.translate(0, 1.94, 0.05);
-  bodyB.addGrad(head, PALE_SH, PALE, 1.74, 2.15);
+  // 2. 流线猫科头颅 + 双圆钝直立角耳 + 压低威严眉棱 + 狭长紫瞳 + 粗壮弓形后颈导管
+  const head = new T.SphereGeometry(0.205, 18, 14);
+  head.scale(0.88, 1.04, 1.14);
+  head.translate(0, 1.96, 0.05);
+  bodyB.addGrad(head, PALE_SH, PALE_HI, 1.76, 2.16);
 
-  // 吻部微突
-  const snout = new T.SphereGeometry(0.11, 12, 10);
-  snout.scale(1.05, 0.72, 1.18);
-  snout.translate(0, 1.87, 0.21);
+  // 下颌与微微前突的猫科吻部
+  const snout = new T.SphereGeometry(0.105, 12, 10);
+  snout.scale(1.02, 0.68, 1.24);
+  snout.translate(0, 1.88, 0.22);
   bodyB.add(snout, PALE);
 
   for (const s of [-1, 1]) {
-    // 双短钝角状头耳
-    const ear = new T.CylinderGeometry(0.036, 0.068, 0.22, 10);
-    ear.rotateZ(-s * 0.26);
-    ear.rotateX(-0.14);
-    ear.translate(s * 0.13, 2.16, 0.01);
-    bodyB.add(ear, PALE);
+    // 顶部圆钝微外斜的双角耳（根部平滑衔接颅骨）
+    const ear = loftBone([
+      [s * 0.11, 2.08, 0.03, 0.068, 0.072],
+      [s * 0.145, 2.20, 0.00, 0.050, 0.054],
+      [s * 0.165, 2.29, -0.02, 0.034, 0.036],
+    ], 10);
+    bodyB.addGrad(ear, PALE, PALE_HI, 2.08, 2.30);
 
-    // 锐利超能力眼眸（斜挑眼白 + 紫瞳）
-    const eyeW = new T.SphereGeometry(0.048, 10, 8);
-    eyeW.scale(1.25, 0.62, 0.45);
-    eyeW.rotateZ(s * 0.24);
-    eyeW.translate(s * 0.088, 1.95, 0.235);
+    // 压低威严眉骨
+    const brow = new T.BoxGeometry(0.105, 0.028, 0.055);
+    brow.rotateZ(s * 0.26);
+    brow.translate(s * 0.088, 1.995, 0.232);
+    bodyB.add(brow, BROW);
+
+    // 锐利超能力狭长双眸（斜挑眼白 + 深紫虹膜 + 亮点）
+    const eyeW = new T.SphereGeometry(0.052, 10, 8);
+    eyeW.scale(1.32, 0.56, 0.42);
+    eyeW.rotateZ(s * 0.25);
+    eyeW.translate(s * 0.090, 1.96, 0.236);
     bodyB.add(eyeW, WHITE);
-    const pupil = new T.SphereGeometry(0.028, 10, 8);
-    pupil.scale(0.85, 0.85, 0.5);
-    pupil.translate(s * 0.086, 1.95, 0.252);
+    const pupil = new T.SphereGeometry(0.030, 10, 8);
+    pupil.scale(0.86, 0.88, 0.48);
+    pupil.translate(s * 0.088, 1.96, 0.254);
     bodyB.add(pupil, EYE);
 
-    // 健壮大腿 + 细小腿 + 三趾悬浮脚爪
-    const thigh = loftBone([
-      [s * 0.17, 0.86, 0.02, 0.145, 0.155],
-      [s * 0.22, 0.62, 0.10, 0.15, 0.16],
-      [s * 0.20, 0.44, 0.05, 0.085, 0.09],
-      [s * 0.19, 0.20, -0.02, 0.065, 0.068],
-      [s * 0.18, 0.06, 0.06, 0.072, 0.055],
+    // 极具辨识度的强壮倒卵形猫科大腿 + 纤细反曲小腿 + 清晰三球趾脚掌（二前趾一后踵趾）
+    const thigh = new T.SphereGeometry(0.175, 16, 12);
+    thigh.scale(0.92, 1.48, 1.04);
+    thigh.rotateX(-0.18);
+    thigh.rotateZ(s * 0.14);
+    thigh.translate(s * 0.21, 0.68, 0.05);
+    bodyB.addGrad(thigh, PALE_SH, PALE, 0.44, 0.92);
+
+    const shin = loftBone([
+      [s * 0.22, 0.48, 0.04, 0.088, 0.092],
+      [s * 0.21, 0.30, -0.04, 0.058, 0.062],
+      [s * 0.195, 0.12, 0.02, 0.052, 0.056],
+      [s * 0.19, 0.05, 0.07, 0.068, 0.052],
     ], 12);
-    bodyB.add(thigh, PALE);
-    for (const tz of [-0.04, 0.04]) {
-      const toe = new T.SphereGeometry(0.048, 8, 6);
-      toe.scale(0.85, 0.68, 1.55);
-      toe.translate(s * (0.18 + tz * 0.8), 0.04, 0.14);
-      bodyB.add(toe, PALE_SH);
+    bodyB.add(shin, PALE);
+
+    // 两根饱满前大圆趾 + 一根后踵圆趾
+    for (const tx of [-0.042, 0.042]) {
+      const toe = new T.SphereGeometry(0.046, 10, 8);
+      toe.scale(0.84, 0.68, 1.75);
+      toe.translate(s * 0.19 + tx, 0.04, 0.16);
+      bodyB.add(toe, PALE);
     }
+    const heel = new T.SphereGeometry(0.042, 8, 6);
+    heel.scale(0.85, 0.68, 1.35);
+    heel.translate(s * 0.19, 0.05, -0.04);
+    bodyB.add(heel, PALE_SH);
   }
 
-  // 标志性后脑勺连接上背部的神经导管
+  // 标志性粗壮弯曲后颈神经管（从后脑勺饱满弓起平滑接进背脊中央！）
   const tube = loftBone([
-    [0, 1.92, -0.14, 0.048, 0.048],
-    [0, 1.82, -0.26, 0.046, 0.046],
-    [0, 1.66, -0.24, 0.046, 0.046],
-    [0, 1.54, -0.12, 0.052, 0.052],
-  ], 10);
-  bodyB.add(tube, PALE_SH);
+    [0, 1.94, -0.13, 0.058, 0.058],
+    [0, 1.88, -0.27, 0.054, 0.054],
+    [0, 1.72, -0.31, 0.052, 0.052],
+    [0, 1.56, -0.21, 0.054, 0.054],
+    [0, 1.48, -0.09, 0.060, 0.060],
+  ], 12);
+  bodyB.addGrad(tube, PALE_SH, PALE, 1.48, 1.96);
   bodyB.mount(rig);
 
-  // 3. 独立动画关节：左臂、右臂（前伸施法）与标志性粗壮紫长尾
+  // 3. 独立动画关节：左臂（蓄势微张三球指）、右臂（前伸施法三球指）与巨型 S 形高卷紫长尾
   const leftArm = new T.Group();
-  leftArm.position.set(-0.29, 1.62, 0.04);
+  leftArm.position.set(-0.27, 1.62, 0.04);
   const laB = new SculptBatch();
   laB.add(loftBone([
     [0, 0, 0, 0.068, 0.068],
-    [-0.18, -0.18, 0.10, 0.056, 0.056],
-    [-0.26, -0.32, 0.28, 0.052, 0.052],
+    [-0.17, -0.18, 0.06, 0.052, 0.052],
+    [-0.28, -0.34, 0.22, 0.056, 0.054],
   ], 10), PALE);
-  for (let f = -1; f <= 1; f++) {
+  // 标志性三根圆头球指
+  const lFingers = [[-0.35, -0.36, 0.29], [-0.28, -0.40, 0.31], [-0.22, -0.34, 0.29]];
+  for (const [fx, fy, fz] of lFingers) {
+    const fShaft = loftBone([[-0.28, -0.34, 0.22, 0.024, 0.024], [fx, fy, fz, 0.022, 0.022]], 6);
+    laB.add(fShaft, PALE);
     const tip = new T.SphereGeometry(0.036, 8, 6);
-    tip.translate(-0.26 + f * 0.042, -0.35, 0.34);
-    laB.add(tip, PALE);
+    tip.translate(fx, fy, fz);
+    laB.add(tip, PALE_HI);
   }
   laB.mount(leftArm);
   rig.add(leftArm);
 
   const rightArm = new T.Group();
-  rightArm.position.set(0.29, 1.62, 0.04);
+  rightArm.position.set(0.27, 1.62, 0.04);
   const raB = new SculptBatch();
   raB.add(loftBone([
     [0, 0, 0, 0.068, 0.068],
-    [0.16, -0.06, 0.22, 0.056, 0.056],
-    [0.14, 0.02, 0.46, 0.054, 0.054],
+    [0.16, -0.05, 0.22, 0.052, 0.052],
+    [0.14, 0.02, 0.46, 0.058, 0.056],
   ], 10), PALE);
-  for (let f = -1; f <= 1; f++) {
-    const tip = new T.SphereGeometry(0.036, 8, 6);
-    tip.translate(0.14 + f * 0.042, 0.02, 0.52);
-    raB.add(tip, PALE);
+  const rFingers = [[0.06, 0.06, 0.55], [0.14, 0.08, 0.57], [0.22, 0.03, 0.55]];
+  for (const [fx, fy, fz] of rFingers) {
+    const fShaft = loftBone([[0.14, 0.02, 0.46, 0.024, 0.024], [fx, fy, fz, 0.022, 0.022]], 6);
+    raB.add(fShaft, PALE);
+    const tip = new T.SphereGeometry(0.038, 8, 6);
+    tip.translate(fx, fy, fz);
+    raB.add(tip, PALE_HI);
   }
   raB.mount(rightArm);
   rig.add(rightArm);
 
-  // 右手掌心浮动的超能力紫粉光球 + 双环能量轨
+  // 右手掌心浮动的超能力紫粉光球 + 交叉双能量光环
   const psyOrbGrp = new T.Group();
-  psyOrbGrp.position.set(0.14, 0.04, 0.72);
-  const psyMat = makeStdMat(0xE066FF, { emissive: 0xB832FF, emissiveIntensity: 1.35, transparent: true, opacity: 0.88, roughness: 0.12 });
+  psyOrbGrp.position.set(0.14, 0.06, 0.78);
+  const psyMat = makeStdMat(0xE066FF, { emissive: 0xB832FF, emissiveIntensity: 1.4, transparent: true, opacity: 0.90, roughness: 0.12 });
   const psyCore = new T.Mesh(new T.SphereGeometry(0.16, 16, 12), psyMat);
-  const psyRing = new T.Mesh(new T.TorusGeometry(0.25, 0.022, 8, 24), makeStdMat(0xF5B8FF, { emissive: 0xD966FF, emissiveIntensity: 1.1 }));
-  psyOrbGrp.add(psyCore, psyRing);
+  const psyRing = new T.Mesh(new T.TorusGeometry(0.26, 0.022, 8, 24), makeStdMat(0xF5B8FF, { emissive: 0xD966FF, emissiveIntensity: 1.15 }));
+  const psyRing2 = new T.Mesh(new T.TorusGeometry(0.32, 0.015, 8, 24), makeStdMat(0xC084FC, { emissive: 0x9333EA, emissiveIntensity: 1.0 }));
+  psyRing2.rotation.x = Math.PI / 2;
+  psyOrbGrp.add(psyCore, psyRing, psyRing2);
   rightArm.add(psyOrbGrp);
 
-  // 标志性粗壮流线紫色长尾
+  // 标志性粗壮大弧度 S 形紫长尾（对照图 10/11 手办背面实拍：基部粗壮浑圆，向后下方垂落再大弧高高卷翘！）
   const tailGrp = new T.Group();
-  tailGrp.position.set(0, 0.82, -0.14);
+  tailGrp.position.set(0, 0.76, -0.10);
   const tB = new SculptBatch();
   tB.addGrad(loftBone([
-    [0, 0, 0, 0.135, 0.135],
-    [0.06, -0.18, -0.42, 0.115, 0.115],
-    [0.24, -0.12, -0.82, 0.095, 0.095],
-    [0.44, 0.18, -1.04, 0.082, 0.082],
-    [0.36, 0.54, -0.96, 0.072, 0.072],
-    [0.24, 0.76, -0.86, 0.088, 0.088],
-  ], 12), PURP_DK, PURP, -0.25, 0.80);
+    [0.00, 0.00, 0.00, 0.165, 0.160],
+    [0.10, -0.20, -0.34, 0.142, 0.138],
+    [0.34, -0.22, -0.74, 0.118, 0.115],
+    [0.62, 0.08, -0.96, 0.098, 0.098],
+    [0.68, 0.56, -0.84, 0.085, 0.085],
+    [0.44, 0.94, -0.62, 0.078, 0.078],
+    [0.24, 1.04, -0.46, 0.094, 0.094],
+  ], 14), PURP_DK, PURP, -0.25, 1.08);
   tB.mount(tailGrp);
   rig.add(tailGrp);
 
   return {
     root,
     update(t, boost = 0) {
-      rig.position.y = 0.42 + Math.sin(t * 2.1) * 0.14;
-      tailGrp.rotation.y = Math.sin(t * 1.9) * 0.22;
-      tailGrp.rotation.x = Math.cos(t * 1.5) * 0.08;
+      rig.position.y = 0.44 + Math.sin(t * 2.1) * 0.14;
+      tailGrp.rotation.y = Math.sin(t * 1.9) * 0.20;
+      tailGrp.rotation.x = Math.cos(t * 1.5) * 0.07;
       leftArm.rotation.z = Math.sin(t * 1.7) * 0.08;
       rightArm.rotation.x = -0.06 + Math.sin(t * 2.4) * 0.06;
       psyRing.rotation.x = t * (2.6 + boost * 4);
       psyRing.rotation.y = t * (1.8 + boost * 3);
+      psyRing2.rotation.y = -t * (2.2 + boost * 3.5);
       const s = 1 + Math.sin(t * 5.2) * 0.12 + boost * 0.65;
       psyOrbGrp.scale.setScalar(s);
     },
@@ -412,99 +452,128 @@ function buildMewtwoSculpt() {
 }
 
 // ============================================================================
-// 三、急冻鸟 Articuno（3D 零纹理精雕，翼展 4.4m，冰晶巨翼 + 飘逸极光长尾）
+// 三、急冻鸟 Articuno（对照官方 HOME 3D / 四视图精雕，零纹理，翼展 4.8m + 飘逸长缎带尾）
 // ============================================================================
 function buildArticunoSculpt() {
   const root = new T.Group();
   root.name = 'legendary_articuno';
-  root.add(makeSoftFootShadow(1.05));
+  root.add(makeSoftFootShadow(1.08));
 
   const rig = new T.Group();
-  rig.position.y = 1.65; // 悬停展翅高度
+  rig.position.y = 1.72; // 悬停展翅高度
   root.add(rig);
 
-  const ICE_BLUE = 0x58B4F5;
-  const ICE_DEEP = 0x246FC2;
-  const ICE_PALE = 0xBCE4FF;
-  const CHEST_W = 0xE6F4FF;
+  const ICE_BLUE = 0x5AB6F5;
+  const ICE_MID = 0x3D94E0;
+  const ICE_DEEP = 0x1D5EB8;
+  const ICE_PALE = 0xC4E8FF;
+  const CHEST_W = 0xEEF7FF;
   const BEAK = 0x7A8FA8;
-  const EYE_RED = 0xB81D34;
+  const LEG = 0x6D829E;
+  const EYE_RED = 0xC61A36;
 
   const bodyB = new SculptBatch();
 
-  // 流线鸟身 + 优雅曲颈
+  // 流线鸟身 + 优雅修长曲颈
   const torso = loftBone([
-    [0, 0.04, -0.52, 0.16, 0.15],
-    [0, 0.02, -0.15, 0.28, 0.26],
-    [0, 0.08, 0.24, 0.30, 0.29],
-    [0, 0.28, 0.44, 0.18, 0.18],
-    [0, 0.56, 0.48, 0.13, 0.13],
-    [0, 0.78, 0.54, 0.16, 0.15],
-  ], 16);
-  bodyB.addGrad(torso, ICE_DEEP, ICE_BLUE, -0.25, 0.90);
+    [0, 0.02, -0.56, 0.15, 0.14],
+    [0, 0.00, -0.16, 0.28, 0.26],
+    [0, 0.08, 0.24, 0.31, 0.30],
+    [0, 0.30, 0.44, 0.17, 0.17],
+    [0, 0.58, 0.48, 0.125, 0.125],
+    [0, 0.80, 0.55, 0.155, 0.15],
+  ], 18);
+  bodyB.addGrad(torso, ICE_DEEP, ICE_BLUE, -0.25, 0.92);
 
-  // 标志性洁白蓬松菱形胸羽盾
-  const chest = new T.SphereGeometry(0.28, 16, 12);
-  chest.scale(0.95, 1.25, 0.62);
+  // 标志性倒水滴菱形立体蓬松雪白绒毛胸甲（主盾+左右柔和绒毛簇）
+  const chest = new T.SphereGeometry(0.28, 18, 14);
+  chest.scale(0.96, 1.32, 0.64);
   chest.translate(0, 0.14, 0.44);
-  bodyB.add(chest, CHEST_W);
+  bodyB.addGrad(chest, ICE_PALE, CHEST_W, -0.20, 0.48);
+  const chestTip = new T.ConeGeometry(0.18, 0.34, 12);
+  chestTip.rotateX(Math.PI);
+  chestTip.scale(1.15, 1, 0.55);
+  chestTip.translate(0, -0.22, 0.38);
+  bodyB.add(chestTip, CHEST_W);
 
-  // 头顶三瓣挺立的深钴蓝王冠羽簇！
+  // 标志性三叉菱形皇冠深宝蓝头冠（中羽最高，左右对称外展微后掠）
   const crests = [
-    [0, 1.06, 0.52, 0.06, 0.38, 0.09, -0.22, 0],
-    [-0.09, 1.00, 0.48, 0.052, 0.30, 0.08, -0.18, 0.34],
-    [ 0.09, 1.00, 0.48, 0.052, 0.30, 0.08, -0.18, -0.34],
+    [0, 1.09, 0.50, 0.058, 0.44, 0.10, -0.28, 0],
+    [-0.105, 1.02, 0.47, 0.050, 0.34, 0.085, -0.22, 0.38],
+    [ 0.105, 1.02, 0.47, 0.050, 0.34, 0.085, -0.22, -0.38],
   ];
   for (const [cx, cy, cz, rx, h, rz, rotX, rotZ] of crests) {
-    const c = new T.ConeGeometry(rx, h, 8);
-    c.scale(1, 1, rz / rx);
+    const c = new T.OctahedronGeometry(rx, 0);
+    c.scale(1.0, h / (rx * 2), rz / rx);
     c.rotateX(rotX);
     c.rotateZ(rotZ);
     c.translate(cx, cy, cz);
     bodyB.add(c, ICE_DEEP);
   }
 
-  // 优雅鸟喙 + 猩红双目 + 收拢爪足
-  const beak = new T.ConeGeometry(0.055, 0.22, 8);
-  beak.rotateX(Math.PI * 0.56);
-  beak.translate(0, 0.75, 0.74);
+  // 短悍精巧浅灰蓝勾喙 + 猩红锐目 + 细长猛禽双腿三前趾一后趾
+  const beak = new T.ConeGeometry(0.054, 0.21, 8);
+  beak.rotateX(Math.PI * 0.58);
+  beak.translate(0, 0.77, 0.74);
   bodyB.add(beak, BEAK);
 
   for (const s of [-1, 1]) {
     const eye = new T.SphereGeometry(0.036, 10, 8);
-    eye.translate(s * 0.11, 0.81, 0.63);
+    eye.scale(0.85, 0.85, 1.15);
+    eye.translate(s * 0.112, 0.83, 0.635);
     bodyB.add(eye, EYE_RED);
-    const claw = loftBone([
-      [s * 0.14, -0.18, 0.02, 0.036, 0.036],
-      [s * 0.15, -0.38, 0.12, 0.030, 0.030],
+    const hl = new T.SphereGeometry(0.012, 6, 6);
+    hl.translate(s * 0.125, 0.84, 0.658);
+    bodyB.add(hl, 0xFFFFFF);
+
+    // 猛禽细腿 + 三前趾一后趾爪
+    const leg = loftBone([
+      [s * 0.14, -0.16, 0.02, 0.038, 0.038],
+      [s * 0.16, -0.38, -0.02, 0.026, 0.026],
+      [s * 0.15, -0.52, 0.09, 0.028, 0.028],
     ], 8);
-    bodyB.add(claw, BEAK);
+    bodyB.add(leg, LEG);
+    for (const tz of [-0.045, 0, 0.045]) {
+      const toe = new T.ConeGeometry(0.016, 0.12, 6);
+      toe.rotateX(Math.PI * 0.62);
+      toe.rotateZ(tz * 3.5);
+      toe.translate(s * 0.15 + tz, -0.56, 0.15);
+      bodyB.add(toe, LEG);
+    }
+    const backToe = new T.ConeGeometry(0.016, 0.09, 6);
+    backToe.rotateX(-Math.PI * 0.65);
+    backToe.translate(s * 0.15, -0.55, 0.03);
+    bodyB.add(backToe, LEG);
   }
   bodyB.mount(rig);
 
-  // 左右多层冰晶巨翅（独立振翅关节！）
+  // 左右宽大冰晶多层巨翼（前缘深海蓝立体翼骨 + 9 根尖锐修长交错冰晶主飞羽！）
   const buildIceWing = (side) => {
     const wg = new T.Group();
     wg.position.set(side * 0.24, 0.24, 0.08);
     const wb = new SculptBatch();
-    // 主翼臂与覆羽
-    wb.add(loftBone([
-      [0, 0, 0, 0.10, 0.07],
-      [side * 0.72, 0.24, 0.08, 0.11, 0.06],
-      [side * 1.48, 0.36, -0.04, 0.08, 0.045],
-      [side * 2.08, 0.24, -0.18, 0.04, 0.03],
-    ], 10), ICE_BLUE);
-    // 7 枚交错冰晶长飞羽
-    for (let i = 0; i < 7; i++) {
-      const fLen = 0.75 + Math.sin((i / 6) * Math.PI) * 0.62;
-      const fx = side * (0.34 + i * 0.27);
-      const fy = 0.12 + Math.sin((i / 6) * Math.PI) * 0.20;
-      const fz = -0.26 - i * 0.07;
-      const feather = new T.BoxGeometry(0.24, 0.045, fLen);
-      feather.rotateY(side * (-0.18 - i * 0.06));
-      feather.rotateZ(side * (0.14 - i * 0.04));
-      feather.translate(fx, fy, fz);
-      wb.add(feather, i % 2 === 0 ? ICE_PALE : ICE_BLUE);
+    // 前缘深海蓝冰晶翼骨脊
+    wb.addGrad(loftBone([
+      [0, 0, 0, 0.11, 0.075],
+      [side * 0.78, 0.28, 0.10, 0.115, 0.065],
+      [side * 1.62, 0.44, -0.02, 0.085, 0.048],
+      [side * 2.28, 0.30, -0.18, 0.042, 0.030],
+    ], 10), ICE_DEEP, ICE_BLUE, -0.1, 0.55);
+
+    // 9 枚层次分明的冰晶尖锐飞羽（菱形尖端，彻底告别笨重方条！）
+    for (let i = 0; i < 9; i++) {
+      const ratio = i / 8;
+      const fLen = 0.78 + Math.sin(ratio * Math.PI * 0.92 + 0.12) * 0.78;
+      const fx = side * (0.28 + i * 0.245);
+      const fy = 0.14 + Math.sin(ratio * Math.PI) * 0.24;
+      const fz = -0.24 - i * 0.055;
+      // 菱形冰晶刃羽
+      const feather = new T.OctahedronGeometry(0.14, 0);
+      feather.scale(1.02, 0.22, fLen / 0.28);
+      feather.rotateY(side * (-0.18 - i * 0.048));
+      feather.rotateZ(side * (0.14 - i * 0.032));
+      feather.translate(fx, fy, fz - fLen * 0.24);
+      wb.addGrad(feather, i % 2 === 0 ? ICE_PALE : ICE_BLUE, ICE_MID, fy - 0.1, fy + 0.25);
     }
     wb.mount(wg);
     return wg;
@@ -513,17 +582,34 @@ function buildArticunoSculpt() {
   const rightWing = buildIceWing(1);
   rig.add(leftWing, rightWing);
 
-  // 超长飘逸丝带冰蓝尾羽（4 段级联关节如极光丝带般柔美摆动！）
+  // 标志性超长飘逸极光丝带冰蓝尾羽（6 段级联宽丝带，自然下垂后优美回旋飘舞！）
   const tailSegs = [];
   let parentNode = rig;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     const seg = new T.Group();
-    seg.position.set(0, i === 0 ? 0.02 : -0.08, i === 0 ? -0.52 : -0.68);
-    const w = 0.26 - i * 0.045;
+    seg.position.set(0, i === 0 ? 0.00 : -0.05, i === 0 ? -0.54 : -0.58);
+    const w = 0.30 - i * 0.032;
     const sb = new SculptBatch();
-    const strip = new T.BoxGeometry(w, 0.045, 0.76);
-    strip.translate(0, 0, -0.34);
-    sb.add(strip, i % 2 === 0 ? ICE_BLUE : ICE_PALE);
+    // 带圆弧厚度的立体绸带节段 + 尾端优雅菱形尖梢
+    const strip = i === 5
+      ? new T.ConeGeometry(w * 0.56, 0.74, 8)
+      : new T.BoxGeometry(w, 0.042, 0.64);
+    if (i === 5) {
+      strip.scale(1.0, 1.0, 0.24);
+      strip.rotateX(-Math.PI / 2);
+      strip.translate(0, 0, -0.34);
+    } else {
+      strip.translate(0, 0, -0.30);
+    }
+    sb.add(strip, i % 2 === 0 ? ICE_MID : ICE_BLUE);
+    // 两侧浅冰蓝高光丝边
+    if (i < 5) {
+      for (const s of [-1, 1]) {
+        const edge = new T.BoxGeometry(0.032, 0.048, 0.64);
+        edge.translate(s * (w * 0.48), 0, -0.30);
+        sb.add(edge, ICE_PALE);
+      }
+    }
     sb.mount(seg);
     parentNode.add(seg);
     tailSegs.push(seg);
@@ -533,25 +619,27 @@ function buildArticunoSculpt() {
   // 环绕飘转的 6 片半透明冰晶棱片
   const crystals = new T.Group();
   rig.add(crystals);
-  const cryMat = makeStdMat(0xBCEBFF, { emissive: 0x5CC8FF, emissiveIntensity: 0.75, transparent: true, opacity: 0.78, roughness: 0.15 });
+  const cryMat = makeStdMat(0xBCEBFF, { emissive: 0x5CC8FF, emissiveIntensity: 0.78, transparent: true, opacity: 0.80, roughness: 0.14 });
   const cryList = [];
   for (let i = 0; i < 6; i++) {
     const cm = new T.Mesh(new T.OctahedronGeometry(0.11, 0), cryMat);
     crystals.add(cm);
-    cryList.push({ mesh: cm, a: (i / 6) * Math.PI * 2, r: 1.15 + (i % 2) * 0.35, yOff: (i % 3 - 1) * 0.32 });
+    cryList.push({ mesh: cm, a: (i / 6) * Math.PI * 2, r: 1.22 + (i % 2) * 0.35, yOff: (i % 3 - 1) * 0.32 });
   }
 
   return {
     root,
     update(t, boost = 0) {
-      const flapSpd = 3.2 + boost * 2.5;
+      const flapSpd = 3.1 + boost * 2.4;
       const flap = Math.sin(t * flapSpd) * (0.42 + boost * 0.16);
-      rig.position.y = 1.72 + Math.cos(t * flapSpd) * 0.18;
+      rig.position.y = 1.76 + Math.cos(t * flapSpd) * 0.18;
       leftWing.rotation.z = -flap + 0.12;
       rightWing.rotation.z = flap - 0.12;
+      // 极光缎带尾自然 S 形优雅回卷飘动
       tailSegs.forEach((seg, idx) => {
-        seg.rotation.x = -0.14 + Math.sin(t * 2.6 - idx * 0.75) * 0.22;
-        seg.rotation.y = Math.cos(t * 1.9 - idx * 0.6) * 0.12;
+        const baseCurve = idx < 2 ? -0.22 : (idx < 4 ? 0.14 : 0.28);
+        seg.rotation.x = baseCurve + Math.sin(t * 2.5 - idx * 0.62) * 0.18;
+        seg.rotation.y = (idx >= 2 ? 0.14 : 0.04) + Math.cos(t * 1.8 - idx * 0.55) * 0.14;
       });
       cryList.forEach((c) => {
         const ang = c.a + t * (1.2 + boost * 2.2);
@@ -564,112 +652,159 @@ function buildArticunoSculpt() {
 }
 
 // ============================================================================
-// 四、凤王 Ho-Oh（3D 零纹理精雕，翼展 5.0m，绯红洁白翠绿翼尖 + 金色圣冠流苏尾）
+// 四、凤王 Ho-Oh（对照官方 HOME 3D / 拼装模型头部&脚爪尾羽特写精雕，零纹理，翼展 5.4m）
 // ============================================================================
 function buildHoOhSculpt() {
   const root = new T.Group();
   root.name = 'legendary_hooh';
-  root.add(makeSoftFootShadow(1.18));
+  root.add(makeSoftFootShadow(1.22));
 
   const rig = new T.Group();
-  rig.position.y = 1.95; // 更高更宏伟的凌空圣鸟姿态
+  rig.position.y = 2.02; // 宏伟凌空圣鸟姿态
   root.add(rig);
 
-  const CRIMSON = 0xD93228;
-  const CRIMSON_DK = 0xA81D1A;
+  const CRIMSON = 0xE23824;
+  const CRIMSON_DK = 0xAE1E16;
   const WHITE = 0xFAF8F3;
-  const EMERALD = 0x2DB866;
-  const GOLD = 0xF7C631;
-  const GOLD_BRIGHT = 0xFFE46B;
-  const DARK_EYE = 0x1A2422;
+  const EMERALD = 0x26B964;
+  const EMERALD_DK = 0x168046;
+  const GOLD = 0xF8C529;
+  const GOLD_BRIGHT = 0xFFE65C;
+  const DARK_EYE = 0x18201E;
+  const CLAW_DARK = 0x4E5258;
+  const UNDER_TAIL = 0x3F6175;
 
   const bodyB = new SculptBatch();
 
-  // 宏伟绯红脊背与修长天鹅颈
+  // 宏伟朱红躯干与优雅 S 形修长天鹅颈（对照图 01/15/17）
   const torso = loftBone([
-    [0, 0.04, -0.62, 0.20, 0.18],
-    [0, 0.02, -0.14, 0.34, 0.32],
-    [0, 0.10, 0.30, 0.34, 0.32],
-    [0, 0.42, 0.56, 0.16, 0.16],
-    [0, 0.78, 0.52, 0.13, 0.13],
-    [0, 1.06, 0.64, 0.17, 0.16],
+    [0, 0.04, -0.66, 0.19, 0.18],
+    [0, 0.02, -0.16, 0.35, 0.32],
+    [0, 0.12, 0.30, 0.35, 0.33],
+    [0, 0.44, 0.56, 0.165, 0.165],
+    [0, 0.78, 0.48, 0.13, 0.13],
+    [0, 1.04, 0.58, 0.14, 0.14],
+    [0, 1.16, 0.68, 0.175, 0.165],
   ], 18);
-  bodyB.addGrad(torso, CRIMSON_DK, CRIMSON, -0.25, 1.15);
+  bodyB.addGrad(torso, CRIMSON_DK, CRIMSON, -0.25, 1.24);
 
-  // 洁白胸腹羽毛
-  const belly = new T.SphereGeometry(0.32, 16, 12);
-  belly.scale(0.96, 0.85, 1.28);
-  belly.translate(0, -0.08, 0.12);
+  // 饱满洁白胸腹羽毛（对照图 02/18）
+  const belly = new T.SphereGeometry(0.34, 18, 14);
+  belly.scale(0.98, 0.88, 1.32);
+  belly.translate(0, -0.09, 0.10);
   bodyB.add(belly, WHITE);
 
-  // 标志性翡翠绿颈环！
-  const collar = new T.TorusGeometry(0.18, 0.055, 8, 18);
-  collar.rotateX(Math.PI / 2 - 0.3);
-  collar.translate(0, 0.42, 0.56);
+  // 标志性翡翠绿颈环（带底部洁白羽缘细节！）
+  const collar = new T.TorusGeometry(0.185, 0.056, 10, 20);
+  collar.rotateX(Math.PI / 2 - 0.34);
+  collar.translate(0, 0.46, 0.55);
   bodyB.add(collar, EMERALD);
+  const collarTrim = new T.TorusGeometry(0.195, 0.024, 8, 18);
+  collarTrim.rotateX(Math.PI / 2 - 0.34);
+  collarTrim.translate(0, 0.40, 0.57);
+  bodyB.add(collarTrim, WHITE);
 
-  // 头顶标志性四簇火焰金皇冠！
-  for (let i = 0; i < 4; i++) {
-    const cr = new T.ConeGeometry(0.055 - i * 0.006, 0.44 - i * 0.05, 8);
-    cr.rotateX(-0.35 - i * 0.22);
-    cr.translate(0, 1.32 - i * 0.04, 0.62 - i * 0.08);
+  // 标志性 5 瓣扇形向上向外怒展的鲜金黄鸡冠状圣羽冠（对照图 17 头部特写！）
+  for (let i = 0; i < 5; i++) {
+    const cr = new T.ConeGeometry(0.056 - i * 0.005, 0.46 - Math.abs(i - 1.5) * 0.045, 8);
+    cr.scale(0.65, 1.0, 1.35);
+    cr.rotateX(-0.18 - i * 0.25);
+    cr.translate(0, 1.44 - i * 0.045, 0.72 - i * 0.085);
     bodyB.add(cr, i % 2 === 0 ? GOLD_BRIGHT : GOLD);
   }
 
-  // 亮金钩喙 + 深翠绿眼圈 + 红金眼眸
-  const beak = new T.ConeGeometry(0.068, 0.30, 8);
-  beak.rotateX(Math.PI * 0.55);
-  beak.translate(0, 1.03, 0.90);
-  bodyB.add(beak, GOLD);
+  // 细长醒目的亮金黄锥形鸟喙 + 深黑眼圈配亮红锐利瞳孔
+  const beak = new T.ConeGeometry(0.068, 0.36, 10);
+  beak.rotateX(Math.PI * 0.54);
+  beak.translate(0, 1.12, 0.96);
+  bodyB.addGrad(beak, GOLD, GOLD_BRIGHT, 1.05, 1.20);
 
   for (const s of [-1, 1]) {
-    const mask = new T.SphereGeometry(0.052, 10, 8);
-    mask.scale(0.75, 0.72, 1.35);
-    mask.translate(s * 0.12, 1.08, 0.72);
+    // 标志性深墨黑眼罩轮廓 + 鲜红双目 + 高光点
+    const mask = new T.SphereGeometry(0.058, 10, 8);
+    mask.scale(0.72, 0.76, 1.48);
+    mask.translate(s * 0.125, 1.18, 0.75);
     bodyB.add(mask, DARK_EYE);
-    const eye = new T.SphereGeometry(0.028, 8, 6);
-    eye.translate(s * 0.135, 1.09, 0.75);
-    bodyB.add(eye, 0xFF3D2E);
-    // 健壮金色双爪
+    const eye = new T.SphereGeometry(0.032, 8, 6);
+    eye.translate(s * 0.145, 1.19, 0.78);
+    bodyB.add(eye, 0xFF3326);
+    const hl = new T.SphereGeometry(0.011, 6, 6);
+    hl.translate(s * 0.158, 1.20, 0.80);
+    bodyB.add(hl, WHITE);
+
+    // 健壮深灰褐猛禽双腿 + 4 趾锋利鸟爪（对照图 18 脚爪特写！）
     const leg = loftBone([
-      [s * 0.16, -0.22, -0.02, 0.045, 0.045],
-      [s * 0.18, -0.46, 0.10, 0.036, 0.036],
+      [s * 0.17, -0.22, -0.02, 0.052, 0.052],
+      [s * 0.19, -0.44, -0.06, 0.038, 0.038],
+      [s * 0.18, -0.58, 0.08, 0.040, 0.040],
     ], 8);
-    bodyB.add(leg, GOLD);
+    bodyB.add(leg, CLAW_DARK);
+    for (const tx of [-0.052, 0, 0.052]) {
+      const toe = new T.ConeGeometry(0.022, 0.16, 6);
+      toe.rotateX(Math.PI * 0.64);
+      toe.rotateZ(tx * 2.8);
+      toe.translate(s * 0.18 + tx, -0.63, 0.16);
+      bodyB.add(toe, CLAW_DARK);
+    }
+    const backClaw = new T.ConeGeometry(0.020, 0.11, 6);
+    backClaw.rotateX(-Math.PI * 0.62);
+    backClaw.translate(s * 0.18, -0.61, 0.01);
+    bodyB.add(backClaw, CLAW_DARK);
+  }
+
+  // 尾羽根部深青灰蓝小尾覆羽（对照图 02/05）
+  for (const s of [-1, 1]) {
+    const tuft = new T.SphereGeometry(0.11, 10, 8);
+    tuft.scale(1.1, 0.65, 1.55);
+    tuft.translate(s * 0.11, -0.06, -0.64);
+    bodyB.add(tuft, UNDER_TAIL);
   }
   bodyB.mount(rig);
 
-  // 宏伟三色层次圣翼（内绯红 + 中洁白 + 外缘标志性翠绿长飞羽！）
+  // 宏伟三色层次圣翼（对照图 01/02/05/06：朱红肩翼 + 洁白弧形中覆羽带 + 10 根分叉舒展翠绿长飞羽！）
   const buildPhoenixWing = (side) => {
     const wg = new T.Group();
     wg.position.set(side * 0.28, 0.28, 0.08);
     const wb = new SculptBatch();
-    // 绯红宽大主翼骨
-    wb.add(loftBone([
-      [0, 0, 0, 0.12, 0.08],
-      [side * 0.78, 0.30, 0.10, 0.14, 0.07],
-      [side * 1.62, 0.48, -0.04, 0.11, 0.055],
-      [side * 2.28, 0.38, -0.22, 0.05, 0.035],
-    ], 10), CRIMSON);
+    // 饱满绯红主翼骨
+    wb.addGrad(loftBone([
+      [0, 0, 0, 0.13, 0.085],
+      [side * 0.84, 0.34, 0.10, 0.145, 0.072],
+      [side * 1.72, 0.56, -0.02, 0.115, 0.056],
+      [side * 2.46, 0.46, -0.20, 0.052, 0.036],
+    ], 10), CRIMSON_DK, CRIMSON, 0, 0.62);
 
-    // 8 层宏伟阶梯状羽片（绯红内层 → 洁白中层 → 翠绿翼尖！）
-    for (let i = 0; i < 8; i++) {
-      const fLen = 0.88 + Math.sin((i / 7) * Math.PI) * 0.72;
-      const fx = side * (0.36 + i * 0.28);
-      const fy = 0.18 + Math.sin((i / 7) * Math.PI) * 0.26;
-      const fz = -0.32 - i * 0.08;
-      // 前半绯红/白羽身
-      const inner = new T.BoxGeometry(0.28, 0.05, fLen * 0.65);
-      inner.rotateY(side * (-0.16 - i * 0.05));
-      inner.rotateZ(side * (0.12 - i * 0.03));
-      inner.translate(fx, fy, fz + fLen * 0.18);
-      wb.add(inner, i < 4 ? CRIMSON : WHITE);
-      // 标志性翡翠绿羽尖飞羽！
-      const tip = new T.BoxGeometry(0.24, 0.045, fLen * 0.42);
-      tip.rotateY(side * (-0.16 - i * 0.05));
-      tip.rotateZ(side * (0.12 - i * 0.03));
-      tip.translate(fx + side * 0.04, fy - 0.02, fz - fLen * 0.34);
-      wb.add(tip, EMERALD);
+    // 10 根清晰分叉阶梯状三色圣羽（每根独立成形：绯红内段 → 洁白中段 → 鲜翠绿尖梢！）
+    for (let i = 0; i < 10; i++) {
+      const ratio = i / 9;
+      const fLen = 0.86 + Math.sin(ratio * Math.PI * 0.90 + 0.15) * 0.82;
+      const fx = side * (0.28 + i * 0.245);
+      const fy = 0.18 + Math.sin(ratio * Math.PI) * 0.30;
+      const fz = -0.24 - i * 0.062;
+      const rotY = side * (-0.14 - i * 0.052);
+      const rotZ = side * (0.14 - i * 0.028);
+
+      // 1) 朱红主翼内段
+      const redSeg = new T.BoxGeometry(0.24, 0.054, fLen * 0.46);
+      redSeg.rotateY(rotY);
+      redSeg.rotateZ(rotZ);
+      redSeg.translate(fx, fy, fz + fLen * 0.22);
+      wb.add(redSeg, CRIMSON);
+
+      // 2) 洁白中覆羽过渡段
+      const whtSeg = new T.BoxGeometry(0.21, 0.048, fLen * 0.26);
+      whtSeg.rotateY(rotY);
+      whtSeg.rotateZ(rotZ);
+      whtSeg.translate(fx + side * 0.02, fy - 0.01, fz - fLen * 0.12);
+      wb.add(whtSeg, WHITE);
+
+      // 3) 标志性鲜翠绿尖锐初级飞羽梢！
+      const grnTip = new T.OctahedronGeometry(0.115, 0);
+      grnTip.scale(0.95, 0.24, (fLen * 0.44) / 0.23);
+      grnTip.rotateY(rotY);
+      grnTip.rotateZ(rotZ);
+      grnTip.translate(fx + side * 0.045, fy - 0.025, fz - fLen * 0.42);
+      wb.addGrad(grnTip, EMERALD_DK, EMERALD, fy - 0.1, fy + 0.12);
     }
     wb.mount(wg);
     return wg;
@@ -678,18 +813,19 @@ function buildHoOhSculpt() {
   const rightWing = buildPhoenixWing(1);
   rig.add(leftWing, rightWing);
 
-  // 耀眼金色流苏扇形尾羽（7 根金色长羽如烈焰盛开）
+  // 耀眼金色华丽扇形尾羽（7 根饱满金黄菱形宽尾羽如烈焰盛开，对照图 02/05/18）
   const tailGrp = new T.Group();
-  tailGrp.position.set(0, 0.04, -0.62);
+  tailGrp.position.set(0, 0.02, -0.66);
   const tb = new SculptBatch();
   for (let i = -3; i <= 3; i++) {
-    const spread = i * 0.19;
-    const len = 1.55 - Math.abs(i) * 0.14;
-    const plume = new T.BoxGeometry(0.16, 0.045, len);
+    const spread = i * 0.20;
+    const len = 1.68 - Math.abs(i) * 0.15;
+    const plume = new T.OctahedronGeometry(0.12, 0);
+    plume.scale(0.92, 0.22, len / 0.24);
     plume.rotateY(spread);
-    plume.rotateX(-0.14 + Math.abs(i) * 0.03);
-    plume.translate(Math.sin(spread) * len * 0.52, -0.05, -Math.cos(spread) * len * 0.52);
-    tb.add(plume, Math.abs(i) % 2 === 0 ? GOLD_BRIGHT : GOLD);
+    plume.rotateX(-0.14 + Math.abs(i) * 0.025);
+    plume.translate(Math.sin(spread) * len * 0.50, -0.06, -Math.cos(spread) * len * 0.50);
+    tb.addGrad(plume, GOLD, GOLD_BRIGHT, -0.15, 0.12);
   }
   tb.mount(tailGrp);
   rig.add(tailGrp);
@@ -701,11 +837,11 @@ function buildHoOhSculpt() {
   const sparkList = [];
   for (let i = 0; i < 10; i++) {
     const sm = new T.Mesh(
-      new T.OctahedronGeometry(0.085, 0),
-      makeStdMat(rainbowHex[i % rainbowHex.length], { emissive: rainbowHex[i % rainbowHex.length], emissiveIntensity: 1.1 })
+      new T.OctahedronGeometry(0.088, 0),
+      makeStdMat(rainbowHex[i % rainbowHex.length], { emissive: rainbowHex[i % rainbowHex.length], emissiveIntensity: 1.15 })
     );
     sparksGrp.add(sm);
-    sparkList.push({ mesh: sm, a: (i / 10) * Math.PI * 2, r: 1.25 + (i % 3) * 0.32, h: (i % 5) * 0.35 });
+    sparkList.push({ mesh: sm, a: (i / 10) * Math.PI * 2, r: 1.32 + (i % 3) * 0.34, h: (i % 5) * 0.35 });
   }
 
   return {
@@ -713,7 +849,7 @@ function buildHoOhSculpt() {
     update(t, boost = 0) {
       const flapSpd = 2.6 + boost * 2.2;
       const flap = Math.sin(t * flapSpd) * (0.46 + boost * 0.15);
-      rig.position.y = 2.02 + Math.cos(t * flapSpd) * 0.22;
+      rig.position.y = 2.08 + Math.cos(t * flapSpd) * 0.22;
       leftWing.rotation.z = -flap + 0.14;
       rightWing.rotation.z = flap - 0.14;
       tailGrp.rotation.x = -0.08 + Math.sin(t * 2.2) * 0.14;

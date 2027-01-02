@@ -322,6 +322,7 @@ export class PengxiHospitalSystem {
     this.elevTargetFloor = 1;
     this.elevCurY = HOSPITAL_BOUNDS.floor1Y;
     this.ambulanceLights = [];
+    this.jennyLights = [];
     this.nurses = [];
     this.chansey = null;
     this.restingMons = [];
@@ -336,6 +337,7 @@ export class PengxiHospitalSystem {
     this._buildFloor1EmergencyAndStairs();
     this._buildFloor2WardsAndRehab();
     this._buildAmbulance();
+    this._buildOfficerJennyPatrol();
     this._buildStudentHealFx();
   }
 
@@ -490,11 +492,20 @@ export class PengxiHospitalSystem {
       addBox(this.root, B.minX, f1 + 2.4, z, 0.24, 4.8, 0.22, this.m.wallWhite);
     }
 
-    // 入口门头实心门斗 + 两侧珊瑚红装饰柱 + 顶部门梁
+    // 入口门头实心门斗 + 两侧珊瑚红装饰柱 + 顶部门梁 + 经典宝可梦中心立体红白「P」字门牌
     addBox(this.root, B.minX - 0.35, f1 + 2.4, doorMinZ - 0.18, 0.88, 4.8, 0.36, this.m.coralRed);
     addBox(this.root, B.minX - 0.35, f1 + 2.4, doorMaxZ + 0.18, 0.88, 4.8, 0.36, this.m.coralRed);
     addBox(this.root, B.minX - 0.55, f1 + 4.35, B.doorZ, 1.45, 0.72, B.doorHalfW * 2 + 1.4, this.m.coralRed);
     addBox(this.root, B.minX - 1.28, f1 + 4.35, B.doorZ, 0.08, 0.52, B.doorHalfW * 2 + 1.0, this.m.glowWhite);
+    // 门头中央立体「P」字经典宝可梦中心徽章（白底圆牌 + 鲜红立体 P 字）
+    const pBadge = new THREE.Group();
+    pBadge.position.set(B.minX - 1.38, f1 + 4.35, B.doorZ);
+    addCyl(pBadge, 0, 0, 0, 0.72, 0.72, 0.14, this.m.glowWhite, { rz: Math.PI / 2, seg: 22 });
+    addBox(pBadge, -0.09, 0.0, -0.22, 0.08, 0.82, 0.14, this.m.coralRed);
+    addBox(pBadge, -0.09, 0.34, 0.04, 0.08, 0.14, 0.44, this.m.coralRed);
+    addBox(pBadge, -0.09, 0.02, 0.04, 0.08, 0.14, 0.44, this.m.coralRed);
+    addBox(pBadge, -0.09, 0.18, 0.24, 0.08, 0.44, 0.14, this.m.coralRed);
+    this.root.add(pBadge);
 
     // 4.6m 自动感应玻璃双开门（可点击/按 E 滑开）
     const leafW = B.doorHalfW - 0.05; // 2.25m
@@ -594,96 +605,142 @@ export class PengxiHospitalSystem {
     addCyl(this.root, emblemX, f1 + 0.032, cz, 0.96, 0.96, 0.02, this.m.darkFrame, { seg: 24 });
     addCyl(this.root, emblemX, f1 + 0.037, cz, 0.66, 0.66, 0.02, this.m.wallWhite, { seg: 24 });
 
-    // 2. 经典弧形神奇宝贝治疗前台（x = 213.4, z = -10.8 .. +0.8）
+    // 2. 经典 LGPE 暖红+洁白圆弧流线主治疗前台（x = 213.2, z = -10.8 .. +0.8）
     const counterX = 213.2;
     const counterGrp = new THREE.Group();
     this.root.add(counterGrp);
-    // 主白弧柜台（左翼、正面、右翼，U形包裹护士站）
-    const frontC = addBox(counterGrp, counterX, f1 + 0.56, cz, 1.15, 1.12, 10.6, this.m.wallWhite, { tag: 'heal_pokemon' });
+    // 主白弧柜台（正面 + 左右圆弧端柱 + 暖红双层台面收边）
+    const frontC = addBox(counterGrp, counterX, f1 + 0.56, cz, 1.15, 1.12, 9.6, this.m.wallWhite, { tag: 'heal_pokemon' });
     this._registerPick(frontC, 'heal_pokemon');
-    addBox(counterGrp, counterX, f1 + 1.15, cz, 1.32, 0.09, 10.8, this.m.coralRed, { tag: 'heal_pokemon' });
-    addBox(counterGrp, counterX + 2.1, f1 + 0.56, cz - 5.2, 4.4, 1.12, 0.85, this.m.wallWhite);
-    addBox(counterGrp, counterX + 2.1, f1 + 1.15, cz - 5.2, 4.5, 0.09, 0.98, this.m.coralRed);
-    addBox(counterGrp, counterX + 2.1, f1 + 0.56, cz + 5.2, 4.4, 1.12, 0.85, this.m.wallWhite);
-    addBox(counterGrp, counterX + 2.1, f1 + 1.15, cz + 5.2, 4.5, 0.09, 0.98, this.m.coralRed);
-    // 前台正面发光灯条 + 经典精灵球小圆饰
-    addBox(counterGrp, counterX - 0.59, f1 + 0.88, cz, 0.04, 0.08, 10.2, this.m.glowWhite);
-    addCyl(counterGrp, counterX - 0.60, f1 + 0.54, cz, 0.32, 0.32, 0.06, this.m.coralRed, { rz: Math.PI / 2, seg: 18 });
-    addCyl(counterGrp, counterX - 0.64, f1 + 0.54, cz, 0.13, 0.13, 0.05, this.m.glowWhite, { rz: Math.PI / 2, seg: 14 });
+    addBox(counterGrp, counterX, f1 + 1.15, cz, 1.38, 0.10, 9.8, this.m.coralRed, { tag: 'heal_pokemon' });
+    // 左右圆润转角柱（还原去皮去伊 LGPE 标志性大圆角红白前台）
+    for (const s of [-1, 1]) {
+      addCyl(counterGrp, counterX + 0.15, f1 + 0.56, cz + s * 4.85, 0.68, 0.68, 1.12, this.m.wallWhite, { seg: 18, tag: 'heal_pokemon' });
+      addCyl(counterGrp, counterX + 0.15, f1 + 1.15, cz + s * 4.85, 0.76, 0.76, 0.10, this.m.coralRed, { seg: 18, tag: 'heal_pokemon' });
+    }
+    addBox(counterGrp, counterX + 2.2, f1 + 0.56, cz - 5.2, 4.2, 1.12, 0.85, this.m.wallWhite);
+    addBox(counterGrp, counterX + 2.2, f1 + 1.15, cz - 5.2, 4.3, 0.10, 0.98, this.m.coralRed);
+    addBox(counterGrp, counterX + 2.2, f1 + 0.56, cz + 5.2, 4.2, 1.12, 0.85, this.m.wallWhite);
+    addBox(counterGrp, counterX + 2.2, f1 + 1.15, cz + 5.2, 4.3, 0.10, 0.98, this.m.coralRed);
+    // 前台正面双层发光柔光灯带 + 经典立体精灵球圆饰
+    addBox(counterGrp, counterX - 0.59, f1 + 0.92, cz, 0.04, 0.08, 9.2, this.m.glowWhite);
+    addBox(counterGrp, counterX - 0.59, f1 + 0.16, cz, 0.05, 0.12, 9.4, this.m.coralSoft);
+    addCyl(counterGrp, counterX - 0.60, f1 + 0.54, cz, 0.34, 0.34, 0.06, this.m.coralRed, { rz: Math.PI / 2, seg: 20 });
+    addCyl(counterGrp, counterX - 0.64, f1 + 0.54, cz, 0.14, 0.14, 0.05, this.m.glowWhite, { rz: Math.PI / 2, seg: 14 });
+    // 前台台面迷你双色花盆（还原 LGPE 治疗台侧边温馨小花篮）
+    addCyl(counterGrp, counterX - 0.12, f1 + 1.32, cz - 3.6, 0.24, 0.18, 0.24, this.m.woodWarm, { seg: 12 });
+    const flw1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), this.m.coralSoft);
+    flw1.position.set(counterX - 0.12, f1 + 1.54, cz - 3.6);
+    counterGrp.add(flw1);
 
-    // 前台上方优雅弧形顶篷与柔和柔光灯带
+    // 前台上方优雅红白双层弧形顶篷与柔光灯带
     addBox(counterGrp, counterX + 1.4, f1 + 3.85, cz, 4.2, 0.28, 11.4, this.m.coralRed);
     addBox(counterGrp, counterX - 0.72, f1 + 3.85, cz, 0.10, 0.16, 11.0, this.m.glowWhite);
-    // 背后弧形治疗背墙 + 巨型发光红十字标志
+    // 背后弧形暖光治疗背墙 + 浅青屏幕框 + 巨型发光红十字标志
     addBox(counterGrp, 218.8, f1 + 2.2, cz, 0.45, 4.4, 11.0, this.m.wallWarm);
     addBox(counterGrp, 218.52, f1 + 2.95, cz, 0.12, 1.35, 0.42, this.m.crossRed);
     addBox(counterGrp, 218.52, f1 + 2.95, cz, 0.12, 0.42, 1.35, this.m.crossRed);
 
-    // 3. 核心：6 槽位全息精灵球治疗恢复机（位于前台正后方高台 x=216.8, z=-5.0）
+    // 3. 核心：1:1 精雕 6 槽位宝可梦治疗恢复机（对照豆包 8 张恢复机特写：白拱双翼+黄十字顶冠+深灰 2×3 球槽+侧边按键！）
     const machX = 216.9;
-    const machBody = addBox(this.root, machX, f1 + 0.85, cz, 1.45, 1.70, 2.85, this.m.wallWhite, { tag: 'heal_pokemon' });
+    const machBody = addBox(this.root, machX, f1 + 0.80, cz, 1.55, 1.60, 2.95, this.m.wallWhite, { tag: 'heal_pokemon' });
     this._registerPick(machBody, 'heal_pokemon');
-    addBox(this.root, machX - 0.12, f1 + 1.74, cz, 1.30, 0.14, 2.65, this.m.metalSilver, { tag: 'heal_pokemon' });
+    // 左右白色流线侧翼与前缘白色拱形防撞护栏
+    for (const s of [-1, 1]) {
+      addBox(this.root, machX - 0.05, f1 + 1.70, cz + s * 1.24, 1.45, 0.22, 0.46, this.m.wallWhite, { tag: 'heal_pokemon' });
+    }
+    addBox(this.root, machX - 0.70, f1 + 1.74, cz, 0.20, 0.28, 2.65, this.m.wallWhite, { tag: 'heal_pokemon' });
+    // 侧边迷你按键控制面板
+    addBox(this.root, machX - 0.56, f1 + 1.82, cz + 1.22, 0.36, 0.04, 0.28, this.m.darkFrame, { tag: 'heal_pokemon' });
+    // 中央深灰 2×3 球槽内盘
+    addBox(this.root, machX - 0.12, f1 + 1.66, cz, 1.12, 0.12, 2.02, this.m.darkFrame, { tag: 'heal_pokemon' });
+    // 顶部经典白色圆拱顶罩 + 标志性鲜亮黄十字顶冠！
+    const archTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 0.95, 0.46, 20, 1, false, 0, Math.PI),
+      this.m.wallWhite
+    );
+    archTop.rotation.set(0, Math.PI / 2, Math.PI / 2);
+    archTop.scale.set(1.0, 0.62, 1.0);
+    archTop.position.set(machX + 0.52, f1 + 1.64, cz);
+    this.root.add(archTop);
+    addBox(this.root, machX + 0.48, f1 + 2.26, cz, 0.28, 0.08, 0.62, this.m.glowGold, { tag: 'heal_pokemon' });
+    addBox(this.root, machX + 0.48, f1 + 2.26, cz, 0.54, 0.08, 0.18, this.m.glowGold, { tag: 'heal_pokemon' });
     // 背面大屏状态显示器
-    addBox(this.root, machX + 0.46, f1 + 2.38, cz, 0.18, 1.05, 2.35, this.m.darkFrame);
+    addBox(this.root, machX + 0.72, f1 + 2.68, cz, 0.18, 0.95, 2.35, this.m.darkFrame);
     this.healScreenMat = makeMat(0x52D8FF, { emissive: 0x35B8F2, emissiveIntensity: 0.55, roughness: 0.25 });
-    addBox(this.root, machX + 0.35, f1 + 2.38, cz, 0.06, 0.86, 2.12, this.healScreenMat, { tag: 'heal_pokemon' });
+    addBox(this.root, machX + 0.61, f1 + 2.68, cz, 0.06, 0.78, 2.12, this.healScreenMat, { tag: 'heal_pokemon' });
 
-    // 6 个精灵球插槽（2列×3排）+ 发光恢复环 + 微缩精灵球
+    // 6 个精灵球插槽（2列×3排：红白球/大师球/超级球/高级球混装更传神！）+ 发光恢复环
+    const slotTopHex = [0xE03131, 0x6F38B5, 0x2570D4, 0x262A34, 0xE03131, 0xE03131];
     this.healAnim.slotBalls = [];
     this.healAnim.glowRings = [];
+    let slotIdx = 0;
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 2; c++) {
-        const sx = machX - 0.36 + c * 0.42;
-        const sz = cz - 0.72 + r * 0.72;
-        const sy = f1 + 1.84;
-        const ringMat = makeMat(0xA6E8FF, { emissive: 0x60CFFF, emissiveIntensity: 0.35, roughness: 0.3 });
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.024, 8, 18), ringMat);
+        const sx = machX - 0.36 + c * 0.44;
+        const sz = cz - 0.66 + r * 0.66;
+        const sy = f1 + 1.74;
+        const ringMat = makeMat(0xA6E8FF, { emissive: 0x60CFFF, emissiveIntensity: 0.38, roughness: 0.3 });
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.024, 8, 18), ringMat);
         ring.rotation.x = Math.PI / 2;
         ring.position.set(sx, sy, sz);
         this.root.add(ring);
 
         const bGrp = new THREE.Group();
         bGrp.position.set(sx, sy + 0.11, sz);
-        const topM = makeMat(0xE03131, { roughness: 0.35, emissive: 0xFFD43B, emissiveIntensity: 0.0 });
-        const topH = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), topM);
-        const botH = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), this.m.wallWhite);
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.107, 0.107, 0.024, 14), this.m.darkFrame);
+        const topM = makeMat(slotTopHex[slotIdx % slotTopHex.length], { roughness: 0.32, emissive: 0xFFD43B, emissiveIntensity: 0.0 });
+        const topH = new THREE.Mesh(new THREE.SphereGeometry(0.112, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), topM);
+        const botH = new THREE.Mesh(new THREE.SphereGeometry(0.112, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), this.m.wallWhite);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.114, 0.114, 0.024, 14), this.m.darkFrame);
         bGrp.add(topH, botH, band);
         this.root.add(bGrp);
         this.healAnim.slotBalls.push({ grp: bGrp, mat: topM, baseY: sy + 0.11 });
         this.healAnim.glowRings.push({ mesh: ring, mat: ringMat });
+        slotIdx++;
       }
     }
 
-    // 4. 乔伊风主治护士（站在主前台中央面向西侧大门！）+ 粉圆吉利蛋风助手
+    // 4. 乔伊小姐主治护士（对照豆包 14 张多角度参考图：标志性亮粉双大圆环麻花辫 + 粉边红十字大护士帽！）
     const joyProfile = {
       adult: true,
       female: true,
       style: 'skirt',
-      cut: 'twintails',
-      shirt: 0xFFE3EC,
+      cut: 'bob',
+      shirt: 0xFFE6EE,
       pants: 0xFFFFFF,
-      skirtColor: 0xFFA6BE,
+      skirtColor: 0xFF9EB8,
       accent: 0xE63946,
-      hair: 0xF38BA8,
+      hair: 0xF57EA2,
       skin: 0xF7D5BE,
-      height: 1.04,
+      height: 1.05,
       widthScale: 0.90,
       whiteShoes: true,
     };
     const joyRig = makePerson(joyProfile);
     joyRig.model.position.set(214.7, f1, cz);
     joyRig.model.rotation.y = -Math.PI / 2;
-    // 给乔伊护士加上标志性白底红十字护士帽
     if (joyRig.head) {
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.10), this.m.wallWhite);
-      cap.position.set(0, 0.24, 0.02);
-      const crV = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.088, 0.022), this.m.crossRed);
-      crV.position.set(0, 0.24, 0.072);
-      const crH = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.032, 0.022), this.m.crossRed);
-      crH.position.set(0, 0.24, 0.072);
-      joyRig.head.add(cap, crV, crH);
+      const pinkHairM = makeMat(0xF57EA2, { roughness: 0.62 });
+      // 标志性左右两只大圆环垂耳粉发环（乔伊小姐灵魂剪影！）
+      for (const s of [-1, 1]) {
+        const loop = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.040, 10, 18), pinkHairM);
+        loop.position.set(s * 0.21, -0.02, -0.02);
+        loop.rotation.y = s * 0.22;
+        loop.rotation.z = s * 0.28;
+        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.05), this.m.wallWhite);
+        ribbon.position.set(s * 0.15, 0.08, -0.01);
+        joyRig.head.add(loop, ribbon);
+      }
+      // 经典宽弧粉白红十字大护士帽
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.16, 0.11), this.m.wallWhite);
+      cap.position.set(0, 0.25, 0.02);
+      const capTrim = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.032, 0.115), this.m.coralSoft);
+      capTrim.position.set(0, 0.18, 0.02);
+      const crV = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.096, 0.024), this.m.crossRed);
+      crV.position.set(0, 0.25, 0.078);
+      const crH = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.036, 0.024), this.m.crossRed);
+      crH.position.set(0, 0.25, 0.078);
+      joyRig.head.add(cap, capTrim, crV, crH);
     }
     this.root.add(joyRig.model);
     joyRig.model.traverse((o) => { if (o.isMesh) this._registerPick(o, 'heal_pokemon'); });
@@ -1007,6 +1064,99 @@ export class PengxiHospitalSystem {
     this.ambulanceLights.push(redL, bluL);
   }
 
+  // 医院正门北侧广场边角（x=194.2, z=-15.5）：君莎小姐 & 白色流线警用巡逻摩托护学岗（对照豆包 16 张参考图，零新增纹理！）
+  _buildOfficerJennyPatrol() {
+    const px = 194.2;
+    const pz = -15.5;
+    const py = 0.55;
+    const motoGrp = new THREE.Group();
+    motoGrp.name = 'officer_jenny_patrol';
+    motoGrp.position.set(px, py, pz);
+    motoGrp.rotation.y = -Math.PI * 0.35; // 斜朝学苑路与蓬溪中学正门方向巡视
+    this.root.add(motoGrp);
+
+    const policeBlue = makeMat(0x1E56A0, { roughness: 0.42, metalness: 0.18 });
+    const tireDark = makeMat(0x1D2228, { roughness: 0.85 });
+    const seatDark = makeMat(0x262C36, { roughness: 0.72 });
+    const lampGlow = makeMat(0xFFF6D6, { emissive: 0xFFE699, emissiveIntensity: 0.85 });
+    const redBeacon = makeMat(0xFF3B30, { emissive: 0xFF2A20, emissiveIntensity: 1.0 });
+    const bluBeacon = makeMat(0x2E86FF, { emissive: 0x1E6FE8, emissiveIntensity: 1.0 });
+    this.jennyLights.push(redBeacon, bluBeacon);
+
+    // 1. 白色流线型警用摩托（前后宽胎 + 流线白车壳 + 深蓝警纹 + 透明风挡 + 双大灯 + 红蓝爆闪警灯）
+    for (const wz of [-0.78, 0.84]) {
+      addCyl(motoGrp, 0, 0.36, wz, 0.36, 0.36, 0.22, tireDark, { rz: Math.PI / 2, seg: 16 });
+      addCyl(motoGrp, 0, 0.36, wz, 0.19, 0.19, 0.24, this.m.metalSilver, { rz: Math.PI / 2, seg: 12 });
+    }
+    // 车身主体与流线前整流罩
+    addBox(motoGrp, 0, 0.66, 0.06, 0.56, 0.46, 1.56, this.m.wallWhite);
+    addBox(motoGrp, 0, 0.94, 0.78, 0.62, 0.44, 0.62, this.m.wallWhite, { rx: 0.26 });
+    // 深蓝警用流线侧饰带
+    for (const sx of [-0.29, 0.29]) {
+      addBox(motoGrp, sx, 0.68, 0.18, 0.03, 0.12, 1.24, policeBlue);
+    }
+    // 透明弧形前风挡 + 双圆发光大灯 + 车把
+    addBox(motoGrp, 0, 1.28, 0.86, 0.54, 0.40, 0.06, this.m.glassDoor, { rx: -0.42 });
+    for (const hx of [-0.14, 0.14]) {
+      addCyl(motoGrp, hx, 0.92, 1.10, 0.09, 0.09, 0.08, lampGlow, { rx: Math.PI / 2, seg: 12 });
+    }
+    addBox(motoGrp, 0, 1.08, 0.54, 0.76, 0.05, 0.06, this.m.metalSilver);
+    // 鞍座 + 后警用装备尾箱 + 红蓝爆闪警灯杆
+    addBox(motoGrp, 0, 0.92, -0.18, 0.42, 0.14, 0.68, seatDark);
+    addBox(motoGrp, 0, 0.96, -0.78, 0.48, 0.34, 0.42, this.m.wallWhite);
+    addBox(motoGrp, 0, 0.98, -0.78, 0.50, 0.09, 0.44, policeBlue);
+    // 双排气管
+    for (const sx of [-0.26, 0.26]) {
+      addCyl(motoGrp, sx, 0.38, -0.74, 0.055, 0.065, 0.74, this.m.metalSilver, { rx: Math.PI / 2 - 0.16, seg: 10 });
+    }
+    // 后部伸缩警灯杆 + 红蓝双灯
+    addCyl(motoGrp, -0.22, 1.38, -0.96, 0.024, 0.024, 0.72, this.m.metalSilver, { seg: 8 });
+    addCyl(motoGrp, -0.22, 1.78, -0.96, 0.085, 0.085, 0.16, redBeacon, { seg: 12 });
+    addCyl(motoGrp, 0.22, 1.24, -0.96, 0.024, 0.024, 0.42, this.m.metalSilver, { seg: 8 });
+    addCyl(motoGrp, 0.22, 1.48, -0.96, 0.075, 0.075, 0.14, bluBeacon, { seg: 12 });
+
+    // 2. 君莎小姐（蓝绿齐肩外翘短发 + 深蓝警服短裙 + 带白星徽大檐警帽，守卫在摩托旁！）
+    const jennyProfile = {
+      adult: true,
+      female: true,
+      style: 'skirt',
+      cut: 'bob',
+      shirt: 0x2658A8,
+      pants: 0x24344D,
+      skirtColor: 0x1D488F,
+      accent: 0xE8F1FF,
+      hair: 0x35969B,
+      skin: 0xF5D2B8,
+      height: 1.06,
+      widthScale: 0.90,
+      whiteShoes: true,
+    };
+    const jennyRig = makePerson(jennyProfile);
+    jennyRig.model.position.set(px - 0.95, py, pz + 0.45);
+    jennyRig.model.rotation.y = -Math.PI * 0.42;
+    if (jennyRig.head) {
+      // 经典深蓝大檐警帽 + 白色警徽星标
+      const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.145, 0.11, 14), policeBlue);
+      capTop.position.set(0, 0.22, 0.0);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.025, 0.14), tireDark);
+      visor.position.set(0, 0.17, 0.12);
+      visor.rotation.x = 0.15;
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), this.m.glowGold);
+      star.position.set(0, 0.22, 0.155);
+      jennyRig.head.add(capTop, visor, star);
+    }
+    this.root.add(jennyRig.model);
+    this.nurses.push({
+      rig: jennyRig,
+      profile: jennyProfile,
+      x: px - 0.95,
+      z: pz + 0.45,
+      baseYaw: -Math.PI * 0.42,
+      floor: 1,
+      role: 'jenny',
+    });
+  }
+
   // 主角接受治疗时的柔和治愈光粒环（零纹理）
   _buildStudentHealFx() {
     const g = new THREE.Group();
@@ -1078,8 +1228,9 @@ export class PengxiHospitalSystem {
       x > minX - p && x < maxX + p && z > minZ - p && z < maxZ + p
     );
 
-    // 室外北侧急救车碰撞盒
+    // 室外北侧急救车与君莎警用摩托护学岗碰撞盒
     if (hitBox(201.6, 207.4, -28.8, -26.2, 0.40)) return true;
+    if (hitBox(193.0, 195.4, -16.8, -14.2, 0.36)) return true;
 
     // 三面实体外墙（全高度）
     if (hitBox(B.minX - 0.24, B.maxX + 0.24, B.minZ - 0.28, B.minZ + 0.28, pad)) return true;
@@ -1324,11 +1475,15 @@ export class PengxiHospitalSystem {
       }
     }
 
-    // 7. 室外急救车蓝红灯温和闪烁 + 夜间招牌提亮
+    // 7. 室外急救车与君莎警用摩托蓝红灯温和闪烁 + 夜间招牌提亮
+    const alt = Math.floor(this.clock * 3.2) % 2 === 0;
     if (this.ambulanceLights.length === 2) {
-      const alt = Math.floor(this.clock * 3.2) % 2 === 0;
       this.ambulanceLights[0].emissiveIntensity = alt ? 1.5 : 0.15;
       this.ambulanceLights[1].emissiveIntensity = alt ? 0.15 : 1.5;
+    }
+    if (this.jennyLights.length === 2) {
+      this.jennyLights[0].emissiveIntensity = alt ? 0.25 : 1.55;
+      this.jennyLights[1].emissiveIntensity = alt ? 1.55 : 0.25;
     }
     if (this.m.signMat) {
       this.m.signMat.emissiveIntensity = isNight ? 0.85 : 0.30;

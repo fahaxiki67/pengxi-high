@@ -20,52 +20,52 @@ export const palette = {
 };
 
 const BUILTIN_KITS = {
-  pikachu:    { element: 'spark', moves: ['电光一闪', '电球', '十万伏特'], skills: [
+  pikachu:    { element: 'spark', powerTier: 3, tierLabel: '二阶王牌 · 校园伙伴', moves: ['电光一闪', '电球', '十万伏特'], skills: [
     { name: '电光一闪', type: 'dash', role: 'melee' }, { name: '铁尾连击', type: 'combo', role: 'melee' },
     { name: '电球', type: 'orb', role: 'ranged' }, { name: '打雷天降', type: 'skyfall', role: 'ranged' },
     { name: '十万伏特', type: 'ultimate', role: 'ultimate' },
   ] },
-  charmander: { element: 'fire', moves: ['火焰爪', '火花', '喷射火焰'], skills: [
+  charmander: { element: 'fire', powerTier: 2, tierLabel: '初始一阶 · 校园伙伴', moves: ['火焰爪', '火花', '喷射火焰'], skills: [
     { name: '火焰爪', type: 'slash', role: 'melee' }, { name: '火花连射', type: 'orb', role: 'ranged' },
     { name: '火焰旋涡', type: 'shockwave', role: 'melee' }, { name: '喷射火焰', type: 'ultimate', role: 'ultimate' },
   ] },
-  bulbasaur:  { element: 'leaf', moves: ['藤鞭', '飞叶快刀', '日光束'], skills: [
+  bulbasaur:  { element: 'leaf', powerTier: 2, tierLabel: '初始一阶 · 校园伙伴', moves: ['藤鞭', '飞叶快刀', '日光束'], skills: [
     { name: '藤鞭突击', type: 'dash', role: 'melee' }, { name: '飞叶快刀', type: 'orb', role: 'ranged' },
     { name: '青草护盾', type: 'shield', role: 'defense' }, { name: '日光束', type: 'ultimate', role: 'ultimate' },
   ] },
-  squirtle:   { element: 'ice', moves: ['水流喷射', '水之波动', '水炮'], skills: [
+  squirtle:   { element: 'ice', powerTier: 2, tierLabel: '初始一阶 · 校园伙伴', moves: ['水流喷射', '水之波动', '水炮'], skills: [
     { name: '水流喷射', type: 'dash', role: 'melee' }, { name: '水之波动', type: 'orb', role: 'ranged' },
     { name: '缩入壳中', type: 'shield', role: 'defense' }, { name: '高压水炮', type: 'ultimate', role: 'ultimate' },
   ] },
-  agumon:     { element: 'fire', moves: ['锐爪突击', '小型火焰', '爆裂火柱'], skills: [
+  agumon:     { element: 'fire', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['锐爪突击', '小型火焰', '爆裂火柱'], skills: [
     { name: '锐爪突击', type: 'slash', role: 'melee' }, { name: '小型火焰', type: 'orb', role: 'ranged' },
     { name: '烈焰冲击波', type: 'shockwave', role: 'melee' }, { name: '爆裂火柱', type: 'ultimate', role: 'ultimate' },
   ] },
-  gabumon:    { element: 'ice', moves: ['独角突击', '小型火焰弹', '冰蓝风暴'], skills: [
+  gabumon:    { element: 'ice', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['独角突击', '小型火焰弹', '冰蓝风暴'], skills: [
     { name: '独角突击', type: 'dash', role: 'melee' }, { name: '小型火焰弹', type: 'orb', role: 'ranged' },
     { name: '霜狼光束', type: 'beam', role: 'ranged' }, { name: '冰蓝风暴', type: 'ultimate', role: 'ultimate' },
   ] },
-  biyomon:    { element: 'rose', moves: ['飞翼拍击', '魔法火焰', '绯羽旋风'], canFly: true, skills: [
+  biyomon:    { element: 'rose', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['飞翼拍击', '魔法火焰', '绯羽旋风'], canFly: true, skills: [
     { name: '飞翼拍击', type: 'dash', role: 'melee' }, { name: '魔法火焰', type: 'orb', role: 'ranged' },
     { name: '火羽天降', type: 'skyfall', role: 'ranged' }, { name: '绯羽旋风', type: 'ultimate', role: 'ultimate' },
   ] },
-  tentomon:   { element: 'spark', moves: ['甲壳冲刺', '飞翼闪电', '雷光风暴'], canFly: true, skills: [
+  tentomon:   { element: 'spark', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['甲壳冲刺', '飞翼闪电', '雷光风暴'], canFly: true, skills: [
     { name: '甲壳冲刺', type: 'dash', role: 'melee' }, { name: '飞翼闪电', type: 'beam', role: 'ranged' },
     { name: '雷电天降', type: 'skyfall', role: 'ranged' }, { name: '雷光风暴', type: 'ultimate', role: 'ultimate' },
   ] },
-  palmon:     { element: 'leaf', moves: ['蔓藤突袭', '毒蔓缠绕', '花叶风暴'], skills: [
+  palmon:     { element: 'leaf', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['蔓藤突袭', '毒蔓缠绕', '花叶风暴'], skills: [
     { name: '蔓藤突袭', type: 'slash', role: 'melee' }, { name: '毒蔓缠绕', type: 'orb', role: 'ranged' },
     { name: '花叶风暴', type: 'ultimate', role: 'ultimate' },
   ] },
-  gomamon:    { element: 'ice', moves: ['滑行冲撞', '鱼群大暴走', '深海涌流'], skills: [
+  gomamon:    { element: 'ice', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['滑行冲撞', '鱼群大暴走', '深海涌流'], skills: [
     { name: '滑行冲撞', type: 'dash', role: 'melee' }, { name: '鱼群大暴走', type: 'skyfall', role: 'ranged' },
     { name: '深海涌流', type: 'ultimate', role: 'ultimate' },
   ] },
-  patamon:    { element: 'wind', moves: ['羽翼突击', '空气炮', '风之漩涡'], canFly: true, skills: [
+  patamon:    { element: 'wind', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['羽翼突击', '空气炮', '风之漩涡'], canFly: true, skills: [
     { name: '羽翼突击', type: 'dash', role: 'melee' }, { name: '空气炮', type: 'orb', role: 'ranged' },
     { name: '圣风天降', type: 'skyfall', role: 'ranged' }, { name: '风之漩涡', type: 'ultimate', role: 'ultimate' },
   ] },
-  gatomon:    { element: 'rose', moves: ['猫猫拳', '猫眼光束', '星光连击'], skills: [
+  gatomon:    { element: 'rose', powerTier: 3, tierLabel: '成熟期 · 圣兽型', moves: ['猫猫拳', '猫眼光束', '星光连击'], skills: [
     { name: '猫猫拳', type: 'combo', role: 'melee' }, { name: '猫眼光束', type: 'beam', role: 'ranged' },
     { name: '神圣瞬步', type: 'teleport', role: 'melee' }, { name: '星光连击', type: 'ultimate', role: 'ultimate' },
   ] },
@@ -75,9 +75,11 @@ export const roster = [
   ...POKEMON_LANDMARKS.map(({ species: id, name }) => ({
     id,
     name,
-    subtitle: '校园伙伴 · 神奇宝贝',
+    subtitle: BUILTIN_KITS[id]?.tierLabel || '校园伙伴 · 神奇宝贝',
     group: '神奇宝贝 · 校园伙伴',
     faction: 'pokemon',
+    powerTier: BUILTIN_KITS[id]?.powerTier || 2,
+    tierLabel: BUILTIN_KITS[id]?.tierLabel || '初始一阶 · 校园伙伴',
     make: buildPokemonSculpt,
     canFly: Boolean(BUILTIN_KITS[id]?.canFly),
     targetHeight: 4.5,
@@ -90,9 +92,11 @@ export const roster = [
   ...DIGIMON_PAIRS.map(({ monId: id, monName: name }) => ({
     id,
     name,
-    subtitle: '校园伙伴 · 数码宝贝',
+    subtitle: BUILTIN_KITS[id]?.tierLabel || '校园伙伴 · 数码宝贝',
     group: '数码宝贝 · 校园伙伴',
     faction: 'digimon',
+    powerTier: BUILTIN_KITS[id]?.powerTier || 2,
+    tierLabel: BUILTIN_KITS[id]?.tierLabel || '成长期 · 数码伙伴',
     make: buildDigimonPartner,
     canFly: Boolean(BUILTIN_KITS[id]?.canFly),
     targetHeight: 4.5,
@@ -109,7 +113,7 @@ let extrasLoaded = false;
 
 export async function extras() {
   if (extrasLoaded) return roster;
-  const response = await fetch(new URL('roster.json?v=36', assetsBase), { cache: 'no-cache' });
+  const response = await fetch(new URL('roster.json?v=38', assetsBase), { cache: 'no-cache' });
   if (!response.ok) throw new Error('无法读取角色配置 assets/duel/roster.json');
   const rows = await response.json();
   if (!Array.isArray(rows)) throw new Error('roster.json 顶层必须为数组');
@@ -142,6 +146,8 @@ export async function extras() {
       ...r,
       subtitle: r.subtitle || r.group,
       faction: r.faction || (r.group.includes('神奇') ? 'pokemon' : 'digimon'),
+      powerTier: Number(r.powerTier) || 3,
+      tierLabel: r.tierLabel || r.group,
       targetHeight: Number(r.targetHeight) || 5.8,
       maxWidth: Number(r.maxWidth) || 7.8,
       hoverHeight: Number(r.hoverHeight) || 0,
@@ -154,6 +160,62 @@ export async function extras() {
   roster.unshift(...valid);
   extrasLoaded = true;
   return roster;
+}
+
+export function getPowerTier(r) {
+  return Number(r?.powerTier) || 2;
+}
+
+export function getTierShortLabel(r) {
+  const tier = getPowerTier(r);
+  const label = r?.tierLabel || (
+    tier >= 5 ? '神级·超究极体' :
+    tier === 4 ? '完全体·最终三阶' :
+    tier === 3 ? '成熟期·二阶王牌' : '成长期·初始一阶'
+  );
+  return `★${tier} ${label.split(' · ')[0]}`;
+}
+
+// 统一战力强弱判定：
+// - Tier 5（阿尔宙斯 / 奥米加兽系）互打 = 平手；打其他全部阶位 = 压制击败
+// - Tier 4（完全体：天女兽/祖顿兽；最终三阶：喷火龙/水箭龟/妙蛙花）同级平手，打低阶胜
+// - Tier 3（成熟期：天使兽/迪路兽；二阶王牌：皮卡丘）同级平手，打成长期/一阶胜
+// - Tier 2（成长期数码宝贝 / 初始一阶宝可梦）同级平手
+export function evaluateMatchup(L, R) {
+  const tL = getPowerTier(L);
+  const tR = getPowerTier(R);
+  const diff = tL - tR;
+  if (diff === 0) {
+    return {
+      outcome: 'draw',
+      winner: -1,
+      loser: -1,
+      gap: 0,
+      tL,
+      tR,
+      badge: `同级对决 ★${tL} = ★${tR} · 平手`,
+      summary: `${L?.name || '左方'} 与 ${R?.name || '右方'} 同属 ★${tL} 阶位 · 势均力敌`,
+    };
+  }
+  const winner = diff > 0 ? 0 : 1;
+  const loser = 1 - winner;
+  const gap = Math.abs(diff);
+  const wR = winner === 0 ? L : R;
+  const lR = loser === 0 ? L : R;
+  const wShort = getTierShortLabel(wR);
+  const lShort = getTierShortLabel(lR);
+  return {
+    outcome: 'win',
+    winner,
+    loser,
+    gap,
+    tL,
+    tR,
+    badge: winner === 0 ? `左方压制 ★${tL} > ★${tR}` : `右方压制 ★${tR} > ★${tL}`,
+    summary: gap >= 2
+      ? `${wR?.name || ''}（${wShort}）实力碾压 ${lR?.name || ''}（${lShort}）`
+      : `${wR?.name || ''}（${wShort}）阶位占优 · 击败 ${lR?.name || ''}（${lShort}）`,
+  };
 }
 
 export function getColorHex(r) {

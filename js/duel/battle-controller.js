@@ -1,8 +1,10 @@
-// 蓬溪中学 · 决斗观战模式 72 秒七阶段自动战斗编导系统
-// 阶段：1.双方登场(8s) -> 2.相互试探(7s) -> 3.近距离交锋(12s) -> 4.远距离攻击(14s) -> 5.空中交战(12s) -> 6.终极绝招对决(14s) -> 7.平局与循环(5s)
-// 每轮自动随机重排招式组合、先手方与攻防节奏，永远不分胜负、无限流畅循环
+// 蓬溪中学 · 决斗观战模式 72 秒七阶段自动战斗编导系统（含进化阶位强弱战力系统）
+// 规则：
+//   - 同级对决（如阿尔宙斯 vs 奥米加兽、完全体 vs 完全体、成熟期 vs 成熟期）→ 势均力敌、平手收场
+//   - 跨级对决（如阿尔宙斯/奥米加兽 vs 其他全部角色、完全体 vs 成熟期/成长期、成熟期 vs 成长期）→ 强者攻击破防压制，终极对决击穿击败弱者！
 
 import * as T from 'three';
+import { evaluateMatchup, getPowerTier } from './roster.js?v=38';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (x) => { const c = clamp(x); return c * c * (3 - 2 * c); };
@@ -35,56 +37,126 @@ export class DuelBattleController {
     this.schedule = [];
     this.totalDuration = 72;
     this.lastPhaseId = '';
+    this.matchup = null;
+    this.hp = [100, 100];
   }
 
-  // 生成一轮 72 秒的七阶段随机变阵剧本（确保双方戏份均衡、每轮出招和攻防方向都有新鲜感）
+  refreshMatchup() {
+    const L = this.stage.actors[0]?.f?.r;
+    const R = this.stage.actors[1]?.f?.r;
+    if (!L || !R) {
+      this.matchup = null;
+      return null;
+    }
+    this.matchup = evaluateMatchup(L, R);
+    return this.matchup;
+  }
+
+  // 生成一轮 72 秒的七阶段剧本（结合双方战力阶位自动排定压制节奏、掉血曲线与最终胜负/平局）
   buildRoundSchedule() {
     const L = this.stage.actors[0]?.f?.r;
     const R = this.stage.actors[1]?.f?.r;
     if (!L || !R) return;
 
-    const first = this.roundNum === 1 ? 0 : (Math.random() < 0.5 ? 0 : 1);
+    const m = this.refreshMatchup();
+    const isWin = m && m.outcome === 'win';
+    // 强弱局由强者掌握更多主动权；平手局双方戏份完全均衡
+    const first = isWin ? m.winner : (this.roundNum === 1 ? 0 : (Math.random() < 0.5 ? 0 : 1));
     const second = 1 - first;
     const zSign = Math.random() < 0.5 ? 1 : -1;
 
-    const meleeA = pickSkill(first === 0 ? L : R, 'melee', null, this.roundNum);
-    const meleeB = pickSkill(second === 0 ? L : R, 'melee', null, this.roundNum + 1);
-    const meleeC = pickSkill(first === 0 ? L : R, 'melee', 'teleport', this.roundNum + 2);
-
-    const rangedA = pickSkill(second === 0 ? L : R, 'ranged', 'beam', this.roundNum);
-    const rangedB = pickSkill(first === 0 ? L : R, 'ranged', 'skyfall', this.roundNum + 1);
-    const rangedC = pickSkill(second === 0 ? L : R, 'ranged', 'orb', this.roundNum + 2);
-
-    const airA = pickSkill(first === 0 ? L : R, 'melee', 'combo', this.roundNum);
-    const airB = pickSkill(second === 0 ? L : R, 'ranged', 'beam', this.roundNum + 1);
-    const airC = pickSkill(first === 0 ? L : R, 'defense', 'shockwave', 0);
+    const rosterBySide = [L, R];
+    const sAt = (side, role, prefer, idx) => pickSkill(rosterBySide[side], role, prefer, idx);
 
     const ultL = pickSkill(L, 'ultimate', 'ultimate', 0);
     const ultR = pickSkill(R, 'ultimate', 'ultimate', 0);
 
-    this.schedule = [
+    // 根据强弱差计算每段招式的掉血量（保证平手局双双剩 ~26%，强弱局弱者在第6阶段大招击穿归 0！）
+    const gap = m ? m.gap : 0;
+    const strongHitDmg = gap >= 2 ? 15 : 12; // 强者每招重创弱者
+    const weakHitDmg = gap >= 2 ? 2 : 6;     // 弱者被强者格挡只造成微伤
+    const drawHitDmg = 9;
+
+    const makeSkillSeg = (id, phaseNum, phaseName, dur, side, skill, opts = {}) => {
+      const defSide = 1 - side;
+      const pDiff = getPowerTier(rosterBySide[side]) - getPowerTier(rosterBySide[defSide]);
+      const dmg = pDiff > 0 ? strongHitDmg : (pDiff < 0 ? weakHitDmg : drawHitDmg);
+      return {
+        id,
+        phaseNum,
+        phaseName,
+        dur,
+        kind: 'skill',
+        side,
+        skill,
+        guard: pDiff < 0 ? true : (pDiff > 0 ? false : Boolean(opts.guard)),
+        powerDiff: pDiff,
+        airborne: Boolean(opts.airborne),
+        zOffset: opts.zOffset || 0,
+        dmg,
+      };
+    };
+
+    // 强弱局安排 6 次强者压制 + 3 次弱者顽强反击（被护盾格挡）；平手局安排 5 vs 4 轮替
+    const seqSides = isWin
+      ? [first, second, first, first, second, first, first, second, first]
+      : [first, second, first, second, first, second, first, second, first];
+
+    const segs = [
       // 一、双方登场（0~8s）
       { id: 'intro', phaseNum: 1, phaseName: '第一阶段 · 跨次元降临', dur: 8.0, kind: 'intro' },
       // 二、相互试探（8~15s）
       { id: 'probe', phaseNum: 2, phaseName: '第二阶段 · 气势试探', dur: 7.0, kind: 'probe' },
       // 三、近距离交锋（15~27s）
-      { id: 'melee1', phaseNum: 3, phaseName: '第三阶段 · 近距离交锋', dur: 4.0, kind: 'skill', side: first, skill: meleeA, guard: true, zOffset: 0.9 * zSign },
-      { id: 'melee2', phaseNum: 3, phaseName: '第三阶段 · 近距离交锋', dur: 4.0, kind: 'skill', side: second, skill: meleeB, guard: false, zOffset: -1.1 * zSign },
-      { id: 'melee3', phaseNum: 3, phaseName: '第三阶段 · 近距离交锋', dur: 4.0, kind: 'skill', side: first, skill: meleeC, guard: true, zOffset: 0.6 * zSign },
+      makeSkillSeg('melee1', 3, '第三阶段 · 近距离交锋', 4.0, seqSides[0], sAt(seqSides[0], 'melee', null, this.roundNum), { guard: true, zOffset: 0.9 * zSign }),
+      makeSkillSeg('melee2', 3, '第三阶段 · 近距离交锋', 4.0, seqSides[1], sAt(seqSides[1], 'melee', null, this.roundNum + 1), { guard: false, zOffset: -1.1 * zSign }),
+      makeSkillSeg('melee3', 3, '第三阶段 · 近距离交锋', 4.0, seqSides[2], sAt(seqSides[2], 'melee', 'teleport', this.roundNum + 2), { guard: true, zOffset: 0.6 * zSign }),
       // 四、远距离攻击（27~41s）
-      { id: 'range1', phaseNum: 4, phaseName: '第四阶段 · 远程高能对攻', dur: 4.8, kind: 'skill', side: second, skill: rangedA, guard: true, zOffset: 0 },
-      { id: 'range2', phaseNum: 4, phaseName: '第四阶段 · 远程高能对攻', dur: 4.8, kind: 'skill', side: first, skill: rangedB, guard: true, zOffset: 0 },
-      { id: 'range3', phaseNum: 4, phaseName: '第四阶段 · 远程高能对攻', dur: 4.4, kind: 'skill', side: second, skill: rangedC, guard: false, zOffset: 0.5 * zSign },
+      makeSkillSeg('range1', 4, '第四阶段 · 远程高能对攻', 4.8, seqSides[3], sAt(seqSides[3], 'ranged', 'beam', this.roundNum), { guard: true, zOffset: 0 }),
+      makeSkillSeg('range2', 4, '第四阶段 · 远程高能对攻', 4.8, seqSides[4], sAt(seqSides[4], 'ranged', 'skyfall', this.roundNum + 1), { guard: true, zOffset: 0 }),
+      makeSkillSeg('range3', 4, '第四阶段 · 远程高能对攻', 4.4, seqSides[5], sAt(seqSides[5], 'ranged', 'orb', this.roundNum + 2), { guard: false, zOffset: 0.5 * zSign }),
       // 五、空中交战（41~53s）
-      { id: 'air1', phaseNum: 5, phaseName: '第五阶段 · 苍穹立体交战', dur: 4.2, kind: 'skill', side: first, skill: airA, airborne: true, guard: false, zOffset: 1.2 * zSign },
-      { id: 'air2', phaseNum: 5, phaseName: '第五阶段 · 苍穹立体交战', dur: 4.2, kind: 'skill', side: second, skill: airB, airborne: true, guard: true, zOffset: -1.0 * zSign },
-      { id: 'air3', phaseNum: 5, phaseName: '第五阶段 · 苍穹立体交战', dur: 3.6, kind: 'skill', side: first, skill: airC, airborne: true, guard: false, zOffset: 0 },
+      makeSkillSeg('air1', 5, '第五阶段 · 苍穹立体交战', 4.2, seqSides[6], sAt(seqSides[6], 'melee', 'combo', this.roundNum), { airborne: true, guard: false, zOffset: 1.2 * zSign }),
+      makeSkillSeg('air2', 5, '第五阶段 · 苍穹立体交战', 4.2, seqSides[7], sAt(seqSides[7], 'ranged', 'beam', this.roundNum + 1), { airborne: true, guard: true, zOffset: -1.0 * zSign }),
+      makeSkillSeg('air3', 5, '第五阶段 · 苍穹立体交战', 3.6, seqSides[8], sAt(seqSides[8], 'defense', 'shockwave', 0), { airborne: true, guard: false, zOffset: 0 }),
       // 六、终极绝招对决（53~67s）
       { id: 'ultimate', phaseNum: 6, phaseName: '第六阶段 · 终极绝招对决', dur: 14.0, kind: 'ultimate', ultL, ultR },
-      // 七、平局与循环（67~72s）
-      { id: 'draw', phaseNum: 7, phaseName: '第七阶段 · 势均力敌', dur: 5.0, kind: 'draw' },
+      // 七、胜负揭晓 / 势均力敌（67~72s）
+      { id: 'result', phaseNum: 7, phaseName: isWin ? '第七阶段 · 胜负已分' : '第七阶段 · 势均力敌', dur: 5.0, kind: 'result' },
     ];
-    this.totalDuration = this.schedule.reduce((sum, s) => sum + s.dur, 0);
+
+    // 预先烘焙每段起止时间与 HP 轨迹（支持随时 seekTo 精准还原真实血量！）
+    let hpL = 100;
+    let hpR = 100;
+    let tAcc = 0;
+    for (const s of segs) {
+      s.tStart = tAcc;
+      s.tEnd = tAcc + s.dur;
+      s.hpStart = [hpL, hpR];
+      if (s.kind === 'skill') {
+        if (s.side === 0) hpR = Math.max(isWin && m.loser === 1 ? 18 : 34, hpR - s.dmg);
+        else hpL = Math.max(isWin && m.loser === 0 ? 18 : 34, hpL - s.dmg);
+      } else if (s.kind === 'ultimate') {
+        if (isWin) {
+          if (m.winner === 0) {
+            hpR = 0;
+            hpL = Math.max(gap >= 2 ? 90 : 72, hpL - (gap >= 2 ? 2 : 8));
+          } else {
+            hpL = 0;
+            hpR = Math.max(gap >= 2 ? 90 : 72, hpR - (gap >= 2 ? 2 : 8));
+          }
+        } else {
+          hpL = Math.max(22, hpL - 18);
+          hpR = Math.max(22, hpR - 18);
+        }
+      }
+      s.hpEnd = [hpL, hpR];
+      tAcc += s.dur;
+    }
+
+    this.schedule = segs;
+    this.totalDuration = tAcc;
+    this.hp = [100, 100];
   }
 
   start() {
@@ -92,6 +164,7 @@ export class DuelBattleController {
     this.playing = true;
     this.paused = false;
     this.clock = 0;
+    this.hp = [100, 100];
     this.manualTrial = null;
     this.vfx.reset();
     this.skillSys.resetTriggerMemory();
@@ -106,6 +179,7 @@ export class DuelBattleController {
     this.playing = false;
     this.paused = false;
     this.clock = 0;
+    this.hp = [100, 100];
     this.manualTrial = null;
     this.vfx.reset();
     this.skillSys.resetTriggerMemory();
@@ -162,17 +236,22 @@ export class DuelBattleController {
         focus: new T.Vector3(0, 3, 0),
         shake: 0,
         slowMoHint: false,
+        hp: [100, 100],
+        matchup: null,
       };
     }
+
+    const m = this.matchup || this.refreshMatchup();
 
     // 选角待机预览状态
     if (!this.playing) {
       this._poseIdleStandoff(L, R, dt, 0.25);
       this.vfx.update(dt);
+      this.hp = [100, 100];
       return {
         phaseNum: 0,
         phaseId: 'pick',
-        captionSub: '蓬溪中学 · 跨次元巅峰对决',
+        captionSub: m ? `战力预判 · ${m.summary}` : '蓬溪中学 · 跨次元巅峰对决',
         captionMain: `${L.f.r.name}  VS  ${R.f.r.name}`,
         progress: 0,
         activeSide: null,
@@ -181,17 +260,29 @@ export class DuelBattleController {
         focus: new T.Vector3(0, 3.0, 0),
         shake: 0,
         slowMoHint: false,
+        hp: [100, 100],
+        matchup: m,
       };
     }
 
-    // 单招单独试演模式
+    // 单招单独试演模式（同样遵循强弱压制判定！）
     if (this.manualTrial) {
       const tr = this.manualTrial;
       tr.t += dt;
       const u = clamp(tr.t / tr.dur);
+      const atkR = tr.side === 0 ? L.f.r : R.f.r;
+      const defR = tr.side === 0 ? R.f.r : L.f.r;
+      const powerDiff = getPowerTier(atkR) - getPowerTier(defR);
       let res;
       if (tr.isUlt) {
-        res = this.skillSys.executeUltimateClash({ u, elapsed: this.elapsed, dt, seqId: 'trial_ult' });
+        res = this.skillSys.executeUltimateClash({
+          u,
+          elapsed: this.elapsed,
+          dt,
+          winner: m?.outcome === 'win' ? m.winner : -1,
+          gap: m?.gap || 0,
+          seqId: 'trial_ult',
+        });
       } else {
         res = this.skillSys.executeSkill({
           side: tr.side,
@@ -201,11 +292,14 @@ export class DuelBattleController {
           dt,
           airborne: false,
           defenderGuard: tr.skill.type === 'beam' || tr.skill.type === 'skyfall',
+          powerDiff,
           seqId: `trial_${tr.side}_${tr.skill.name}`,
         });
       }
       this.vfx.update(dt);
-      const who = this.stage.actors[tr.side].f.r;
+      const trialHitTag = tr.isUlt
+        ? (m?.outcome === 'win' && u > 0.76 ? ` · ${m.winner === 0 ? L.f.r.name : R.f.r.name}击穿防线！` : '')
+        : (u > 0.45 ? (powerDiff > 0 ? ' · 压制破防命中！' : (powerDiff < 0 ? ' · 被强者护盾格挡！' : '')) : '');
       if (tr.t >= tr.dur) {
         this.manualTrial = null;
         this.clock = 8.0; // 试演完直接无缝接续到试探/交锋节奏
@@ -214,10 +308,10 @@ export class DuelBattleController {
       return {
         phaseNum: tr.isUlt ? 6 : 3,
         phaseId: tr.isUlt ? 'ultimate' : 'trial',
-        captionSub: this.paused ? '已暂停 · 招式试演' : '招式单独试演',
+        captionSub: this.paused ? '已暂停 · 招式试演' : `招式试演 · ${m?.badge || ''}`,
         captionMain: tr.isUlt
-          ? `${L.f.r.moves[2]}  ×  ${R.f.r.moves[2]}`
-          : `${who.name} · ${tr.skill.name}`,
+          ? `${L.f.r.moves[2]}  ×  ${R.f.r.moves[2]}${trialHitTag}`
+          : `${atkR.name} · ${tr.skill.name}${trialHitTag}`,
         progress: u,
         activeSide: tr.isUlt ? 2 : tr.side,
         activeSkillName: tr.skill.name,
@@ -226,6 +320,8 @@ export class DuelBattleController {
         clashPos: res.clashPos || null,
         shake: res.shake || 0,
         slowMoHint: Boolean(res.slowMoHint),
+        hp: [...this.hp],
+        matchup: m,
       };
     }
 
@@ -257,8 +353,22 @@ export class DuelBattleController {
     const u = clamp(localT / Math.max(0.01, seg.dur));
     let res = { energy: 0.2, focus: new T.Vector3(0, 3, 0), shake: 0, clashPos: null, slowMoHint: false };
     let captionMain = `${L.f.r.name}  VS  ${R.f.r.name}`;
+    let captionSub = this.paused ? `已暂停 · ${seg.phaseName}` : `第 ${this.roundNum} 轮 · ${seg.phaseName}`;
     let activeSide = null;
     let activeSkillName = null;
+
+    // 同步当前段 HP 平滑插值（命中时刻触发掉血）
+    const hpS = seg.hpStart || [100, 100];
+    const hpE = seg.hpEnd || hpS;
+    const hitAlpha = seg.kind === 'ultimate'
+      ? smooth(clamp((u - 0.68) / 0.16))
+      : seg.kind === 'skill'
+        ? smooth(clamp((u - 0.44) / 0.22))
+        : 1;
+    this.hp = [
+      Math.round(hpS[0] + (hpE[0] - hpS[0]) * hitAlpha),
+      Math.round(hpS[1] + (hpE[1] - hpS[1]) * hitAlpha),
+    ];
 
     if (seg.kind === 'intro') {
       res = this._runIntro(L, R, u, dt);
@@ -267,6 +377,7 @@ export class DuelBattleController {
     } else if (seg.kind === 'probe') {
       res = this._runProbe(L, R, u, dt);
       captionMain = `${L.f.r.name} 与 ${R.f.r.name} 蓄势对峙`;
+      if (m) captionSub = `第 ${this.roundNum} 轮 · ${m.summary}`;
     } else if (seg.kind === 'skill') {
       res = this.skillSys.executeSkill({
         side: seg.side,
@@ -277,28 +388,56 @@ export class DuelBattleController {
         airborne: Boolean(seg.airborne),
         zOffset: seg.zOffset || 0,
         defenderGuard: Boolean(seg.guard),
+        powerDiff: seg.powerDiff || 0,
         seqId: `r${this.roundNum}_${seg.id}`,
       });
       const who = seg.side === 0 ? L.f.r : R.f.r;
-      captionMain = `${who.name} · ${seg.skill.name}`;
+      const hitSuffix = u > 0.46
+        ? (seg.powerDiff > 0 ? ' · 压制命中！' : (seg.powerDiff < 0 ? ' · 被强者格挡！' : ''))
+        : '';
+      captionMain = `${who.name} · ${seg.skill.name}${hitSuffix}`;
       activeSide = seg.side;
       activeSkillName = seg.skill.name;
     } else if (seg.kind === 'ultimate') {
-      res = this.skillSys.executeUltimateClash({ u, elapsed: this.elapsed, dt, seqId: `r${this.roundNum}_ult` });
-      captionMain = `${seg.ultL.name}  ×  ${seg.ultR.name}`;
+      const winnerSide = m?.outcome === 'win' ? m.winner : -1;
+      res = this.skillSys.executeUltimateClash({
+        u,
+        elapsed: this.elapsed,
+        dt,
+        winner: winnerSide,
+        gap: m?.gap || 0,
+        seqId: `r${this.roundNum}_ult`,
+      });
+      if (winnerSide >= 0 && u > 0.72) {
+        const wName = winnerSide === 0 ? L.f.r.name : R.f.r.name;
+        const lName = winnerSide === 0 ? R.f.r.name : L.f.r.name;
+        captionMain = `${wName} 绝招击穿防线 · 击败 ${lName}！`;
+      } else {
+        captionMain = `${seg.ultL.name}  ×  ${seg.ultR.name}`;
+      }
       activeSide = 2;
       activeSkillName = 'ultimate';
-    } else if (seg.kind === 'draw') {
-      this._poseIdleStandoff(L, R, dt, 0.35);
-      captionMain = '势均力敌 · 不分胜负';
-      res = { energy: 0.35 * (1 - u), focus: new T.Vector3(0, 3.2, 0), shake: 0 };
+    } else if (seg.kind === 'result') {
+      if (m && m.outcome === 'win') {
+        res = this._runVictoryPose(L, R, m.winner, u, dt);
+        const wR = m.winner === 0 ? L.f.r : R.f.r;
+        const lR = m.loser === 0 ? L.f.r : R.f.r;
+        captionSub = `第 ${this.roundNum} 轮 · 胜负已分 · ${m.summary}`;
+        captionMain = `🏆 ${wR.name} 胜利！击败 ${lR.name}`;
+        activeSide = m.winner;
+      } else {
+        this._poseIdleStandoff(L, R, dt, 0.35);
+        captionSub = `第 ${this.roundNum} 轮 · ${m?.summary || '同级实力相当'}`;
+        captionMain = '⚖️ 势均力敌 · 平手收场';
+        res = { energy: 0.35 * (1 - u), focus: new T.Vector3(0, 3.2, 0), shake: 0 };
+      }
     }
 
     this.vfx.update(dt);
     return {
       phaseNum: seg.phaseNum,
       phaseId: seg.id,
-      captionSub: this.paused ? `已暂停 · ${seg.phaseName}` : `第 ${this.roundNum} 轮 · ${seg.phaseName}`,
+      captionSub,
       captionMain,
       progress: clamp(this.clock / Math.max(1, this.totalDuration)),
       clockSec: this.clock,
@@ -310,6 +449,8 @@ export class DuelBattleController {
       clashPos: res.clashPos || null,
       shake: res.shake || 0,
       slowMoHint: Boolean(res.slowMoHint),
+      hp: [...this.hp],
+      matchup: m,
     };
   }
 
@@ -325,6 +466,43 @@ export class DuelBattleController {
     L.f.update(this.elapsed, 'idle', dt);
     R.f.update(this.elapsed + 1.2, 'idle', dt);
     this.skillSys._syncGroundAuras(L, R, this.elapsed, energy);
+  }
+
+  // 第七阶段胜负定格：胜者居中光柱耀眼蓄力，败者边缘重创失势低伏！
+  _runVictoryPose(L, R, winnerSide, u, dt) {
+    const winA = this.stage.actors[winnerSide];
+    const loseA = this.stage.actors[1 - winnerSide];
+    const winDir = winnerSide === 0 ? -1 : 1; // -1 左方, +1 右方
+
+    const wx = winDir * 4.2;
+    const wy = (winA.f.r.hoverHeight || 0) + 0.35 + Math.sin(this.elapsed * 3.0) * 0.14;
+    const lx = -winDir * 12.6;
+    const ly = 0.02;
+
+    winA.pivot.position.set(wx, wy, 0);
+    winA.pivot.rotation.set(0, winnerSide === 0 ? Math.PI * 0.42 : -Math.PI * 0.42, 0);
+    winA.pivot.scale.setScalar(1.04);
+
+    // 败者倒伏微倾、无力再战
+    loseA.pivot.position.set(lx, ly, 0.8);
+    loseA.pivot.rotation.set(-0.42, winnerSide === 0 ? -Math.PI * 0.5 : Math.PI * 0.5, -winDir * 0.62);
+    loseA.pivot.scale.setScalar(0.96);
+
+    winA.f.update(this.elapsed, 'charge', dt);
+    loseA.f.update(this.elapsed + 0.8, 'hit', dt);
+
+    const pillarW = Math.sin(Math.PI * clamp(u * 1.15)) * 0.34;
+    this.vfx.setPillar(winnerSide, winA.pivot.position, winA.colorHex, pillarW, this.elapsed);
+    this.skillSys._syncGroundAuras(L, R, this.elapsed, 0.65 * (1 - u * 0.4));
+    // 败者地面光环熄灭黯淡
+    loseA.auraRing.material.opacity = 0.08;
+    loseA.auraRing.scale.setScalar(1.5);
+
+    return {
+      energy: 0.72 * (1 - u * 0.35),
+      focus: new T.Vector3(wx * 0.65, 3.2, 0),
+      shake: 0,
+    };
   }
 
   _runIntro(L, R, u, dt) {

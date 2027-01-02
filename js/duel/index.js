@@ -3,11 +3,11 @@
 
 import * as T from 'three';
 import { DuelPerformanceManager } from './performance-manager.js?v=36';
-import { extras, fighter, roster, getColorHex, getAccentHex } from './roster.js?v=36';
+import { extras, fighter, roster, getColorHex, getAccentHex, getPowerTier, getTierShortLabel, evaluateMatchup } from './roster.js?v=38';
 import { DuelArenaStage } from './stage.js?v=36';
 import { DuelParticleEffects } from './particle-effects.js?v=36';
-import { DuelSkillSystem } from './skill-system.js?v=36';
-import { DuelBattleController } from './battle-controller.js?v=36';
+import { DuelSkillSystem } from './skill-system.js?v=38';
+import { DuelBattleController } from './battle-controller.js?v=38';
 import { DuelCameraDirector, CAMERA_MODES } from './camera-director.js?v=36';
 
 const localCamera = new T.PerspectiveCamera();
@@ -38,7 +38,7 @@ export function installDuel({
       <div class="duel-top">
         <div class="duel-brand">
           <b>蓬溪中学 · 跨次元巅峰对决</b>
-          <span>400米标准田径场中央擂台 · 不分胜负观赏表演</span>
+          <span>400米标准田径场中央擂台 · 按进化阶位强弱对决（同级平手 / 强者胜出）</span>
         </div>
         <div class="duel-top-actions">
           <select id="duelCamSelect" class="duel-select-pill" aria-label="切换观战镜头" title="切换 8 种电影观战镜头"></select>
@@ -52,6 +52,28 @@ export function installDuel({
       </div>
 
       <button id="duelShowUiFab" type="button" class="duel-fab" hidden>显示界面</button>
+
+      <div id="duelHpHud" class="duel-hp-hud" aria-label="双方战力阶位与实时体力">
+        <div class="duel-hp-side left">
+          <div class="duel-hp-meta">
+            <strong id="duelHpName0">阿尔宙斯</strong>
+            <span id="duelHpTier0" class="duel-tier-pill">★5 神级</span>
+          </div>
+          <div class="duel-hp-track"><i id="duelHpBar0" style="transform:scaleX(1)"></i></div>
+          <small id="duelHpNum0">HP 100%</small>
+        </div>
+        <div class="duel-hp-mid">
+          <span id="duelMatchBadge" class="duel-match-badge">同级对决 · 平手</span>
+        </div>
+        <div class="duel-hp-side right">
+          <div class="duel-hp-meta">
+            <span id="duelHpTier1" class="duel-tier-pill">★5 超究极体</span>
+            <strong id="duelHpName1">奥米加兽</strong>
+          </div>
+          <div class="duel-hp-track"><i id="duelHpBar1" style="transform:scaleX(1)"></i></div>
+          <small id="duelHpNum1">HP 100%</small>
+        </div>
+      </div>
 
       <div id="duelCaption" aria-live="polite">
         <small>蓬溪中学 · 跨次元巅峰对决</small>
@@ -108,6 +130,11 @@ export function installDuel({
   const switchBtn = q('#duelSwitchBtn');
   const sides = [q('.side0'), q('.side1')];
   const selectors = sides.map((el) => el.querySelector('select'));
+  const hpNames = [q('#duelHpName0'), q('#duelHpName1')];
+  const hpTiers = [q('#duelHpTier0'), q('#duelHpTier1')];
+  const hpBars = [q('#duelHpBar0'), q('#duelHpBar1')];
+  const hpNums = [q('#duelHpNum0'), q('#duelHpNum1')];
+  const matchBadge = q('#duelMatchBadge');
 
   CAMERA_MODES.forEach((m, idx) => {
     camSelect.appendChild(new Option(`镜头 · ${m.label}`, String(idx)));
@@ -179,7 +206,7 @@ export function installDuel({
         const og = document.createElement('optgroup');
         og.label = grp;
         for (const r of roster.filter((x) => x.group === grp)) {
-          og.appendChild(new Option(r.name, r.id));
+          og.appendChild(new Option(`${r.name}（★${getPowerTier(r)}）`, r.id));
         }
         sel.appendChild(og);
       }
@@ -196,9 +223,11 @@ export function installDuel({
 
   function renderSideCard(sideIdx, r) {
     const el = sides[sideIdx];
-    el.querySelector('.duel-pick small').textContent = `${sideIdx ? '右方' : '左方'} · ${r.subtitle || r.group}`;
+    el.querySelector('.duel-pick small').textContent = `${sideIdx ? '右方' : '左方'} · ${getTierShortLabel(r)}`;
     el.querySelector('.duel-pick b').textContent = r.name;
     selectors[sideIdx].value = r.id;
+    setText(hpNames[sideIdx], r.name);
+    setText(hpTiers[sideIdx], getTierShortLabel(r));
 
     const bar = el.querySelector('.duel-skills');
     bar.replaceChildren();
@@ -250,8 +279,11 @@ export function installDuel({
       actor.colorHex = getColorHex(r);
       actor.accentHex = getAccentHex(r);
       stage.setSideColors(stage.actors[0].colorHex, stage.actors[1].colorHex);
-      if (battle && battle.playing) {
-        battle.buildRoundSchedule();
+      if (battle) {
+        battle.refreshMatchup();
+        if (battle.playing) {
+          battle.buildRoundSchedule();
+        }
       }
     } catch (err) {
       if (session !== epoch || token !== serial[sideIdx]) return;
@@ -516,9 +548,23 @@ export function installDuel({
     const state = battle.step(rawDt * timeScale);
     battle._lastState = state;
 
-    // 2. 更新字幕、进度条与技能高亮
+    // 2. 更新字幕、双方 HP 血条、战力对阵徽章、进度条与技能高亮
     setStatus(state.captionSub, state.captionMain);
     meterBar.style.transform = `scaleX(${state.progress || 0})`;
+    const hpArr = Array.isArray(state.hp) ? state.hp : [100, 100];
+    for (let i = 0; i < 2; i++) {
+      const pct = Math.max(0, Math.min(100, Number(hpArr[i]) || 0));
+      if (hpBars[i]) {
+        hpBars[i].style.transform = `scaleX(${(pct / 100).toFixed(3)})`;
+        hpBars[i].classList.toggle('low', pct > 0 && pct <= 30);
+        hpBars[i].classList.toggle('ko', pct === 0);
+      }
+      setText(hpNums[i], pct === 0 ? '已击败 · 0%' : `HP ${pct}%`);
+    }
+    if (matchBadge && state.matchup) {
+      setText(matchBadge, state.matchup.badge);
+      matchBadge.dataset.outcome = state.matchup.outcome;
+    }
     sides.forEach((sideEl, i) => {
       sideEl.querySelectorAll('.duel-skills button').forEach((b) => {
         const isLit = state.activeSide === 2
@@ -566,7 +612,19 @@ export function installDuel({
     close,
     draw,
     isOpen: () => box.open,
-    getRoster: () => roster.map((r) => ({ id: r.id, name: r.name, group: r.group, file: r.file || null })),
+    getRoster: () => roster.map((r) => ({
+      id: r.id,
+      name: r.name,
+      group: r.group,
+      powerTier: getPowerTier(r),
+      tierLabel: r.tierLabel || '',
+      file: r.file || null,
+    })),
+    evaluatePair: (leftId, rightId) => {
+      const L = roster.find((r) => r.id === leftId);
+      const R = roster.find((r) => r.id === rightId);
+      return L && R ? evaluateMatchup(L, R) : null;
+    },
     getStats: () => perf.getStats(),
     getState: () => ({
       open: box.open,
@@ -576,6 +634,7 @@ export function installDuel({
       total: battle ? battle.totalDuration : 0,
       round: battle ? battle.roundNum : 0,
       phaseId: battle?._lastState?.phaseId || null,
+      captionSub: capSub.textContent,
       captionMain: capMain.textContent,
       cameraMode: camDir ? camDir.mode.id : null,
       speed: speedOptions[speedIdx],
@@ -583,6 +642,10 @@ export function installDuel({
       uiHidden,
       left: stage?.actors[0]?.f?.r?.id || null,
       right: stage?.actors[1]?.f?.r?.id || null,
+      leftTier: stage?.actors[0]?.f?.r ? getPowerTier(stage.actors[0].f.r) : null,
+      rightTier: stage?.actors[1]?.f?.r ? getPowerTier(stage.actors[1].f.r) : null,
+      hp: battle ? [...battle.hp] : [100, 100],
+      matchup: battle?.matchup ? { ...battle.matchup } : null,
     }),
     // 供自动化验收跳转测试各阶段与技能
     seekTo: (sec) => {
