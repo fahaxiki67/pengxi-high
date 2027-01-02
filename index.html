@@ -13,13 +13,13 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/pengxi-high/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/pengxi-high/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=34" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/pengxi-wenkai.woff?v=34" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="preload" href="fonts/pengxi-serif-sb.woff?v=42" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/pengxi-wenkai.woff?v=42" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=42">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
-<link rel="stylesheet" href="js/duel/style.css?v=40">
+<link rel="stylesheet" href="js/duel/style.css?v=42">
 </head>
 <body data-theme="light">
 <header class="site-header">
@@ -67,7 +67,7 @@
         <h2>3D 校园</h2>
         <nav class="pill-group mode-group" id="campusModeGroup" aria-label="校园浏览模式">
           <button type="button" id="btnModeTour" class="mode-btn active" data-mode="tour" aria-pressed="true" title="自动巡游全校 9 处代表建筑，播完自动进入正门德才广场自由漫游">自动导览</button>
-          <button type="button" id="btnModeWalk" class="mode-btn" data-mode="walk" aria-pressed="false" title="落到地面顺着斜坡与石梯步自由逛蓬中四级台地：8位角色、10位向导、360°绕拍与3×火影跑">自由漫游</button>
+          <button type="button" id="btnModeWalk" class="mode-btn" data-mode="walk" aria-pressed="false" title="落到地面顺着斜坡与石梯步自由逛蓬中四级台地：8位角色、10位向导、360°绕拍与3×疾跑">自由漫游</button>
           <button type="button" id="btnModeOverview" class="mode-btn" data-mode="overview" aria-pressed="false" title="高空全景俯瞰蓬溪中学，自由旋转平移缩放并点击建筑看实拍">校园全景</button>
         </nav>
         <span class="campus-tip">摇杆平移 · 拖动旋转 · 滚轮缩放 · 点击建筑看实拍</span>
@@ -168,7 +168,7 @@
         <div id="walkHud" class="walk-hud" aria-hidden="true">
           <div class="walk-hud-top">
             <div class="walk-top-btns">
-              <button id="walkReturnBtn" type="button" class="walk-mini-btn walk-return-btn" title="打开蓬中返校手记：20位数码宝贝与神奇宝贝奇遇、故地重游、班级小菜园与漫步偏好">📖 手记</button>
+              <button id="walkReturnBtn" type="button" class="walk-mini-btn walk-return-btn" title="打开蓬中返校手记：童年奇遇、故地重游、班级小菜园与漫步偏好">📖 手记</button>
               <button id="walkParkourBtn" type="button" class="walk-mini-btn walk-parkour-btn" hidden title="查看蓬中校园跑酷金币与 18 件情怀图鉴（快捷键 B）">🪙 <span id="pkCoinCnt">0</span> · <span id="pkDexCnt">0/18</span></button>
               <button id="walkOnlineBtn" type="button" class="walk-mini-btn walk-online-btn" aria-expanded="false" aria-controls="mpPanel" title="开启蓬中校友同屏漫步，与此刻同游母校的校友实时相遇">🌐 <span class="mp-btn-lbl">同屏</span></button>
               <button id="walkMoreBtn" type="button" class="walk-mini-btn walk-more-btn" aria-expanded="false" aria-controls="walkMoreMenu" title="展开更多漫步功能（童年奇遇、全员合影、跑酷彩蛋、第一视角、绕一圈、故事路线、摄影集章、向导寻访、小地图、操作说明）">更多 ▾</button>
@@ -249,8 +249,8 @@
           </div>
           <!-- 收纳全部低频漫步功能的半透明磨砂下拉菜单（默认收起零挡屏） -->
           <div id="walkMoreMenu" class="walk-more-menu" hidden>
-            <button id="walkChildhoodToggleBtn" type="button" class="walk-menu-item active" title="开启或关闭20位数码宝贝与神奇宝贝童年奇遇">✨ 童年奇遇：开</button>
-            <button id="walkFullEggBtn" type="button" class="walk-menu-item" title="一键前往正门德才广场，和全员20位数码宝贝、神奇宝贝与精灵球拍毕业大合影">🎉 全员合影</button>
+            <button id="walkChildhoodToggleBtn" type="button" class="walk-menu-item active" title="开启或关闭校园童年奇遇伙伴">✨ 童年奇遇：开</button>
+            <button id="walkFullEggBtn" type="button" class="walk-menu-item" title="一键前往正门德才广场，和全员 20 位校园童年伙伴拍毕业大合影">🎉 全员合影</button>
             <button id="walkParkourToggleBtn" type="button" class="walk-menu-item" title="开启或关闭校园跑酷金币与18件图鉴（默认安静逛校园，原有进度永久保留）">🪙 跑酷彩蛋：关</button>
             <button id="walkViewBtn" type="button" class="walk-menu-item" title="切换肩后背影视角或纯第一视角（快捷键 V）">👁 第一视角</button>
             <button id="walkOrbitBtn" type="button" class="walk-menu-item walk-orbit-btn" data-state="idle" title="镜头拉近 360° 环绕观看角色正面与穿搭">↻ 绕一圈</button>
@@ -268,7 +268,7 @@
             </div>
             <p id="walkHintText" class="walk-help-lead">左下摇杆 / WASD 顺坡漫步 · 拖动环视 · 轻点路面自动走</p>
             <ul class="walk-help-list">
-              <li><b>3× 火影快走</b>：摇杆或 WASD 持续移动满 2 秒触发，任意拐弯或掉头不断档</li>
+              <li><b>3× 疾跑快走</b>：摇杆或 WASD 持续移动满 2 秒触发，任意拐弯或掉头不断档</li>
               <li><b>三连跳前空翻</b>：空格或右下角圆键连按三下，触发 360° 空中前空翻</li>
               <li><b>360° 看人物</b>：站定拖动环看正面与穿搭，或点「↻ 绕一圈」近景绕拍</li>
               <li><b>快捷键</b>：<code>B</code> 跑酷图鉴 · <code>V</code> 切换视角 · <code>C</code> 轮换角色 · <code>M</code> 小地图 · <code>P</code> 拍照集章 · <code>Q</code> 向导寻访</li>
@@ -336,8 +336,8 @@
         <!-- 纯净视角开启时仅留右上角极淡恢复小角标，一键还原界面 -->
         <button id="walkCleanRestoreBtn" type="button" class="walk-clean-restore" hidden title="恢复画布操作按钮与提示">👁 恢复界面</button>
         <!-- 左下角全局通用虚拟小摇杆（全景模式水平前后左右平移镜头，漫步模式操控人物上下四级台地与 3× 冲刺） -->
-        <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式水平平移镜头，漫步模式支持三档步速（慢逛1× / 轻快2× / 火影3×）">
-          <button id="walkSprintChip" type="button" class="walk-sprint-chip" hidden title="点击切换三档漫步步速：慢逛 1× / 轻快 2× / 火影 3×">🚶 慢逛 1×</button>
+        <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式水平平移镜头，漫步模式支持三档步速（慢逛1× / 轻快2× / 疾跑3×）">
+          <button id="walkSprintChip" type="button" class="walk-sprint-chip" hidden title="点击切换三档漫步步速：慢逛 1× / 轻快 2× / 疾跑 3×">🚶 慢逛 1×</button>
           <div class="walk-joy-base">
             <span class="walk-joy-arr up">▲</span>
             <span class="walk-joy-arr dn">▼</span>
@@ -362,7 +362,7 @@
           <div id="modeNoticeCard" class="mode-notice-card" hidden>
             <button id="modeNoticeClose" type="button" class="mode-notice-x" aria-label="收起提示">✕</button>
             <strong>已进入正门自由漫游</strong>
-            <p>推左下摇杆或按 WASD 顺坡逛四级台地，长移 2 秒触发 3× 火影跑，空格三连跳前空翻。</p>
+            <p>推左下摇杆或按 WASD 顺坡逛四级台地，长移 2 秒触发 3× 疾跑，空格三连跳前空翻。</p>
             <div class="mode-notice-actions">
               <button type="button" id="noticeToOverview" data-switch="overview">看校园全景</button>
               <button type="button" id="noticeReplayTour" data-switch="tour">重播导览</button>
@@ -802,6 +802,6 @@
   <p class="footer-disclaimer">免责声明：本页为纯公益校园留念，非学校官网、严禁商用；3D 模型据公开资料制作，与实地略有差异；图片及音乐版权归校方与原作者所有，如有不妥请联系抖音号 <a class="inline-douyin-link" href="https://v.douyin.com/U9_bz394S2k/" target="_blank" rel="noopener noreferrer" title="打开宁静De太阳族抖音主页">ningjingDetyz</a> 或点击上方「ⓘ 说明与免责」第一时间修改或删除。</p>
 </footer>
 
-<script type="module" src="app.js?v=41"></script>
+<script type="module" src="app.js?v=42"></script>
 </body>
 </html>

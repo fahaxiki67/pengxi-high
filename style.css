@@ -1,13 +1,13 @@
 @font-face {
   font-family: "PengxiSerif";
-  src: url("./fonts/pengxi-serif-sb.woff?v=34") format("woff");
+  src: url("./fonts/pengxi-serif-sb.woff?v=42") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "PengxiWenKai";
-  src: url("./fonts/pengxi-wenkai.woff?v=34") format("woff");
+  src: url("./fonts/pengxi-wenkai.woff?v=42") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -2585,7 +2585,7 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   border-radius: 9px;
   overflow: hidden;
   flex-shrink: 0;
-  background-image: url("./assets/snack/store_renders_atlas.webp?v=34");
+  background-image: url("./assets/snack/store_renders_atlas.webp?v=42");
   background-size: 200% 200%;
   background-repeat: no-repeat;
   border: 1.5px solid rgba(255, 210, 0, 0.85);
@@ -2608,7 +2608,7 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   height: 42px;
   border-radius: 8px;
   flex-shrink: 0;
-  background-image: url("./assets/snack/pack_atlas.webp?v=34");
+  background-image: url("./assets/snack/pack_atlas.webp?v=42");
   background-size: 600% 600%;
   background-repeat: no-repeat;
   border: 1px solid rgba(130, 100, 60, 0.22);

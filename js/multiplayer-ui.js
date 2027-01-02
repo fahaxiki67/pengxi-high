@@ -1,5 +1,5 @@
 // 蓬溪中学 3D 校园 · 在线同屏大厅半透明面板与快捷互动微栏（延续 v27/v28 轻量 HUD 零挡屏规范）
-import { COHORT_OPTIONS, QUICK_EMOTES } from './multiplayer.js?v=34';
+import { COHORT_OPTIONS, QUICK_EMOTES } from './multiplayer.js?v=42';
 
 function escHtml(s) {
   return String(s == null ? '' : s)

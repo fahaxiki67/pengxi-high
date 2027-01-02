@@ -552,9 +552,10 @@ export function installCampusRealismV41({
       const a = (i / totalSpots) * Math.PI * 2 + (rnd() - 0.5) * 0.09;
       const sx = pondCx + Math.cos(a) * rx;
       const sz = pondCz + Math.sin(a) * rz;
-      // 避开东颈状元桥桥台（x in [4.2..10.2]）与西畔三叠瀑布正下方
+      // 避开东颈状元桥桥台（x in [4.2..10.2]）、西畔三叠瀑布正下方以及东南观赏水景镜头廊道（防止前景巨丛芦苇遮挡视线）
       if (sx > 3.6 && sx < 10.6 && Math.abs(sz - 2.0) < 7.8) continue;
       if (sx < -10.5 && sz > 1.8 && sz < 6.8) continue;
+      const inForegroundSight = sx > -5.5 && sx < 9.5 && sz > 6.2;
 
       // 每隔两处放一丛湿润岸石（略向池内探出 0.35m，紧贴水面）
       if (i % 2 === 0) {
@@ -578,26 +579,27 @@ export function installCampusRealismV41({
         }
       }
 
-      // 尖叶水生芦苇 / 菖蒲簇（每丛 5~7 片剑形细长尖叶，向水面优雅微弯）
-      const clusterIn = 0.96 + rnd() * 0.05;
+      // 尖叶水生芦苇 / 菖蒲簇（修剪至贴水自然高度 0.42–0.84m，东南观景廊道仅留低矮点缀，绝不遮挡画面）
+      if (inForegroundSight && i % 3 !== 0) continue;
+      const clusterIn = 0.96 + rnd() * 0.04;
       const cx0 = pondCx + Math.cos(a) * rx * clusterIn;
       const cz0 = pondCz + Math.sin(a) * rz * clusterIn;
-      const blades = isMobile ? 4 : 6;
+      const blades = isMobile ? 4 : 5;
       stats.reedClusters++;
       for (let b = 0; b < blades; b++) {
         const ba = rnd() * Math.PI * 2;
-        const br = rnd() * 0.42;
-        const bh = 0.85 + rnd() * 0.82;
+        const br = rnd() * 0.28;
+        const bh = (inForegroundSight ? 0.34 : 0.46) + rnd() * (inForegroundSight ? 0.22 : 0.38);
         reedEntries.push({
           x: cx0 + Math.cos(ba) * br,
           y: 0.27,
           z: cz0 + Math.sin(ba) * br,
-          rx: (rnd() - 0.5) * 0.42,
+          rx: (rnd() - 0.5) * 0.36,
           ry: rnd() * Math.PI * 2,
-          rz: (rnd() - 0.5) * 0.42,
-          sx: 0.09 + rnd() * 0.04,
+          rz: (rnd() - 0.5) * 0.36,
+          sx: 0.052 + rnd() * 0.024,
           sy: bh,
-          sz: 0.09,
+          sz: 0.055,
           col: rnd() > 0.35 ? 0x628D52 : (rnd() > 0.5 ? 0x7AA262 : 0x4F7844),
         });
       }

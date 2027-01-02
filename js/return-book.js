@@ -1,8 +1,8 @@
-// 蓬溪中学 · 时光影集 v34「返校手记」与「童年奇遇」交互面板引擎
-// 整合 12 组数码宝贝/神奇宝贝奇遇图鉴、23 位热门动漫主角彩蛋（含樱木打篮球与越前龙马打网球）、正门全员 20 位大合影、10 处故地重游 + 毕业黄昏、怀昔园班级小菜园、本机时光信箱与漫步偏好
-import { createPengxiReturnScene, GARDEN_POS, GARDEN_CROPS } from './return-scene.js?v=34';
-import { createCampusSounds } from './return-sounds.js?v=34';
-import { CHILDHOOD_STORAGE_KEY } from './childhood-mascots.js?v=34';
+// 蓬溪中学 · 时光影集 v42「返校手记」与「童年奇遇」交互面板引擎（路上零显名版权合规版）
+// 保留全校 3D 校园童年伙伴巡游与球场活动本体，取消漫步靠近时显示真实动漫/IP 角色名与作品名
+import { createPengxiReturnScene, GARDEN_POS, GARDEN_CROPS } from './return-scene.js?v=42';
+import { createCampusSounds } from './return-sounds.js?v=42';
+import { CHILDHOOD_STORAGE_KEY } from './childhood-mascots.js?v=42';
 
 const STORAGE_KEY = 'pengxi_return_book_v1';
 const GRAD_EGG_QUOTE = '那年凤凰山下的风很轻，我们以为暑假很长，以为永远都不会长大。';
@@ -33,11 +33,66 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
+// 中性原创校园称呼映射（彻底规避真实动漫角色名与作品名露出）
+const NEUTRAL_ANIME_MAP = {
+  luffy:     { label: '草帽探险少年',     tag: '校园漫步', lines: ['「这座背靠凤凰山的学校真宽敞，走，顺着石梯一路逛上去！」', '「闻到山顶食堂飘来的香味了，一起上去看看吧！」'] },
+  doraemon:  { label: '蓝白圆滚伙伴',     tag: '校园漫步', lines: ['「要不要站在凤凰山顶俯瞰整个蓬溪城，再去街对面逛逛小店？」', '「随时推开记忆之门，都能回到盛夏的凤凰山下呀。」'] },
+  nobita:    { label: '眼镜慢步同学',     tag: '校园漫步', lines: ['「蓬溪中学的四级台地大石梯爬起来真有成就感呀！」', '「午休去怀昔园状元桥吹吹风，风景特别舒服。」'] },
+  shinchan:  { label: '调皮红衣小同学',   tag: '校园漫步', lines: ['「学苑路对面的小超市里藏着好多童年小零食呢！」', '「今天也要在凤凰山下开开心心逛校园哦～」'] },
+  naruto:    { label: '橙衣冲刺少年',     tag: '校园漫步', lines: ['「顺着文昌大石梯一路飞奔上去，浑身都充满干劲！」', '「沿着跪象路林荫道来一场畅快慢跑吧！」'] },
+  sasuke:    { label: '深蓝冷静同学',     tag: '校园漫步', lines: ['「文昌大楼前的林荫道安静又清爽，很适合早读前静静走走。」', '「傍晚黄昏的凤凰山轮廓，值得驻足多看一会儿。」'] },
+  conan:     { label: '领结小侦探',       tag: '校园漫步', lines: ['「从 1014 年北宋学宫到 1924 年创办中学，勤政楼校史馆珍藏着百年故事。」', '「校园里还藏着 10 位楼前向导和 18 件纪念物，你能全找齐吗？」'] },
+  goku:      { label: '橙衣晨练少年',     tag: '校园漫步', lines: ['「这四级台地斜坡练体能真不错，球场和操场都超热闹！」', '「练完一圈肚子好饿，山顶食堂今晚有什么好菜呢？」'] },
+  ultraman:  { label: '银红高个守护者',   tag: '校园漫步', lines: ['「守护凤凰山下的宁静校园，愿每位蓬中学子心怀微光！」', '「马鞍波浪体育馆的银白屋顶，在阳光下格外耀眼。」'] },
+  go_seiba:  { label: '蓝帽飞驰少年',     tag: '校园漫步', lines: ['「跪象路北环这条 90 米笔直大道，跑起来带风的感觉太爽了！」', '「一口气冲到天象馆门口吧！」'] },
+  retsu:     { label: '红帽弯道少年',     tag: '校园漫步', lines: ['「前方斜坡弯道稳住节奏，林荫道上并肩奔跑就是最快乐的放学时光！」', '「慢一点也能看清沿途凤凰山的青翠山色。」'] },
+  saitama:   { label: '披风晨跑达人',     tag: '校园漫步', lines: ['「每天坚持顺着蓬中四级台地爬坡晨跑，体能不知不觉就变强了。」', '「顺路去学苑路对面逛一圈，看看今天有什么实惠零食。」'] },
+  tanjiro:   { label: '格纹暖心少年',     tag: '校园漫步', lines: ['「这里的空气里有淡淡的草木香和粉笔味，是一座很温柔的校园呢。」', '「无论台阶多陡，调整好呼吸一步步向上，一定能走到山顶！」'] },
+  nezuko:    { label: '粉衣乖巧妹妹',     tag: '校园漫步', lines: ['「春樱飘花和冬雪夜景的时候，在暖黄路灯下慢慢散步最惬意了。」', '「静静陪着伙伴走过林荫道，感受凤凰山下的微风。」'] },
+  yugi:      { label: '星芒校服同学',     tag: '校园漫步', lines: ['「只要相信彼此的羁绊与回忆，重返母校的每一次相遇都很珍贵。」', '「明谦楼和文杰楼之间那座明黄弧面楼梯塔，辨识度十足。」'] },
+  edward:    { label: '红披风实验迷',     tag: '校园漫步', lines: ['「明谦文杰实验楼里的物理化学课，充满探索与发现的乐趣！」', '「那边四片红绿篮球场上，大家正热火朝天打着球呢。」'] },
+  alphonse:  { label: '银甲大个伙伴',     tag: '校园漫步', lines: ['「刚才在沁馨苑食堂门口看到一只超可爱的校园橘猫呢！」', '「吹着四级高台的清风，整个校园一览无余。」'] },
+  inuyasha:  { label: '红衣林荫少年',     tag: '校园漫步', lines: ['「凤凰山林海里的风吹过来，满是清新的草木气息。」', '「怀昔园里那座红砖微缩老校门很有年代韵味。」'] },
+  kagome:    { label: '绿裙逛园同学',     tag: '校园漫步', lines: ['「一起去怀昔园状元桥边看看锦鲤和池水倒影吧！」', '「走在林荫道上，就像回到自己中学时代的放学傍晚。」'] },
+  maoxing:   { label: '食堂蓝衣小厨',     tag: '校园漫步', lines: ['「全校海拔最高的沁馨苑食堂，飘着最抚慰人心的川味烟火气！」', '「爬完书案路大长坡来一碗热腾腾的盖饭，幸福感满满。」'] },
+  ash:       { label: '红帽旅途少年',     tag: '校园漫步', lines: ['「放学后的三苑宿舍大道安静又明亮，最适合和朋友边走边聊！」', '「逛完四级台地，记得去正门广场拍张纪念明信片呀。」'] },
+  sakuragi:  { label: '球场红发前锋',     tag: '🏀 球场实战', lines: ['「下课铃一响，这四片红绿室外篮球场就是最热血的主场！」', '「抢下篮板、干拔跳投，青春永远热火朝天！」'] },
+  ryoma:     { label: '网球压帽少年',     tag: '🎾 网球实战', lines: ['「400 米大操场南端红塑胶区视野开阔，放学刚好加练底线抽击。」', '「迎着金色晚风挥拍，每一球都清脆有力！」'] },
+};
+
+const NEUTRAL_ENTRY_MAP = {
+  pk_pikachu:    { label: '广场明黄小宠',   badge: '正门迎宾小伙伴' },
+  pk_charmander: { label: '门店暖橘小宠',   badge: '街角活力小伙伴' },
+  pk_bulbasaur:  { label: '菜园绿芽小宠',   badge: '小菜园护花伙伴' },
+  pk_squirtle:   { label: '池畔浅蓝小宠',   badge: '跪象池畔小伙伴' },
+  pair_tai:      { label: '德才广场童年搭档', badge: '校园童年伙伴' },
+  pair_matt:     { label: '勤政坪童年搭档',   badge: '校园童年伙伴' },
+  pair_sora:     { label: '文昌坪童年搭档',   badge: '校园童年伙伴' },
+  pair_izzy:     { label: '书案路童年搭档',   badge: '校园童年伙伴' },
+  pair_mimi:     { label: '实验楼童年搭档',   badge: '校园童年伙伴' },
+  pair_joe:      { label: '沁馨高台童年搭档', badge: '校园童年伙伴' },
+  pair_tk:       { label: '体育馆童年搭档',   badge: '校园童年伙伴' },
+  pair_kari:     { label: '田径场童年搭档',   badge: '校园童年伙伴' },
+};
+
+function neutralAnimeInfo(id, def = {}) {
+  const m = NEUTRAL_ANIME_MAP[id];
+  if (m) return m;
+  return {
+    label: '校园童年伙伴',
+    tag: def.role === 'bball' ? '🏀 球场实战' : (def.role === 'tennis' ? '🎾 网球实战' : '校园漫步'),
+    lines: ['「在凤凰山下的蓬溪中学偶遇童年伙伴，一起静静逛逛校园吧。」'],
+  };
+}
+
 function entryName(u) {
-  return u.kind === 'digimon' ? `${u.meta.kidName} & ${u.meta.monName}` : u.meta.name;
+  const m = u && NEUTRAL_ENTRY_MAP[u.id];
+  if (m) return m.label;
+  return u && u.zone ? `${u.zone}童年伙伴` : '校园童年伙伴';
 }
 function entryBadge(u) {
-  return u.kind === 'digimon' ? `${u.meta.crest}搭档 · ${u.zone}` : `${u.meta.title} · ${u.zone}`;
+  const m = u && NEUTRAL_ENTRY_MAP[u.id];
+  return `${m ? m.badge : '校园童年伙伴'} · ${u ? u.zone : '蓬溪中学'}`;
 }
 
 export function installPengxiReturnBook(ctx) {
@@ -203,7 +258,11 @@ export function installPengxiReturnBook(ctx) {
     markSeen(u.id);
     activeCardEntry = u;
     const isFollowing = sceneApi.getStats().followingId === u.id;
-    const line = u.meta.lines[u.lineIdx % u.meta.lines.length];
+    const neutralLines = [
+      `「在${u.zone || '蓬溪中学'}的林荫道上偶遇童年小伙伴，陪你一起慢慢重走母校。」`,
+      '「凤凰山下的微风真轻，放学后的校园总让人格外怀念。」',
+    ];
+    const line = neutralLines[(u.lineIdx || 0) % neutralLines.length];
     chCard.innerHTML = `
       <div class="cc-head">
         <div>
@@ -217,36 +276,14 @@ export function installPengxiReturnBook(ctx) {
         <button type="button" class="cc-btn cc-warm" data-cc="follow">${isFollowing ? '👋 挥手道别' : '🚶 一起逛一截'}</button>
         <button type="button" class="cc-btn cc-green" data-cc="photo">📷 并肩拍合影</button>
         <button type="button" class="cc-btn" data-cc="next">💬 再聊一句</button>
-        <button type="button" class="cc-btn" data-cc="dex">🌟 图鉴 ${state.seen.length}/12</button>
+        <button type="button" class="cc-btn" data-cc="dex">🌟 伙伴 ${state.seen.length}/12</button>
       </div>`;
     chCard.hidden = false;
   }
 
   function renderAnimeCard(actor) {
-    if (!actor || !actor.def) { closeCard(); return; }
-    activeCardEntry = null;
-    activeAnimeActor = actor;
-    markAnimeSeen(actor.def.id);
-    const lines = Array.isArray(actor.def.lines) && actor.def.lines.length
-      ? actor.def.lines
-      : [`「在蓬溪中学遇见 ${actor.def.name}！一起在凤凰山下逛逛校园吧。」`];
-    const line = lines[(actor.lineIdx || 0) % lines.length];
-    const roleTag = actor.def.role === 'bball' ? '🏀 球场实战' : (actor.def.role === 'tennis' ? '🎾 网球实战' : '🎬 校园漫步');
-    chCard.innerHTML = `
-      <div class="cc-head">
-        <div>
-          <span class="cc-badge">${esc(actor.def.series)} · ${esc(actor.def.place)} · ${roleTag}</span>
-          <strong class="cc-name">${esc(actor.def.name)}</strong>
-        </div>
-        <button type="button" class="cc-close" data-cc="close" aria-label="收起对话">✕</button>
-      </div>
-      <p class="cc-line">${esc(line)}</p>
-      <div class="cc-actions">
-        <button type="button" class="cc-btn cc-green" data-cc="animeShot">🪪 拍纪念明信片</button>
-        <button type="button" class="cc-btn" data-cc="next">💬 再聊一句</button>
-        <button type="button" class="cc-btn" data-cc="dex">🎬 动漫图鉴 ${state.seenAnime.length}/23</button>
-      </div>`;
-    chCard.hidden = false;
+    // P0 版权合规：漫步路上不再弹出任何动漫人物名/作品名对话卡
+    closeCard();
   }
 
   function renderPhotoBar() {
@@ -281,7 +318,7 @@ export function installPengxiReturnBook(ctx) {
     }
     sceneApi.enterEggModal();
     renderPhotoBar();
-    showToast('🎉 全员 20 位数码宝贝、神奇宝贝与红白精灵球已在正门德才广场列队等你合影！', 3400);
+    showToast('🎉 全员 20 位校园童年伙伴已在正门德才广场列队等你合影！', 3400);
   }
 
   function exitAllPhotoStates() {
@@ -307,18 +344,17 @@ export function installPengxiReturnBook(ctx) {
         renderCard(activeCardEntry);
       }
     } else if (act === 'animeShot' && activeAnimeActor) {
-      const name = activeAnimeActor.def.name;
       const place = activeAnimeActor.def.place;
       closeCard();
-      openPostcard(true, { customQuote: `在蓬溪中学${place}偶遇${name}，把这份热烈的童年记忆珍藏进盛夏。` });
+      openPostcard(true, { customQuote: `在蓬溪中学${place}偶遇童年伙伴，把这份热烈的盛夏记忆珍藏下来。` });
     } else if (act === 'follow' && activeCardEntry) {
       const curId = sceneApi.getStats().followingId;
       if (curId === activeCardEntry.id) {
         sceneApi.stopFollow();
-        showToast(`👋 已和 ${entryName(activeCardEntry)} 挥手道别`);
+        showToast(`👋 已和${entryName(activeCardEntry)}挥手道别`);
       } else {
         sceneApi.startFollow(activeCardEntry.id);
-        showToast(activeCardEntry.meta.followLine || `${entryName(activeCardEntry)} 陪你一起逛蓬中～`, 3000);
+        showToast(`${entryName(activeCardEntry)}陪你一起逛蓬中～`, 3000);
       }
       renderCard(activeCardEntry);
     } else if (act === 'photo') {
@@ -343,9 +379,7 @@ export function installPengxiReturnBook(ctx) {
     } else if (act === 'eggShot') {
       openPostcard(true, { customQuote: GRAD_EGG_QUOTE });
     } else if (act === 'pairShot') {
-      const st = sceneApi.getStats();
-      const u = sceneApi.getEntries().find((x) => x.id === st.photoId);
-      openPostcard(true, { customQuote: u?.meta?.photoQuote || '在蓬溪中学遇见童年伙伴，留下这张盛夏合影。' });
+      openPostcard(true, { customQuote: '在蓬溪中学遇见童年伙伴，留下这张盛夏合影。' });
     } else if (act === 'exit') {
       exitAllPhotoStates();
     }
@@ -384,8 +418,8 @@ export function installPengxiReturnBook(ctx) {
       bodyEl.innerHTML = `
         <div class="rb-hero-banner">
           <div>
-            <strong>✨ 蓬中童年奇遇（全校共 43 位：数码/神奇宝贝 ${state.seen.length}/12 组 · 动漫主角 ${state.seenAnime.length}/${animeList.length || 23} 位）</strong>
-            <p>23 位热门动漫主角（含樱木花道打篮球、越前龙马打网球与四驱兄弟飙车）、8 组初代数码宝贝与 4 位神奇宝贝齐聚蓬中四级台地。</p>
+            <strong>✨ 蓬中童年奇遇（全校共 43 位校园童年伙伴 · 静默陪伴漫步）</strong>
+            <p>四级台地各处散落着球场队友、林荫漫步伙伴与校园萌宠，漫步路过静默相伴不弹名签，随时可一键前往打卡或拍摄毕业合影。</p>
           </div>
           <div class="rb-hero-btns">
             <button type="button" class="rb-btn rb-primary" data-rb="fullEgg">🎉 正门全员 20 位大合影</button>
@@ -393,14 +427,15 @@ export function installPengxiReturnBook(ctx) {
           </div>
         </div>
         ${animeList.length ? `
-        <h4 class="rb-sec-title">🎬 热门动漫主角校园彩蛋（${animeList.length} 位 · 含樱木打篮球 & 越前龙马打网球）</h4>
+        <h4 class="rb-sec-title">🎬 校园球场与林荫道伙伴（${animeList.length} 位）</h4>
         <div class="rb-grid">
           ${animeList.map((a) => {
             const met = state.seenAnime.includes(a.id);
-            const tag = a.role === 'bball' ? '🏀 球场实战' : (a.role === 'tennis' ? '🎾 网球实战' : (met ? '✓ 已偶遇' : esc(a.series)));
+            const info = neutralAnimeInfo(a.id, a);
+            const tag = a.role === 'bball' ? '🏀 球场实战' : (a.role === 'tennis' ? '🎾 网球实战' : (met ? '✓ 已到访' : info.tag));
             return `<div class="rb-card ${met ? 'met' : ''}">
-              <div class="rb-card-top"><strong>${esc(a.name)}</strong><span>${tag}</span></div>
-              <div class="rb-card-sub">${esc(a.series)} · ${esc(a.place)}</div>
+              <div class="rb-card-top"><strong>${esc(info.label)}</strong><span>${tag}</span></div>
+              <div class="rb-card-sub">${esc(a.place)}</div>
               <div class="rb-card-btns">
                 <button type="button" class="rb-mini" data-rb="gotoAnime" data-id="${esc(a.id)}">⚡ 前往</button>
                 <button type="button" class="rb-mini" data-rb="navAnime" data-id="${esc(a.id)}">🧭 导航</button>
@@ -408,14 +443,14 @@ export function installPengxiReturnBook(ctx) {
             </div>`;
           }).join('')}
         </div>` : ''}
-        <h4 class="rb-sec-title">⚡ 初代神奇宝贝与精灵球（4 位）</h4>
+        <h4 class="rb-sec-title">⚡ 校园角落守护小宠（4 位）</h4>
         <div class="rb-grid">
           ${pokes.map((u) => {
             const met = state.seen.includes(u.id);
             const isF = st.followingId === u.id;
             return `<div class="rb-card ${met ? 'met' : ''}">
-              <div class="rb-card-top"><strong>${esc(u.meta.name)}</strong><span>${met ? '✓ 已偶遇' : '待偶遇'}</span></div>
-              <div class="rb-card-sub">${esc(u.meta.title)} · ${esc(u.zone)}</div>
+              <div class="rb-card-top"><strong>${esc(entryName(u))}</strong><span>${met ? '✓ 已到访' : '静默守候'}</span></div>
+              <div class="rb-card-sub">${esc(entryBadge(u))}</div>
               <div class="rb-card-btns">
                 <button type="button" class="rb-mini" data-rb="gotoEntry" data-id="${esc(u.id)}">⚡ 前往</button>
                 <button type="button" class="rb-mini" data-rb="navEntry" data-id="${esc(u.id)}">🧭 导航</button>
@@ -424,13 +459,13 @@ export function installPengxiReturnBook(ctx) {
             </div>`;
           }).join('')}
         </div>
-        <h4 class="rb-sec-title">🔥 初代数码宝贝 · 八组被选召的伙伴（16 位）</h4>
+        <h4 class="rb-sec-title">🔥 四级台地巡游搭档（8 组 · 16 位）</h4>
         <div class="rb-grid">
           ${digis.map((u) => {
             const met = state.seen.includes(u.id);
             const isF = st.followingId === u.id;
             return `<div class="rb-card ${met ? 'met' : ''}">
-              <div class="rb-card-top"><strong>${esc(u.meta.kidName)} & ${esc(u.meta.monName)}</strong><span>${met ? '✓ 已偶遇' : esc(u.meta.crest)}</span></div>
+              <div class="rb-card-top"><strong>${esc(entryName(u))}</strong><span>${met ? '✓ 已到访' : '巡游中'}</span></div>
               <div class="rb-card-sub">巡游片区：${esc(u.zone)}</div>
               <div class="rb-card-btns">
                 <button type="button" class="rb-mini" data-rb="gotoEntry" data-id="${esc(u.id)}">⚡ 前往</button>
@@ -538,20 +573,20 @@ export function installPengxiReturnBook(ctx) {
         <div class="rb-pref-list">
           <div class="rb-pref-row">
             <div>
-              <strong>✨ 童年奇遇（43 位童年与热门动漫主角）</strong>
-              <p>开启后可在四级台地偶遇 23 位热门动漫主角（含樱木打篮球、越前龙马打网球）、16 位数码宝贝与 4 位神奇宝贝，关闭即恢复纯粹写实校园。</p>
+              <strong>✨ 童年奇遇（43 位校园童年伙伴）</strong>
+              <p>开启后可在四级台地偶遇 43 位静默陪伴的校园童年伙伴（含球场互动与林荫漫步），关闭即恢复纯粹写实校园。</p>
             </div>
             <button type="button" class="rb-btn ${state.fantasy ? 'rb-primary' : ''}" data-rb="toggleFantasy">${state.fantasy ? '已开启' : '已关闭'}</button>
           </div>
           <div class="rb-pref-row">
             <div>
               <strong>🚶 漫步步速三档切换</strong>
-              <p>慢逛档（1×）不误触冲刺，适合拍照与逛街；轻快档（2×）与火影档（3×）适合快速翻越四级台地。</p>
+              <p>慢逛档（1×）不误触冲刺，适合拍照与逛街；轻快档（2×）与疾跑档（3×）适合快速翻越四级台地。</p>
             </div>
             <div class="rb-seg">
               <button type="button" class="${spd === 1 ? 'active' : ''}" data-rb="speed" data-val="1">🚶 慢逛 1×</button>
               <button type="button" class="${spd === 2 ? 'active' : ''}" data-rb="speed" data-val="2">🏃 轻快 2×</button>
-              <button type="button" class="${spd === 3 ? 'active' : ''}" data-rb="speed" data-val="3">⚡ 火影 3×</button>
+              <button type="button" class="${spd === 3 ? 'active' : ''}" data-rb="speed" data-val="3">⚡ 疾跑 3×</button>
             </div>
           </div>
           <div class="rb-pref-row">
@@ -563,8 +598,8 @@ export function installPengxiReturnBook(ctx) {
           </div>
           <div class="rb-pref-row">
             <div>
-              <strong>🍃 校园环境轻音（夏蝉 / 球场 / 池水 / 微风）</strong>
-              <p>纯 WebAudio 实时合成的轻柔氛围声，自动跟随页面顶部静音按钮。</p>
+              <strong>🎧 蓬中立体空间声景（飞瀑 / 操场 / 早读电铃 / 凤凰山林涛 / 室内隔音）</strong>
+              <p>纯 WebAudio 实时合成的立体空间氛围与分材质脚步声，严格跟随页面顶部静音按钮。</p>
             </div>
             <button type="button" class="rb-btn ${sounds.enabled ? 'rb-primary' : ''}" data-rb="toggleSound">${sounds.enabled ? '已开启' : '已关闭'}</button>
           </div>
@@ -616,7 +651,7 @@ export function installPengxiReturnBook(ctx) {
     if (act === 'toggleFantasy') {
       sceneApi.setFantasy(!state.fantasy);
       if (animeCameosApi) animeCameosApi.setEnabled(state.fantasy);
-      saveState(state.fantasy ? '✨ 已开启童年奇遇，43 位动漫与童年伙伴回到校园！' : '已关闭童年奇遇，恢复纯粹写实蓬溪中学。');
+      saveState(state.fantasy ? '✨ 已开启童年奇遇，43 位校园童年伙伴回到校园！' : '已关闭童年奇遇，恢复纯粹写实蓬溪中学。');
       syncMenuButtons();
       renderTab();
       return;
@@ -657,7 +692,8 @@ export function installPengxiReturnBook(ctx) {
       const lookYaw = Math.atan2(info.x - tx, info.z - tz);
       enterWalkAndTeleport(tx, tz, lookYaw);
       markAnimeSeen(def.id);
-      showToast(`🎬 已来到${def.place}，眼前就是 ${def.name}（${def.series}）！`, 3400);
+      const nInfo = neutralAnimeInfo(def.id, def);
+      showToast(`🎬 已来到${def.place}，眼前就是${nInfo.label}！`, 3200);
       return;
     }
     if (act === 'navAnime') {
@@ -671,7 +707,8 @@ export function installPengxiReturnBook(ctx) {
       }
       closeModal();
       if (!isWalkOn()) enterWalkAndTeleport(112, -41, -Math.PI / 2);
-      setActiveNav({ name: `${info.actor.def.name}（${info.actor.def.place}）`, tx: info.x, tz: info.z });
+      const nInfo = neutralAnimeInfo(info.actor.def.id, info.actor.def);
+      setActiveNav({ name: `${nInfo.label}（${info.actor.def.place}）`, tx: info.x, tz: info.z });
       return;
     }
     if (act === 'gotoEntry') {
@@ -744,7 +781,7 @@ export function installPengxiReturnBook(ctx) {
       closeModal();
       exitAllPhotoStates();
       enterWalkAndTeleport(GARDEN_POS.x + 3.6, GARDEN_POS.z, -Math.PI / 2);
-      showToast('🌱 来到怀昔园南侧班级小菜园，妙蛙种子就在一旁照看花箱呢！', 3200);
+      showToast('🌱 来到怀昔园南侧班级小菜园，绿芽小宠就在一旁照看花箱呢！', 3200);
       return;
     }
     if (act === 'saveClassName') {
@@ -812,7 +849,7 @@ export function installPengxiReturnBook(ctx) {
     if (act === 'speed') {
       const val = Number(btn.dataset.val) || 1;
       setSpeedTier(val);
-      saveState(`已切换漫步步速至 ${val === 1 ? '慢逛 1×' : (val === 2 ? '轻快 2×' : '火影 3×')}`);
+      saveState(`已切换漫步步速至 ${val === 1 ? '慢逛 1×' : (val === 2 ? '轻快 2×' : '疾跑 3×')}`);
       renderTab();
       return;
     }
@@ -850,7 +887,10 @@ export function installPengxiReturnBook(ctx) {
     sceneApi.update(dt, nowSec);
     const wp = getWalkPos();
     if (isWalkOn()) {
-      sounds.update(wp.x, wp.z, getWeather());
+      const inIndoor = typeof ctx.isIndoor === 'function' ? ctx.isIndoor(wp.x, wp.z) : false;
+      const simMin = typeof ctx.getSimMin === 'function' ? ctx.getSimMin() : 600;
+      const yaw = typeof getWalkYaw === 'function' ? getWalkYaw() : 0;
+      sounds.update(wp.x, wp.z, getWeather(), { yaw, isIndoor: inIndoor, simMin });
     } else {
       sounds.stop();
     }
@@ -864,8 +904,8 @@ export function installPengxiReturnBook(ctx) {
 
     if (++nearTick % 6 !== 0) return;
     const near = sceneApi.getNearby(wp);
-    const animeNear = animeCameosApi && state.fantasy ? animeCameosApi.getNearby(wp, 5.6) : null;
-    near.animeActor = animeNear ? animeNear.actor : null;
+    // P0 版权合规：漫步路上静默记录路过，绝不弹出任何动漫/童年角色姓名胶囊或带IP名对话卡
+    near.animeActor = null;
     lastNear = near;
 
     if (near.eggModal || near.photoActive) {
@@ -877,28 +917,15 @@ export function installPengxiReturnBook(ctx) {
         closeCard();
       }
     }
-    if (activeAnimeActor && near.animeActor !== activeAnimeActor) {
-      const ap = activeAnimeActor.built?.root?.position;
-      if (!ap || Math.hypot(wp.x - ap.x, wp.z - ap.z) > 10.5) {
-        closeCard();
-      }
-    }
+    if (activeAnimeActor) closeCard();
 
-    if (near.entry) {
-      chPill.dataset.mode = 'entry';
-      chPill.innerHTML = `<span class="bang-dot">✨</span><span>遇见 ${esc(entryName(near.entry))} · 聊聊 / 合影</span>`;
-      chPill.hidden = false;
-    } else if (near.animeActor) {
-      chPill.dataset.mode = 'anime';
-      chPill.innerHTML = `<span class="bang-dot">🎬</span><span>遇见 ${esc(near.animeActor.def.name)}（${esc(near.animeActor.def.series)}） · 聊聊</span>`;
-      chPill.hidden = false;
-    } else if (near.nearGarden) {
+    if (near.nearGarden) {
       chPill.dataset.mode = 'garden';
       chPill.innerHTML = `<span class="bang-dot">🌱</span><span>怀昔园班级小菜园 · 浇水 / 种花</span>`;
       chPill.hidden = false;
     } else if (near.nearEgg && state.fantasy) {
       chPill.dataset.mode = 'egg';
-      chPill.innerHTML = `<span class="bang-dot">🎉</span><span>正门德才广场 · 全员 20 位毕业大合影</span>`;
+      chPill.innerHTML = `<span class="bang-dot">🎉</span><span>正门德才广场 · 童年伙伴毕业大合影</span>`;
       chPill.hidden = false;
     } else if (near.following) {
       chPill.dataset.mode = 'follow';

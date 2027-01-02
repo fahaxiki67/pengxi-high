@@ -5,7 +5,7 @@
 //   - 点击任意角色技能按钮（含终极绝招）→ 立即单人实景演示该角色的真实专属 3D 绝招攻击！
 
 import * as T from 'three';
-import { evaluateMatchup, getPowerTier } from './roster.js?v=40';
+import { evaluateMatchup, getPowerTier } from './roster.js?v=42';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (x) => { const c = clamp(x); return c * c * (3 - 2 * c); };

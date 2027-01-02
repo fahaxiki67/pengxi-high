@@ -1,11 +1,17 @@
-import { installDuel } from './js/duel/index.js?v=40';
+import { installDuel } from './js/duel/index.js?v=42';
 import {
   buildRealismLeafTexture,
   buildRealismCanopyGeo,
   installCampusRealismV41,
-} from './js/realism-v41.js?v=41';
-import { buildingLOD } from './js/building-lod.js?v=34';
-import { batchCampus } from './js/campus-batches.js?v=34';
+} from './js/realism-v41.js?v=42';
+import {
+  computeLightingV42,
+  updateWalkShadowSnapped,
+  createWalkCameraSpringArm,
+  installLightingAndAtmosphereV42,
+} from './js/lighting-v42.js?v=42';
+import { buildingLOD } from './js/building-lod.js?v=42';
+import { batchCampus } from './js/campus-batches.js?v=42';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -13,24 +19,29 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=34';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=34';
-import { createAlumniWallController } from './js/alumni-wall.js?v=34';
-import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=34';
-import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/multiplayer.js?v=34';
-import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=34';
-import { PengxiSnackShopSystem } from './js/snack-shop.js?v=34';
-import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ZONE_MAP, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=34';
-import { PengxiHospitalSystem, HOSPITAL_BOUNDS, STUDENT_TREATMENTS } from './js/pokemon-hospital.js?v=38';
-import { PlaygroundPokeballsSystem, PLAYGROUND_POKEBALL_SPOTS } from './js/legendary-balls.js?v=40';
-import { installPengxiReturnBook } from './js/return-book.js?v=34';
-import { PengxiAnimeCameos } from './js/anime-cameos.js?v=34';
+} from './js/people.js?v=42';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=42';
+import { createAlumniWallController } from './js/alumni-wall.js?v=42';
+import { openContributeModal, closeContributeModal, copyPlainText, DOUYIN_HANDLE } from './js/contribute.js?v=42';
+import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/multiplayer.js?v=42';
+import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=42';
+import { PengxiSnackShopSystem } from './js/snack-shop.js?v=42';
+import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ZONE_MAP, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=42';
+import { PengxiHospitalSystem, HOSPITAL_BOUNDS, STUDENT_TREATMENTS } from './js/pokemon-hospital.js?v=42';
+import { PlaygroundPokeballsSystem, PLAYGROUND_POKEBALL_SPOTS } from './js/legendary-balls.js?v=42';
+import { installPengxiReturnBook } from './js/return-book.js?v=42';
+import { PengxiAnimeCameos } from './js/anime-cameos.js?v=42';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 let hospitalSys = null;
 let legendaryBalls = null;
 let realismV41 = null;
+let lightingV42 = null;
+let walkCamSpringArm = null;
+let lastLightingState = null;
+let lastShadowBounds = { frustumHalf: 310, span: 620, texelStep: 0 };
+let lastWalkStepHalf = 0;
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -251,7 +262,7 @@ function buildHistoryGallery() {
   list.forEach((p, i) => grid.appendChild(photoCard(p, list, i)));
 }
 
-fetch('data.json?v=34').then((r) => r.json()).then((data) => {
+fetch('data.json?v=42').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   const badge = $('.btn-badge');
   if (badge) { badge.textContent = `${PHOTOS.length} 幅实拍`; badge.title = `收录 ${PHOTOS.length} 幅校园实拍、历史老照与平面图`; }
@@ -408,7 +419,10 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const MAT = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.88, ...o });
 
 const teachingWinMats = [];
+const teachingWinBatches = [[], [], []];
 const dormWinMats = [];
+const canopyObstructions = [];
+const signWashTargets = [];
 const lampMats = [];
 const lampHalos = [];
 const lampLights = [];
@@ -656,9 +670,25 @@ const hillSeasonMats = {
   winter: [0xE4ECF4, 0xDCE6F0, 0xD2DFEC, 0xC8D7E6].map((c) => tagMat(MAT(c, { roughness: 0.92 }), 'hill')),
 };
 const hillMeshes = [];
-const snowMat = MAT(0xF6F9FC, { roughness: 0.90, metalness: 0.02 });
-const snowSoftMat = MAT(0xEFF5FA, { roughness: 0.92, transparent: true, opacity: 0.90 });
-const snowCapGeo = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.44);
+const snowMat = MAT(0xF2F6FA, { roughness: 0.93, metalness: 0.02 });
+const snowSoftMat = MAT(0xEAF2FA, { roughness: 0.96, metalness: 0.01, transparent: true, opacity: 0.64 });
+// v42 柔化树顶落雪：有机起伏边缘与柔和薄覆顶面（彻底消除生硬白奶油盖帽感，同时保持 snow-audit 100% 兼容）
+const snowCapGeo = (() => {
+  const g = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI * 0.42);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const rXZ = Math.hypot(x, z);
+    const ang = Math.atan2(z, x);
+    // 多频柔和波浪轮廓：外沿自然散落参差，顶面轻起伏贴合真枝叶冠层
+    const lobe = 0.84 + 0.15 * Math.sin(ang * 5.0 + 0.6) + 0.09 * Math.cos(ang * 8.0 - 0.5) + 0.05 * Math.sin(ang * 3.0);
+    const edgeDrop = Math.pow(rXZ, 1.45) * 0.22;
+    pos.setXYZ(i, x * lobe * 0.93, y * (0.58 + 0.08 * Math.cos(ang * 4.0)) - edgeDrop, z * lobe * 0.93);
+  }
+  pos.needsUpdate = true;
+  g.computeVertexNormals();
+  return g;
+})();
 const coneSnowGeo = new THREE.ConeGeometry(1.18, 1.45, 7);
 
 function addSnowMesh(parent, geo, x, y, z, { rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, mat = snowMat } = {}) {
@@ -1035,11 +1065,27 @@ function addSolidStairs(parent, { x, z, baseY = GROUND_Y, width, steps, totalH, 
   }
 }
 
-// 写实建筑立面纹理（按签名去重缓存 + 分通道分级分辨率，画质更细腻、显存直降 95%+ 防手机闪退！）
+// 写实建筑立面纹理（按签名去重缓存 + 分通道分级分辨率 + 22:00 分批熄灯共享贴图零增纹理！）
 const facadeMatCache = new Map();
-function makeFacadeMat({ floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1', stripe = '#B66A58', stripeH = 0.28, kind = 'teaching', ac = true }) {
+const facadeBatchCache = new Map();
+function makeFacadeMat({ floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1', stripe = '#B66A58', stripeH = 0.28, kind = 'teaching', ac = true, nightBatch = 1 }) {
   const cacheKey = `${floors}|${cols}|${wall}|${win}|${stripe || ''}|${stripeH}|${kind}|${ac ? 1 : 0}`;
-  if (facadeMatCache.has(cacheKey)) return facadeMatCache.get(cacheKey);
+  const batchIdx = Math.max(0, Math.min(2, Number(nightBatch) || 0));
+  const batchKey = kind === 'teaching' ? `${cacheKey}|b${batchIdx}` : cacheKey;
+  if (facadeBatchCache.has(batchKey)) return facadeBatchCache.get(batchKey);
+  if (facadeMatCache.has(cacheKey)) {
+    const base = facadeMatCache.get(cacheKey);
+    if (kind === 'teaching') {
+      // 克隆材质共享同一套 WebGL Texture 引用（严格 +0 新增纹理），实现 22:00 逐栋分批熄灯
+      const cloned = base.clone();
+      facadeBatchCache.set(batchKey, cloned);
+      teachingWinMats.push(cloned);
+      teachingWinBatches[batchIdx].push(cloned);
+      return cloned;
+    }
+    facadeBatchCache.set(batchKey, base);
+    return base;
+  }
   const draw = (mode) => {
     const isEmissive = mode === 'emissive', isRough = mode === 'rough', isBump = mode === 'bump';
     const W = 512, H = 256;
@@ -1183,8 +1229,13 @@ function makeFacadeMat({ floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1
   }
   const mat = new THREE.MeshStandardMaterial(matOpts);
   facadeMatCache.set(cacheKey, mat);
-  if (kind === 'teaching') teachingWinMats.push(mat);
-  else if (kind === 'dorm') dormWinMats.push(mat);
+  facadeBatchCache.set(batchKey, mat);
+  if (kind === 'teaching') {
+    teachingWinMats.push(mat);
+    teachingWinBatches[batchIdx].push(mat);
+  } else if (kind === 'dorm') {
+    dormWinMats.push(mat);
+  }
   return mat;
 }
 
@@ -1450,6 +1501,7 @@ function tree(p, x, z, o = {}) {
   addCluster(0, th + r * 0.72, 0, r, sy, true);
   addCluster(r * 0.46, th + r * 0.50, r * 0.28, r * 0.64, 0.82, false);
   addCluster(-r * 0.38, th + r * 0.56, -r * 0.26, r * 0.56, 0.84, false);
+  canopyObstructions.push({ x: root.x, y: (o.baseY ?? GROUND_Y) + th + r * 0.65, z: root.z, r: r * 1.18 });
   if (keepInWinter) {
     addSnowMesh(g, snowCapGeo, 0, th + r * 0.92, 0, { sx: r * 1.02, sy: r * 0.55, sz: r * 1.02 });
   } else {
@@ -1516,16 +1568,16 @@ function registerClickable(obj, { title, filter, note = '', pinName, pinPos, pin
   }
 }
 
-function makeBlock(parent, { x, z, w, h, d, baseY = GROUND_Y, floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1', stripe = '#B66A58', stripeH = 0.26, kind = 'teaching', lod, ry = 0, roofColor = 0xDDD6C8, endSolidColor = null }) {
+function makeBlock(parent, { x, z, w, h, d, baseY = GROUND_Y, floors = 5, cols = 12, wall = '#F2EDE4', win = '#738FA1', stripe = '#B66A58', stripeH = 0.26, kind = 'teaching', lod, ry = 0, roofColor = 0xDDD6C8, endSolidColor = null, nightBatch = 1 }) {
   const g = new THREE.Group(); g.position.set(x, baseY, z); g.rotation.y = ry;
   // 按楼体真实长短轴自动匹配立面窗列数（彻底修复南北长楼如文昌前廊 126m 正面错算成 248 列导致无窗光秃墙！）
   const isLongZ = d > w * 1.15;
   const nsCols = isLongZ ? Math.max(2, Math.min(12, Math.round(cols * (w / d)))) : cols;
   const ewCols = isLongZ ? cols : Math.max(2, Math.min(12, Math.round(cols * (d / w))));
-  const sideMat = makeFacadeMat({ floors, cols: nsCols, wall, win, stripe, stripeH, kind });
+  const sideMat = makeFacadeMat({ floors, cols: nsCols, wall, win, stripe, stripeH, kind, nightBatch });
   const endMat = endSolidColor && !isLongZ
     ? MAT(endSolidColor, { roughness: 0.88 })
-    : makeFacadeMat({ floors, cols: ewCols, wall, win, stripe, stripeH, kind });
+    : makeFacadeMat({ floors, cols: ewCols, wall, win, stripe, stripeH, kind, nightBatch });
   const roofMat = MAT(roofColor, { roughness: 0.88 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [endMat, endMat, roofMat, roofMat, sideMat, sideMat]);
   body.position.y = h / 2; body.castShadow = true; body.receiveShadow = true;
@@ -2084,6 +2136,7 @@ const np = new THREE.Mesh(
   MAT(0xFFFFFF, { map: makeSignTex(['四川省蓬溪中学'], { bg: '#AE5545', fg: '#F0D58A', font: 'bold 114px "Songti SC", "STSong", serif', cw: 1400, ch: 230 }), roughness: 0.65 })
 );
 np.position.set(0.70, 0, 0); np.rotation.y = Math.PI / 2; faceGroup.add(np); monument.add(faceGroup);
+signWashTargets.push({ mesh: np, mode: 'emissive', emissiveHex: 0xFFE2A8 });
 box(monument, -1.55, 2.2, 0, 0.14, 3.6, 14.2, 0xA8C8D4, { matOpts: { transparent: true, opacity: 0.44, roughness: 0.16, metalness: 0.25 } });
 for (const gz of [-5.8, -2.9, 0, 2.9, 5.8]) box(monument, -1.62, 2.2, gz, 0.28, 3.65, 0.12, 0xCFD5D8);
 for (const tz of [-61, -66.5, -72]) tree(gateGroup, 151.6, tz, { baseY: Y_PLAZA, h: 2.2, r: 1.85, leaf: 0x9C474E });
@@ -2382,6 +2435,7 @@ const roofBanner = new THREE.Mesh(
   })
 );
 roofBanner.position.set(76, Y_PLAZA + 19.2, -80.8); adminGroup.add(roofBanner);
+signWashTargets.push({ mesh: roofBanner, mode: 'wash', w: 35, h: 3.6, backOffset: [0, 0, -0.18], nightBoost: 0.55 });
 
 // 勤政楼东翼与主楼东端无缝咬合（消除拼缝错位！）
 const eastWing = new THREE.Group(); eastWing.position.set(119.5, Y_PLAZA, -86.6); eastWing.rotation.y = -0.22; adminGroup.add(eastWing);
@@ -2503,12 +2557,12 @@ const wcBlocks = [
   { x: -34, z: -12, w: 66, h: 17.8, d: 12.6, ry: 0 },
   { x: -34, z: +20, w: 68, h: 17.8, d: 12.8, ry: 0 },
 ];
-wcBlocks.forEach((b) => {
-  const blk = makeBlock(wenchangGroup, { lod: 'wenchang', ...b, baseY: Y_MID, floors: 5, cols: 14, ...wcStyle });
+wcBlocks.forEach((b, idx) => {
+  const blk = makeBlock(wenchangGroup, { lod: 'wenchang', ...b, baseY: Y_MID, floors: 5, cols: 14, ...wcStyle, nightBatch: idx < 3 ? 1 : 2 });
   pitchedRoof(blk, -b.w * 0.18, b.h + 0.65, 0, b.w * 0.52, b.d * 0.86, 2.2, 0x5C636B, 'x');
 });
 
-makeBlock(wenchangGroup, { lod: 'wenchang', x: 1.0, z: -36, w: 11.2, h: 13.4, d: 126, baseY: Y_MID, floors: 4, cols: 22, wall: '#EEECE6', win: '#637F91', stripe: '#C68876', stripeH: 0.18 });
+makeBlock(wenchangGroup, { lod: 'wenchang', x: 1.0, z: -36, w: 11.2, h: 13.4, d: 126, baseY: Y_MID, floors: 4, cols: 22, wall: '#EEECE6', win: '#637F91', stripe: '#C68876', stripeH: 0.18, nightBatch: 2 });
 
 // 实拍逐栋放大核实确认的三组八字标语（A/C 栋属客观盲区，保持素雅留白不臆造）
 const bWallSign = makeSignTex(['B栋', '治学严谨', '为人师表'], { bg: '#EEF0F2', fg: '#B49149', vertical: true, font: 'bold 54px "Songti SC", serif', cw: 360, ch: 680 });
@@ -2523,7 +2577,7 @@ addSailTower(wenchangGroup, 7.6, +20, 23.2, { sideSign: eWallSign, winSide: -1 }
 // 文昌大楼正东门廊（Tier 2 = 5.40，外接下沉至校前广场 2.35 的两段式宏伟宽大石梯步，补齐门廊采光大窗与柱廊雨棚！）
 const portal = new THREE.Group(); portal.position.set(8.5, Y_MID, -38); wenchangGroup.add(portal);
 box(portal, -2, 1.45, 0, 12.0, 2.9, 36, 0xE2DBD0);
-const portalWinMat = makeFacadeMat({ floors: 3, cols: 5, wall: '#EEEBE4', win: '#5E7C8E', stripe: '#C68876', stripeH: 0.16, kind: 'teaching', ac: false });
+const portalWinMat = makeFacadeMat({ floors: 3, cols: 5, wall: '#EEEBE4', win: '#5E7C8E', stripe: '#C68876', stripeH: 0.16, kind: 'teaching', ac: false, nightBatch: 2 });
 const portalBody = new THREE.Mesh(
   new THREE.BoxGeometry(8.2, 11.0, 19.0),
   [portalWinMat, portalWinMat, MAT(0xDDD6C8), MAT(0xDDD6C8), MAT(0xEEEBE4), MAT(0xEEEBE4)]
@@ -2565,11 +2619,13 @@ const redTitle = new THREE.Mesh(
   new THREE.MeshBasicMaterial({ map: makeSignTex(['四 川 省 示 范 高 中'], { fg: '#9A3830', transparent: true, font: 'bold 76px "Songti SC", "STSong", serif', cw: 1200, ch: 130 }), transparent: true, side: THREE.DoubleSide })
 );
 redTitle.position.set(3.55, 18.8, 0); redTitle.rotation.y = Math.PI / 2; portal.add(redTitle);
+signWashTargets.push({ mesh: redTitle, mode: 'wash', w: 24.5, h: 3.4, backOffset: [-0.22, 0, 0], nightBoost: 0.68 });
 const goldTitle = new THREE.Mesh(
   new THREE.PlaneGeometry(14.5, 2.4),
   new THREE.MeshBasicMaterial({ map: makeSignTex(['文 昌 大 楼'], { fg: '#BA9648', transparent: true, font: 'bold 86px "Songti SC", "STSong", serif', cw: 720, ch: 130 }), transparent: true, side: THREE.DoubleSide })
 );
 goldTitle.position.set(2.8, 24.4, 0); goldTitle.rotation.y = Math.PI / 2; portal.add(goldTitle);
+signWashTargets.push({ mesh: goldTitle, mode: 'wash', w: 16.0, h: 3.2, backOffset: [-0.22, 0, 0], nightBoost: 0.50 });
 
 // 两道白色斜拉钢桁架天桥（A–B 栋间 & D–E 栋间）
 for (const [sz, dir] of [[-75.5, -1], [2.5, 1]]) {
@@ -2615,9 +2671,9 @@ registerClickable(wenchangGroup, {
 const labGroup = new THREE.Group(); campus.add(labGroup);
 const labMatStyle = { wall: '#F2EEE7', win: '#6D899B', stripe: '#CF9384', stripeH: 0.25, endSolidColor: 0xECE8E0 };
 
-makeBlock(labGroup, { lod: 'lab', x: -158, z: +20, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floors: 5, cols: 16, ...labMatStyle });
-makeBlock(labGroup, { lod: 'lab', x: -158, z: -26, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floors: 5, cols: 16, ...labMatStyle });
-makeBlock(labGroup, { x: -162, z: -3, w: 12, h: 15.2, d: 34, baseY: Y_AUX, floors: 4, cols: 6, wall: '#EFEBE2', win: '#6D899B', stripe: '#B87466', stripeH: 0.32 });
+makeBlock(labGroup, { lod: 'lab', x: -158, z: +20, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floors: 5, cols: 16, ...labMatStyle, nightBatch: 0 });
+makeBlock(labGroup, { lod: 'lab', x: -158, z: -26, w: 86, h: 18.2, d: 14, baseY: Y_AUX, floors: 5, cols: 16, ...labMatStyle, nightBatch: 0 });
+makeBlock(labGroup, { x: -162, z: -3, w: 12, h: 15.2, d: 34, baseY: Y_AUX, floors: 4, cols: 6, wall: '#EFEBE2', win: '#6D899B', stripe: '#B87466', stripeH: 0.32, nightBatch: 0 });
 
 // 灰白方盒楼梯塔（顶部「口」字方框）+ 正面外凸微弧暖黄高墙板（底层留出门厅开口，东接带扶手入口石阶直通书案路！）
 for (const tz of [-26, 20]) {
@@ -2677,7 +2733,7 @@ registerClickable(labGroup, {
 
 // 逸夫楼（Tier 3 = 9.00：烟熏赭红主塔 + 暖白翼 + 艺术教学中心玻璃门厅）
 const yifuGroup = new THREE.Group(); yifuGroup.position.set(-158, Y_AUX, -90); campus.add(yifuGroup);
-makeBlock(yifuGroup, { lod: 'yifu', x: -8, z: 0, w: 50, h: 17.5, d: 14, baseY: 0, floors: 5, cols: 10, wall: '#F2EFE8', win: '#6C8798', stripe: '#E4DFD6', stripeH: 0.22 });
+makeBlock(yifuGroup, { lod: 'yifu', x: -8, z: 0, w: 50, h: 17.5, d: 14, baseY: 0, floors: 5, cols: 10, wall: '#F2EFE8', win: '#6C8798', stripe: '#E4DFD6', stripeH: 0.22, nightBatch: 0 });
 box(yifuGroup, 19, 9.8, 1.0, 10.5, 19.6, 15.2, 0x98746C, { edge: true });
 const yfSign = new THREE.Mesh(
   new THREE.PlaneGeometry(3.8, 12.5),
@@ -2836,18 +2892,68 @@ const bridge = new THREE.Group(); bridge.position.set(7.2, 0.18, 2.0); bridge.ro
   }
 }
 
-// 「书案留印」青砖灰瓦微缩老教学楼 + 池中水台「凤凰磐涅」亮红双翼雕塑（精准呼应实拍！）
+// 「书案留印」青砖灰瓦微缩老教学楼（v42 精修：青石台基、分层挑檐线脚、檐柱廊、深嵌老校门与窗格窗棂、层次匾额，0 新增纹理）
 const miniOld = new THREE.Group(); miniOld.position.set(-4.5, 0.15, -7.2); gardenGroup.add(miniOld);
-box(miniOld, 0, 2.35, 0, 10.4, 4.7, 5.1, 0x7A7E84, { edge: true });
-box(miniOld, 0, 2.95, 2.60, 8.0, 0.96, 0.16, 0x8F3A32);
-pitchedRoof(miniOld, 0, 4.7, 0, 11.2, 5.8, 2.0, 0x5B6066, 'x');
-// 池中抛光黑灰梯形花岗岩基座 + 亮红双翼交错升腾飘带（「凤凰磐涅」立于池水中，倒映水面！）
-cyl(gardenGroup, -0.8, 0.82, 4.8, 1.25, 1.55, 1.45, 0x35393E, { seg: 4, ry: Math.PI / 4 });
-const wingMat1 = MAT(0xC8332B, { roughness: 0.32, metalness: 0.26 });
-const wingMat2 = MAT(0xDC4438, { roughness: 0.32, metalness: 0.26 });
-box(gardenGroup, -1.05, 3.05, 4.85, 0.24, 3.6, 1.45, 0xC8332B, { rz: 0.28, ry: 0.38, mat: wingMat1 });
-box(gardenGroup, -0.52, 2.85, 4.65, 0.22, 3.2, 1.32, 0xDC4438, { rz: -0.26, ry: -0.45, mat: wingMat2 });
-box(gardenGroup, -0.85, 4.35, 4.75, 0.18, 1.35, 0.82, 0xDC4438, { rz: 0.08, ry: 0.2, mat: wingMat2 });
+box(miniOld, 0, 0.22, 0.15, 11.2, 0.44, 6.2, 0xA8A298, { cast: false }); // 青石台基
+box(miniOld, 0, 2.52, 0, 10.4, 4.35, 5.0, 0x737880, { edge: true }); // 青砖主体墙身
+box(miniOld, 0, 0.62, 0, 10.56, 0.38, 5.16, 0x5D6268, { cast: false }); // 勒脚暗砖带
+box(miniOld, 0, 2.56, 0, 10.58, 0.18, 5.18, 0x5B6067, { cast: false }); // 中腰线脚
+box(miniOld, 0, 4.54, 0, 10.82, 0.24, 5.42, 0x555A61, { cast: false }); // 檐口挑檐线脚
+box(miniOld, 0, 4.72, 0, 11.06, 0.14, 5.66, 0x4A4F56, { cast: false }); // 二级叠涩檐线
+// 复古朱红檐柱廊（4 根贴檐方柱 + 额枋）
+for (const px of [-4.6, -1.65, 1.65, 4.6]) {
+  cyl(miniOld, px, 2.38, 2.66, 0.12, 0.14, 4.05, 0x7E322B, { seg: 8 });
+  box(miniOld, px, 0.46, 2.66, 0.36, 0.16, 0.36, 0xCFC9BE, { cast: false });
+}
+box(miniOld, 0, 4.32, 2.66, 9.5, 0.22, 0.24, 0x7E322B, { cast: false });
+// 深嵌拱顶老校门洞与朱木双开门
+box(miniOld, 0, 1.62, 2.48, 2.45, 2.42, 0.28, 0x545960, { cast: false });
+box(miniOld, 0, 1.54, 2.52, 2.04, 2.22, 0.18, 0x3D2922, { cast: false });
+box(miniOld, 0, 1.54, 2.60, 0.08, 2.18, 0.08, 0xC6A254, { cast: false }); // 门缝铜环竖条
+box(miniOld, 0, 2.86, 2.56, 2.68, 0.22, 0.30, 0xC8C2B6, { cast: false }); // 石门楣
+// 正面 6 扇带白格窗棂民国老窗（上下两层对称）
+for (const wx of [-3.25, 3.25]) {
+  for (const wy of [1.65, 3.45]) {
+    box(miniOld, wx, wy, 2.52, 1.65, 1.18, 0.12, 0x4C5258, { cast: false });
+    box(miniOld, wx, wy, 2.56, 1.44, 0.98, 0.08, 0x2F4452, { matOpts: { roughness: 0.22, metalness: 0.28 }, cast: false });
+    box(miniOld, wx, wy, 2.61, 1.46, 0.06, 0.05, 0xE6E0D4, { cast: false });
+    box(miniOld, wx, wy, 2.61, 0.06, 1.00, 0.05, 0xE6E0D4, { cast: false });
+  }
+}
+// 层次红金「书案留印」匾额（双层外框 + 朱红匾心 + 金色装饰条）
+box(miniOld, 0, 3.56, 2.68, 3.60, 0.88, 0.16, 0xC8A458, { cast: false });
+box(miniOld, 0, 3.56, 2.74, 3.36, 0.70, 0.12, 0x8C2F28, { cast: false });
+for (const bx of [-0.95, -0.32, 0.32, 0.95]) {
+  box(miniOld, bx, 3.56, 2.81, 0.34, 0.38, 0.04, 0xF0D284, { cast: false });
+}
+pitchedRoof(miniOld, 0, 4.78, 0, 11.4, 5.9, 2.1, 0x52575E, 'x');
+box(miniOld, 0, 6.86, 0, 11.5, 0.22, 0.24, 0x3E434A, { cast: false }); // 正脊瓦当
+
+// 池中抛光黑灰双层水台基座 + 亮红舒展弧形展翼飘带雕塑（「凤凰磐涅」v42 精雕弧线展翼，0 新增纹理）
+cyl(gardenGroup, -0.8, 0.45, 4.8, 1.65, 1.95, 0.62, 0x2B2F34, { seg: 8, ry: Math.PI / 8 });
+cyl(gardenGroup, -0.8, 1.02, 4.8, 1.08, 1.38, 0.86, 0x383D43, { seg: 4, ry: Math.PI / 4 });
+cyl(gardenGroup, -0.8, 1.48, 4.8, 1.12, 1.12, 0.07, 0xC9A55A, { seg: 4, ry: Math.PI / 4, cast: false });
+{
+  const wingMat1 = MAT(0xCC3028, { roughness: 0.28, metalness: 0.32 });
+  const wingMat2 = MAT(0xE24638, { roughness: 0.26, metalness: 0.30 });
+  const wingGoldMat = MAT(0xE6B85C, { roughness: 0.30, metalness: 0.48 });
+  const addRibbon = (pts, rad, mat, segs = 26) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+    const geo = new THREE.TubeGeometry(curve, segs, rad, 8, false);
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = true; m.receiveShadow = true;
+    gardenGroup.add(m);
+  };
+  // 主左翼舒展弧线（自台心盘旋向上外展）
+  addRibbon([[-0.82, 1.50, 4.80], [-1.32, 2.35, 5.15], [-1.92, 3.45, 5.38], [-1.52, 4.65, 4.95], [-0.95, 5.28, 4.68]], 0.20, wingMat1, 28);
+  addRibbon([[-0.82, 1.52, 4.80], [-1.18, 2.25, 5.05], [-1.62, 3.25, 5.22], [-1.30, 4.25, 4.88]], 0.14, wingMat2, 22);
+  // 主右翼对称交错升腾飘带
+  addRibbon([[-0.78, 1.50, 4.80], [-0.24, 2.25, 4.45], [0.35, 3.25, 4.22], [-0.08, 4.35, 4.60], [-0.55, 4.95, 4.82]], 0.18, wingMat2, 28);
+  addRibbon([[-0.78, 1.52, 4.80], [-0.38, 2.15, 4.55], [0.08, 3.05, 4.36], [-0.26, 3.98, 4.66]], 0.13, wingMat1, 22);
+  // 中心凤凰昂首与金色流云尾羽点睛
+  addRibbon([[-0.80, 1.50, 4.80], [-0.88, 2.65, 4.82], [-0.72, 3.95, 4.78], [-0.82, 5.38, 4.76]], 0.15, wingMat1, 22);
+  addRibbon([[-0.80, 1.75, 4.80], [-1.42, 2.85, 5.18], [-0.52, 3.75, 4.52], [-0.92, 4.98, 4.74]], 0.075, wingGoldMat, 24);
+}
 
 // 「环溪听涛」红木双层重檐八角攒尖亭 + 亭后大片实拍同款翠绿芭蕉丛！
 const pav = new THREE.Group(); pav.position.set(-16.2, 0.15, -3.5); gardenGroup.add(pav);
@@ -2946,7 +3052,7 @@ for (const [rx, rz] of [[10.5, 6.2], [7.8, 9.4], [-3.2, 11.2], [-8.5, 11.0], [11
   sphere(gardenGroup, rx + 0.3, 0.92, rz + 0.15, 0.24, 0xDC4862, { cast: false });
   sphere(gardenGroup, rx - 0.28, 0.88, rz - 0.18, 0.22, 0xEE7A94, { cast: false });
 }
-tree(gardenGroup, 11.8, 11.4, { baseY: 0.12, willow: true, h: 2.3, r: 2.0, leaf: 0x6A9660 });
+tree(gardenGroup, 15.2, 13.2, { baseY: 0.12, willow: true, h: 2.3, r: 1.9, leaf: 0x6A9660 });
 tree(gardenGroup, -7.8, 10.4, { baseY: 0.12, willow: true, h: 2.2, r: 2.0, leaf: 0x729E68 });
 tree(gardenGroup, 13.8, -11.6, { baseY: 0.12, h: 2.4, r: 2.1, leaf: 0x527B50 });
 tree(gardenGroup, -14.2, -11.5, { baseY: 0.12, h: 2.7, r: 2.5, leaf: 0x4C764C });
@@ -3678,6 +3784,7 @@ const treeSpots = [
     bushIM.setMatrixAt(idx, bdm.matrix); bushIM.setColorAt(idx, bPal[idx % bPal.length]);
     bdm.position.set(bx, by + sc * 0.23, bz); bdm.scale.set(sc * .98, sc * .47, sc * .98); bdm.updateMatrix();
     bSnowIM.setMatrixAt(idx, bdm.matrix);
+    canopyObstructions.push({ x: bx, y: by + sc * 0.15, z: bz, r: sc * 1.15 });
   });
   bushIM.instanceMatrix.needsUpdate = true; if (bushIM.instanceColor) bushIM.instanceColor.needsUpdate = true;
   bSnowIM.instanceMatrix.needsUpdate = true; bSnowIM.visible = false;
@@ -4005,6 +4112,7 @@ const campusGreenAudit = { extraTrees: [], extraBushes: [], blossomClusters: 0, 
       dm.position.set(t.x, t.y + th * 0.88 + cr * 0.56 - 0.25, t.z);
       dm.rotation.set((idx % 5) * 0.1, t.rot, ((idx * 3) % 5) * 0.08);
       dm.scale.set(cr, cr * 0.84, cr); dm.updateMatrix();
+      canopyObstructions.push({ x: t.x, y: t.y + th * 0.88 + cr * 0.56 - 0.25, z: t.z, r: cr * 1.14 });
       if (t.ever) {
         tEverIM.setMatrixAt(ei, dm.matrix); tEverIM.setColorAt(ei, cPal[idx % cPal.length]);
         const ang = t.rot + 1.4;
@@ -4038,6 +4146,7 @@ const campusGreenAudit = { extraTrees: [], extraBushes: [], blossomClusters: 0, 
     extraBushes.forEach((b, idx) => {
       dm.position.set(b.x, b.y + b.sc * 0.24 - 0.18, b.z); dm.rotation.set(0, b.rot, 0);
       dm.scale.set(b.sc * 1.24, b.sc * 0.60, b.sc * 1.24); dm.updateMatrix();
+      canopyObstructions.push({ x: b.x, y: b.y + b.sc * 0.24 - 0.18, z: b.z, r: b.sc * 1.18 });
       ebIM.setMatrixAt(idx, dm.matrix); ebIM.setColorAt(idx, cPal[idx % cPal.length]);
       dm.position.set(b.x, b.y + b.sc * 0.52 - 0.18, b.z); dm.rotation.set(0, b.rot, 0);
       dm.scale.set(b.sc * 1.08, b.sc * 0.30, b.sc * 1.08); dm.updateMatrix();
@@ -5295,7 +5404,7 @@ const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
   if (sprintChip) {
     const syncSprintChip = () => {
       sprintChip.classList.toggle('active', walkSpeedTier >= 2);
-      sprintChip.textContent = walkSpeedTier === 3 ? '⚡ 火影 3×' : (walkSpeedTier === 2 ? '🏃 轻快 2×' : '🚶 慢逛 1×');
+      sprintChip.textContent = walkSpeedTier === 3 ? '⚡ 疾跑 3×' : (walkSpeedTier === 2 ? '🏃 轻快 2×' : '🚶 慢逛 1×');
       sprintChip.hidden = !walkOn;
     };
     sprintChip.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -5303,7 +5412,7 @@ const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
       e.stopPropagation();
       const next = walkSpeedTier === 1 ? 2 : (walkSpeedTier === 2 ? 3 : 1);
       setWalkSpeedTier(next);
-      showWalkToast(next === 1 ? '🚶 已切为慢逛 1×（不误触冲刺，按 Shift 可临时加速）' : (next === 2 ? '🏃 已切为轻快 2× 漫步' : '⚡ 已切为火影 3× 极速漫步'), 2200);
+      showWalkToast(next === 1 ? '🚶 已切为慢逛 1×（不误触冲刺，按 Shift 可临时加速）' : (next === 2 ? '🏃 已切为轻快 2× 漫步' : '⚡ 已切为疾跑 3× 极速漫步'), 2200);
     });
     window.__syncSprintChip = syncSprintChip;
   }
@@ -6742,7 +6851,7 @@ multiplayerUI = new PengxiMultiplayerUI({
 async function ensureParkourReady() {
   if (parkourSys) return parkourSys;
   if (!parkourInitPromise) {
-    parkourInitPromise = import('./js/parkour.js?v=34').then(({ PengxiParkourSystem }) => {
+    parkourInitPromise = import('./js/parkour.js?v=42').then(({ PengxiParkourSystem }) => {
       const sys = new PengxiParkourSystem({
         isBlocked: isParkourBlocked,
         groundYAt: getWalkGroundY,
@@ -7692,11 +7801,17 @@ function teleportWalkSpot(key) {
   if (parkourSys && parkourSys.group.visible) parkourSys.ensureNearby(walkPos, walkYaw);
 }
 function setShadowRange(closeMode) {
-  const r = closeMode ? 90 : 310;
+  const r = closeMode ? 68 : 310;
   sunLight.shadow.camera.left = -r; sunLight.shadow.camera.right = r;
   sunLight.shadow.camera.top = r; sunLight.shadow.camera.bottom = -r;
   sunLight.shadow.camera.updateProjectionMatrix();
+  lastShadowBounds = {
+    frustumHalf: r,
+    span: r * 2,
+    texelStep: Number(((r * 2) / (sunLight.shadow.mapSize.x || 1024)).toFixed(4)),
+  };
   if (!closeMode) { sunLight.target.position.set(0, 0, 0); sunLight.target.updateMatrixWorld(); }
+  if (closeMode && walkCamSpringArm) walkCamSpringArm.reset(6.0);
 }
 function setWalk(on, spotKey = null) {
   if (on && tourOn) setTour(false, true);
@@ -7978,7 +8093,7 @@ function updateTourBar() {
     el.innerHTML = `<strong>自动导览</strong> · ${esc(s.desc)}（拖动画面可随时接管）`;
     updateTourProgressBar();
   } else if (walkOn) {
-    el.innerHTML = `<strong>四级台地自由漫游中</strong> · 左下摇杆或 WASD 顺坡漫步 / 长移 2 秒 3× 火影跑 / 空格三连跳前空翻`;
+    el.innerHTML = `<strong>四级台地自由漫游中</strong> · 左下摇杆或 WASD 顺坡漫步 / 长移 2 秒 3× 疾跑 / 空格三连跳前空翻`;
   } else {
     el.innerHTML = `<strong>校园全景中</strong> · 左下摇杆或方向键平移 / 拖动旋转 / 滚轮缩放 / 点击建筑看实拍`;
   }
@@ -8090,9 +8205,13 @@ document.querySelectorAll('.speed-group button').forEach((b) => {
 });
 
 function setWeather(mode, manual = false) {
+  const prevWeather = weatherMode;
   if (manual) stopSeasonShowcase();
   weatherMode = (mode === 'rain' || mode === 'blossom' || mode === 'autumn' || mode === 'snow') ? mode : 'sunny';
   weatherManual = manual;
+  if (manual && weatherMode !== prevWeather && typeof returnBook !== 'undefined' && returnBook && returnBook.sounds) {
+    returnBook.sounds.playSeasonChime();
+  }
   const r = weatherMode === 'rain', bl = weatherMode === 'blossom', au = weatherMode === 'autumn', sn = weatherMode === 'snow';
   document.querySelectorAll('#weatherGroup button').forEach((b) => {
     b.classList.toggle('active', b.dataset.weather === weatherMode);
@@ -8698,7 +8817,25 @@ function teleport(x,z,yaw=walkYaw) {
 }
 window.__pengxiDebug = Object.freeze({
   lod:()=>({...lod.stats(),batch:syncCampus.audit(),angles:openWindows.map(w=>w.piv.rotation.y)}),
-  snow:async()=> (await import('./js/snow-audit.js?v=34')).audit(campus,snowMeshes,snowSupports),
+  snow:async()=> (await import('./js/snow-audit.js?v=42')).audit(campus,snowMeshes,snowSupports),
+  lighting: () => ({
+    phase: lastLightingState ? lastLightingState.phaseName : 'init',
+    hemiIntensity: Number(hemiLight.intensity.toFixed(3)),
+    sunIntensity: Number(sunLight.intensity.toFixed(3)),
+    envIntensity: 'environmentIntensity' in scene ? Number(scene.environmentIntensity.toFixed(3)) : null,
+    counts: lightingV42 ? lightingV42.getCounts() : null,
+  }),
+  shadowBounds: () => ({ ...lastShadowBounds, walkOn }),
+  camOccludedFix: () => (walkCamSpringArm ? walkCamSpringArm.getState() : null),
+  nightFadeBatches: () => (lightingV42 ? lightingV42.getNightFadeState() : null),
+  spatialAudio: () => (returnBook && returnBook.sounds ? returnBook.sounds.getState() : null),
+  setSpatialAudioEnabled: (on) => (returnBook && returnBook.sounds ? returnBook.sounds.setEnabled(on) : Promise.resolve(false)),
+  setBgmMuted: (muted) => {
+    const b = $('#bgmMute');
+    const cur = typeof window.__pengxiBgmMuted === 'function' ? window.__pengxiBgmMuted() : false;
+    if (b && Boolean(muted) !== cur) b.click();
+    return typeof window.__pengxiBgmMuted === 'function' ? window.__pengxiBgmMuted() : false;
+  },
   isWalkBlocked: (x, z, pad = 0.45) => isWalkBlocked(x, z, pad),
   getWalkGroundY: (x, z) => getWalkGroundY(x, z),
   returnBook: () => (returnBook ? returnBook.getState() : null),
@@ -9093,7 +9230,32 @@ realismV41 = installCampusRealismV41({
   ],
 });
 
-// 蓬中 v33 返校手记、20位数码宝贝与神奇宝贝童年奇遇、怀昔园班级小菜园与写实萌宠总装（挂于 batchCampus 之后防误合批）
+// v42 电影光影、接地影、夜景暖光晕池、校名洗墙、22:00 逐栋熄灯、凤凰山晨雾与防遮挡相机总装（strictly +0 WebGL textures）
+lightingV42 = installLightingAndAtmosphereV42({
+  campus,
+  getGroundY: getWalkGroundY,
+  lampSpots,
+  carSpots: [
+    ...[48, 56, 64, 72, 80, 88].map((px) => [px, -26.2, Math.PI / 2]),
+    ...[50, 56, 62, 92, 98, 104].map((px) => [px, -78.4, Math.PI / 2]),
+    ...[-84, -89.5, -95, -100.5].map((pz) => [136.5, pz, Math.PI]),
+  ],
+  benchSpots: [
+    ...[48, 72, 120, 138].map((bx) => [bx, -22.8, 0]),
+    ...[-74, -52, -16, 8].map((bz) => [-101.6, bz, Math.PI / 2]),
+  ],
+  signWashTargets,
+  teachingBatches: teachingWinBatches,
+  dormWinMats,
+  isMobile: IS_MOBILE,
+});
+walkCamSpringArm = createWalkCameraSpringArm({
+  canopyObstructions,
+  isWalkBlocked,
+  getGroundY: getWalkGroundY,
+});
+
+// 蓬中 v33 返校手记、20位校园童年伙伴、怀昔园班级小菜园与写实萌宠总装（挂于 batchCampus 之后防误合批）
 const returnBook = installPengxiReturnBook({
   campus,
   camera,
@@ -9104,6 +9266,8 @@ const returnBook = installPengxiReturnBook({
   getWalkYaw: () => walkYaw,
   isWalkOn: () => walkOn,
   getWeather: () => weatherMode,
+  getSimMin: () => simMin,
+  isIndoor: (x, z) => Boolean((snackShop && snackShop.isInsideStore(x, z)) || (hospitalSys && hospitalSys.isInsideBuilding(x, z))),
   isMuted: () => (typeof window.__pengxiBgmMuted === 'function' ? window.__pengxiBgmMuted() : false),
   enterWalkAndTeleport: (x, z, yaw = -Math.PI / 2) => {
     if (!walkOn) setWalk(true, 'gate');
@@ -9167,7 +9331,7 @@ if ($('#walkChildhoodToggleBtn')) $('#walkChildhoodToggleBtn').addEventListener(
   try { localStorage.setItem('pengxi_childhood_on', next ? '1' : '0'); } catch (_) {}
   returnBook.syncMenuButtons();
   setWalkMoreOpen(false);
-  showWalkToast(next ? '✨ 已开启童年奇遇（20 位数码/神奇宝贝 + 23 位热门动漫主角）' : '已关闭童年奇遇，恢复纯粹写实校园');
+  showWalkToast(next ? '✨ 已开启童年奇遇（全校 43 位校园童年伙伴）' : '已关闭童年奇遇，恢复纯粹写实校园');
 });
 if ($('#walkFullEggBtn')) $('#walkFullEggBtn').addEventListener('click', (e) => {
   e.stopPropagation();
@@ -9250,72 +9414,46 @@ function animate(now) {
     }
   }
 
-  const sk = skyAt(simMin), isNight = simMin >= 1140 || simMin < 430;
+  const sk = skyAt(simMin);
   const isRain = weatherMode === 'rain', isBlossom = weatherMode === 'blossom', isAutumn = weatherMode === 'autumn', isSnow = weatherMode === 'snow';
-  const dusk = clamp01((simMin - 1100) / 65);
-  const nightK = clamp01((simMin - 1145) / 55);
-  const golden = clamp01(1 - Math.abs(simMin - 1095) / 68) + clamp01(1 - Math.abs(simMin - 445) / 42) * 0.6;
+  if (lightningFlash > 0) { lightningFlash = Math.max(0, lightningFlash - dt * 4.2); }
 
-  const bg = sk.color.clone();
-  if (isRain) bg.lerp(isNight ? _rainNight : _rainDay, 0.56);
-  else if (isSnow) bg.lerp(isNight ? _snowNight : _snowDay, 0.58);
-  else if (isAutumn && dusk < 0.5) bg.lerp(_autumnTint, 0.36 * (1 - dusk));
-  else if (isBlossom && dusk < 0.5) bg.lerp(_springTint, 0.30 * (1 - dusk));
-  if (lightningFlash > 0) { lightningFlash = Math.max(0, lightningFlash - dt * 4.2); bg.lerp(_flashCol, lightningFlash * 0.45); }
+  // v42 集中式四时段电影光影矩阵（统一单向日影 + 拉开受光暖金/背光青冷立体反差）
+  const lt = computeLightingV42({
+    simMin,
+    weatherMode,
+    gradDuskOn,
+    isMobile: IS_MOBILE,
+    lightningFlash,
+    sk,
+  });
+  lastLightingState = lt;
+  const { isNight, dusk, nightK, golden, sunRelX, sunRelY, sunRelZ } = lt;
 
-  const sunAng = clamp01((simMin - 420) / 720) * Math.PI;
-  const sunRelX = Math.cos(sunAng) * 280, sunRelY = Math.max(36, Math.sin(sunAng) * 220 + 48), sunRelZ = 150;
   if (!walkOn) sunLight.position.set(sunRelX, sunRelY, sunRelZ);
 
-  // 动态天空穹顶、飘移云与太阳米氏光晕
-  const zDay = isRain ? 0x4C5E70 : (isSnow ? 0x8BA3B8 : (isAutumn ? 0x3D72B4 : (isBlossom ? 0x62A0DF : 0x4888D0)));
-  const hDay = isRain ? 0x98AAB8 : (isSnow ? 0xDBE6F0 : (isAutumn ? 0xF2DEBA : (isBlossom ? 0xF3E6E2 : 0xD8E9F7)));
-  skyUniforms.uZenith.value.setHex(zDay); skyUniforms.uHorizon.value.setHex(hDay);
-  if (golden > 0.02 && !isRain) {
-    skyUniforms.uZenith.value.lerp(_cA.setHex(0x3B5682), Math.min(0.66, golden * 0.60));
-    skyUniforms.uHorizon.value.lerp(_cB.setHex(0xF5AE72), Math.min(0.84, golden * 0.78));
-  }
-  if (nightK > 0.01) {
-    skyUniforms.uZenith.value.lerp(_cA.setHex(0x0D1528), nightK);
-    skyUniforms.uHorizon.value.lerp(_cB.setHex(0x1C2A45), nightK);
-  }
-  if (lightningFlash > 0.01) {
-    skyUniforms.uZenith.value.lerp(_flashCol, lightningFlash * 0.40);
-    skyUniforms.uHorizon.value.lerp(_flashCol, lightningFlash * 0.46);
-  }
-  skyUniforms.uGround.value.copy(skyUniforms.uHorizon.value).multiplyScalar(0.86);
-  scene.background.copy(skyUniforms.uHorizon.value); scene.fog.color.copy(skyUniforms.uHorizon.value);
+  skyUniforms.uZenith.value.copy(lt.zenith);
+  skyUniforms.uHorizon.value.copy(lt.horizon);
+  skyUniforms.uGround.value.copy(skyUniforms.uHorizon.value).multiplyScalar(0.84);
+  scene.background.copy(skyUniforms.uHorizon.value);
+  scene.fog.color.copy(skyUniforms.uHorizon.value);
   const clarity = IS_MOBILE ? 1.06 : 1.24;
-  scene.fog.near = (isRain ? 260 : isSnow ? 320 : 420) * clarity;
-  scene.fog.far = (isRain ? 820 : isSnow ? 920 : 1080) * clarity;
+  scene.fog.near = (isRain ? 250 : isSnow ? 320 : 410) * clarity;
+  scene.fog.far = (isRain ? 800 : isSnow ? 920 : 1080) * clarity;
   skyUniforms.uSunDir.value.set(sunRelX, sunRelY, sunRelZ).normalize();
-  skyUniforms.uSunCol.value.setHex(golden > 0.25 ? 0xFFB870 : 0xFFF4DA);
+  skyUniforms.uSunCol.value.setHex(lt.sunColHex);
   skyUniforms.uSunPower.value = (1 - nightK) * (isRain ? 0.14 : (isSnow ? 0.38 : 0.96));
-  skyUniforms.uCloudAlpha.value = isRain ? (0.78 * (1 - nightK * 0.5)) : (isSnow ? 0.64 : (0.44 * (1 - nightK * 0.78)));
-  skyUniforms.uCloudTint.value.setHex(isRain ? 0x6F7E8C : (golden > 0.25 ? 0xFFE0BA : (nightK > 0.5 ? 0x263550 : 0xFFFFFF)));
+  skyUniforms.uCloudAlpha.value = isRain ? (0.82 * (1 - nightK * 0.45)) : (isSnow ? 0.64 : (0.44 * (1 - nightK * 0.78)));
+  skyUniforms.uCloudTint.value.setHex(isRain ? 0x627280 : (golden > 0.25 ? 0xFFDFB8 : (nightK > 0.5 ? 0x1F2E49 : 0xFFFFFF)));
   skyUniforms.uTime.value = now * 0.001;
   skyDome.position.copy(camera.position); nightSkyGroup.position.copy(camera.position);
 
-  sunLight.color.setHex(nightK > 0.65 ? 0x9BBCE8 : (golden > 0.25 && !isRain ? 0xFFC88A : (isAutumn ? 0xFFF0CE : 0xFFF6E6)));
-  sunLight.intensity = sk.sun * (isRain ? 0.52 : (isSnow ? 0.94 : 1.24)) + (nightK > 0.5 && !isRain ? 0.14 * nightK : 0) + lightningFlash * 1.1;
-  hemiLight.color.setHex(nightK > 0.5 ? 0x2F4468 : (isRain ? 0xA8BBCB : 0xE2F0FF));
-  hemiLight.groundColor.setHex(nightK > 0.5 ? 0x28323B : (isSnow ? 0xDCE6EF : 0xC2B69E));
-  hemiLight.intensity = (isNight ? 0.44 : (isRain ? 0.68 : (isSnow ? 0.92 : (IS_MOBILE ? 0.86 : 0.76)))) + lightningFlash * 0.65;
-  if ('environmentIntensity' in scene) scene.environmentIntensity = (0.76 - nightK * 0.45) * (isRain ? 0.72 : 1.0);
-  if (gradDuskOn) {
-    skyUniforms.uZenith.value.setHex(0x494A7B);
-    skyUniforms.uHorizon.value.setHex(0xF6AD82);
-    skyUniforms.uGround.value.setHex(0xC98D76);
-    skyUniforms.uSunCol.value.setHex(0xFFD096);
-    skyUniforms.uCloudTint.value.setHex(0xFFD4AD);
-    scene.background.setHex(0xF2A983);
-    scene.fog.color.setHex(0xF2A983);
-    sunLight.color.setHex(0xFFB36E);
-    sunLight.intensity = 1.48;
-    hemiLight.color.setHex(0xE8BFE6);
-    hemiLight.groundColor.setHex(0xA47E74);
-    hemiLight.intensity = 0.72;
-  }
+  sunLight.color.setHex(lt.sunHex);
+  sunLight.intensity = lt.sunIntensity;
+  hemiLight.color.setHex(lt.hemiSkyHex);
+  hemiLight.groundColor.setHex(lt.hemiGndHex);
+  hemiLight.intensity = lt.hemiIntensity;
+  if ('environmentIntensity' in scene) scene.environmentIntensity = lt.envIntensity;
 
   // 水面微波、雷雨雨滴与写实气候着色器联动
   if (dtSim > 0) waterSharedTime.value += dt;
@@ -9339,8 +9477,20 @@ function animate(now) {
   moonDisc.visible = moonDiscMat.opacity > 0.01; moonHalo.visible = moonHaloMat.opacity > 0.01;
 
   const glow = isNight ? clamp01((simMin - 1100) / 55) : 0;
-  teachingWinMats.forEach((m) => { m.emissiveIntensity = glow * (simDay === 6 ? 0.15 : 0.88) + (isRain && !isNight ? 0.24 : 0); });
-  dormWinMats.forEach((m) => { m.emissiveIntensity = glow * 0.92; });
+  if (lightingV42) {
+    lightingV42.update({
+      nowSec: now * 0.001,
+      simMin,
+      simDay,
+      weatherMode,
+      nightK,
+      morningK: lt.morningK,
+      cameraHeight: camera.position.y,
+    });
+  } else {
+    teachingWinMats.forEach((m) => { m.emissiveIntensity = glow * (simDay === 6 ? 0.15 : 0.88) + (isRain && !isNight ? 0.24 : 0); });
+    dormWinMats.forEach((m) => { m.emissiveIntensity = glow * 0.92; });
+  }
   lampMats.forEach((m) => { m.emissiveIntensity = Math.max(glow * 1.6, isRain ? 0.6 : 0); });
   const haloOp = Math.max(glow * 0.34, isRain ? 0.16 : 0);
   lampHalos.forEach((hm) => { hm.opacity = haloOp; hm.visible = haloOp > 0; });
@@ -9946,6 +10096,11 @@ function animate(now) {
     walkAnim.run += (Number(isMovingNow && isSprintFast && !inAirNow) - walkAnim.run) * kAnim;
     walkAnim.clock += dt;
     walkAnim.phase += dt * (8.4 + walkAnim.run * 8.2 + Number(speedMul > 1.5 && !isSprintFast) * 2.4) * roleSpd * walkAnim.move;
+    const stepHalf = Math.floor(walkAnim.phase / Math.PI);
+    if (isMovingNow && !inAirNow && stepHalf !== lastWalkStepHalf) {
+      lastWalkStepHalf = stepHalf;
+      if (returnBook && returnBook.sounds) returnBook.sounds.playStep(isSprintFast);
+    }
 
     walkFootShadow.position.y = 0.018 - walkJump.y;
     walkFootShadow.scale.set(1, 1, 0.74 + 0.30 * walkAnim.move);
@@ -9985,22 +10140,9 @@ function animate(now) {
       const inStore = snackShop.isInsideStore(walkPos.x, walkPos.z);
       const inHospital = Boolean(hospitalSys && hospitalSys.isInsideBuilding(walkPos.x, walkPos.z));
       const inIndoor = inStore || inHospital;
-      let camBack = inIndoor
+      const desiredBack = inIndoor
         ? THREE.MathUtils.lerp(2.75, 2.05, focus)
         : THREE.MathUtils.lerp(6.0 + eb * 1.4 + sprintRatio * 0.55, 2.55, focus);
-      const bdx = -Math.sin(camYaw), bdz = -Math.cos(camYaw);
-      const isCamOccluded = (cx, cz) => {
-        if (isWalkBlocked(cx, cz, 0.35, walkCurY)) return true;
-        // 在门店或医院外时防止高位机位倒退穿进招牌/墙体内部
-        if (!inStore && cx >= 195.0 && cx <= 220.5 && cz >= -66.5 && cz <= -29.5) return true;
-        if (!inHospital && cx >= 195.0 && cx <= 222.5 && cz >= -25.5 && cz <= 15.5) return true;
-        return false;
-      };
-      for (let t = 1.0; t >= 0.32; t -= 0.12) {
-        if (!isCamOccluded(walkPos.x + bdx * camBack * t, walkPos.z + bdz * camBack * t)) { camBack *= t; break; }
-      }
-      if (isCamOccluded(walkPos.x + bdx * camBack, walkPos.z + bdz * camBack)) camBack = 1.9;
-      const camX = walkPos.x + bdx * camBack, camZ = walkPos.z + bdz * camBack;
       const indoorCeil = inHospital
         ? (walkCurY >= 3.85 ? HOSPITAL_BOUNDS.roofY - 0.65 : HOSPITAL_BOUNDS.floor2Y - 0.65)
         : SNACK_SHOP_BOUNDS.floorY + 3.45;
@@ -10008,8 +10150,22 @@ function animate(now) {
         ? Math.min(indoorCeil, Math.max(walkCurY + 1.95, walkCurY + 2.55 - Math.sin(walkPitch) * 0.95))
         : Math.max(walkCurY + 2.45, walkCurY + (4.45 + eb * 1.15 + sprintRatio * 0.45) - Math.sin(walkPitch) * 2.2) + walkJump.y * 0.80;
       const focusCamY = Math.max(walkCurY + 1.48, walkCurY + 1.92 - Math.sin(walkPitch) * 1.25) + walkJump.y * 0.85;
-      const camY = THREE.MathUtils.lerp(baseCamY, focusCamY, focus);
-      _walkEye.set(camX, camY, camZ).applyMatrix4(campus.matrixWorld);
+      const desiredCamY = THREE.MathUtils.lerp(baseCamY, focusCamY, focus);
+      // v42 Camera Spring Arm：自动避让树冠球、建筑与挡墙，根治怀昔园与林荫道满屏绿叶糊脸
+      const armRes = walkCamSpringArm
+        ? walkCamSpringArm.resolve({
+            walkPos,
+            walkCurY,
+            walkJumpY: walkJump.y,
+            camYaw,
+            desiredBack,
+            desiredCamY,
+            inStore,
+            inHospital,
+            dt,
+          })
+        : { camX: walkPos.x - Math.sin(camYaw) * desiredBack, camY: desiredCamY, camZ: walkPos.z - Math.cos(camYaw) * desiredBack };
+      _walkEye.set(armRes.camX, armRes.camY, armRes.camZ).applyMatrix4(campus.matrixWorld);
       const lookFarX = walkPos.x + Math.sin(camYaw) * (9.0 + eb * 2.2);
       const lookFarY = walkCurY + (1.62 - eb * 0.14) + Math.sin(walkPitch) * 6.0 + walkJump.y * 0.85;
       const lookFarZ = walkPos.z + Math.cos(camYaw) * (9.0 + eb * 2.2);
@@ -10033,8 +10189,7 @@ function animate(now) {
     camera.position.copy(_walkEye); camera.lookAt(_walkLook);
 
     _walkWorldP.set(walkPos.x, walkCurY, walkPos.z).applyMatrix4(campus.matrixWorld);
-    sunLight.target.position.copy(_walkWorldP); sunLight.target.updateMatrixWorld();
-    sunLight.position.set(_walkWorldP.x + sunRelX * 0.65, sunRelY * 0.65, _walkWorldP.z + sunRelZ * 0.65);
+    lastShadowBounds = updateWalkShadowSnapped(sunLight, _walkWorldP, sunRelX, sunRelY, sunRelZ, 68);
 
     // 3D 贴坡金线导航动画 + 到达自动打卡故事路线！
     if (activeNavGoal) {
@@ -10479,6 +10634,7 @@ requestAnimationFrame(animate);
   let renderSeq = 0;
 
   function capture3dFrame() {
+    if (returnBook && returnBook.sounds) returnBook.sounds.playShutter();
     renderer.render(scene, camera);
     try { return canvas.toDataURL('image/png'); } catch (_) { return null; }
   }
