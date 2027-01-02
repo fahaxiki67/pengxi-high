@@ -3089,3 +3089,219 @@ body[data-theme="dark"] .about-contact-card h4 { color: #9ED3BE; }
   .rb-spot-row { flex-direction: column; align-items: flex-start; }
   #tourPhotoBtn { padding: 3px 6px; font-size: 11px; }
 }
+
+/* ============================================================================
+   v37 蓬溪综合医院（双层 · 1F神奇宝贝治疗中心 / 2F学生综合病房）& 操场三精灵球样式
+   ============================================================================ */
+.walk-spot-hospital {
+  background: rgba(230, 70, 70, 0.14) !important;
+  border-color: rgba(230, 70, 70, 0.42) !important;
+  color: #B4232C !important;
+  font-weight: 700 !important;
+}
+[data-theme="dark"] .walk-spot-hospital {
+  color: #FFA8A8 !important;
+  background: rgba(230, 70, 70, 0.24) !important;
+}
+.walk-spot-balls {
+  background: rgba(147, 51, 234, 0.14) !important;
+  border-color: rgba(147, 51, 234, 0.40) !important;
+  color: #6B21A8 !important;
+  font-weight: 700 !important;
+}
+[data-theme="dark"] .walk-spot-balls {
+  color: #D8B4FE !important;
+  background: rgba(147, 51, 234, 0.26) !important;
+}
+
+.walk-hospital-panel {
+  width: min(358px, calc(100vw - 24px));
+  max-height: min(74vh, 540px);
+  display: flex;
+  flex-direction: column;
+}
+.walk-hospital-panel[hidden] { display: none !important; }
+.hospital-panel-head {
+  background: linear-gradient(135deg, rgba(230, 70, 70, 0.16), rgba(255, 240, 240, 0.55));
+  border-bottom: 1px solid rgba(230, 70, 70, 0.22);
+}
+.hosp-floor-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #E64646;
+  color: #FFFDF8;
+  white-space: nowrap;
+}
+.hosp-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  padding: 8px 10px 6px;
+  border-bottom: 1px solid var(--border, #E2DACB);
+}
+.hosp-mode-tabs button {
+  border: 1px solid rgba(230, 70, 70, 0.26);
+  background: transparent;
+  color: inherit;
+  border-radius: 8px;
+  padding: 6px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hosp-mode-tabs button.active {
+  background: #E64646;
+  color: #FFFDF8;
+  border-color: #E64646;
+}
+.hosp-panel-body {
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.hosp-hero-card {
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: rgba(230, 70, 70, 0.08);
+  border: 1px solid rgba(230, 70, 70, 0.22);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.hosp-hero-card strong { display: block; font-size: 13px; margin-bottom: 3px; color: #B4232C; }
+[data-theme="dark"] .hosp-hero-card strong { color: #FFA8A8; }
+.hosp-poke-card, .hosp-treat-card {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #E2DACB);
+  background: var(--card, #FFFDF8);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.hosp-card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.hosp-hp-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(36, 33, 29, 0.10);
+  overflow: hidden;
+}
+.hosp-hp-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+.hosp-btn-main {
+  width: 100%;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #FFFDF8;
+  background: linear-gradient(135deg, #E64646, #D12D37);
+  box-shadow: 0 3px 10px rgba(214, 45, 55, 0.28);
+}
+.hosp-btn-main:hover { filter: brightness(1.06); }
+.hosp-btn-soft {
+  border: 1px solid rgba(36, 79, 69, 0.28);
+  background: rgba(36, 79, 69, 0.08);
+  color: inherit;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hosp-btn-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hosp-btn-row > button { flex: 1; min-width: 112px; }
+.hosp-treat-desc {
+  font-size: 11.5px;
+  color: var(--ink-soft, #6B645A);
+  line-height: 1.4;
+}
+
+.hospital-action-bar .sn-ctx-btn.hosp-primary {
+  background: linear-gradient(135deg, #E64646, #C92A34);
+  color: #FFFDF8;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.hospital-action-bar .sn-ctx-btn.ball-master {
+  background: linear-gradient(135deg, #7E22CE, #A855F7);
+  color: #FFFDF8;
+  border-color: rgba(255, 255, 255, 0.30);
+}
+.hospital-action-bar .sn-ctx-btn.ball-ultra {
+  background: linear-gradient(135deg, #0369A1, #0EA5E9);
+  color: #FFFDF8;
+  border-color: rgba(255, 255, 255, 0.30);
+}
+.hospital-action-bar .sn-ctx-btn.ball-great {
+  background: linear-gradient(135deg, #C2410C, #F97316);
+  color: #FFFDF8;
+  border-color: rgba(255, 255, 255, 0.30);
+}
+
+/* 操场三颗特制精灵球头顶轻量 2D 交互胶囊（0 新增 WebGL 纹理，纯净视角自动隐藏） */
+.pokeball-badges-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 11;
+  overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+#stage.hud-clean .pokeball-badges-layer { display: none !important; }
+.pokeball-badge-chip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  background: rgba(24, 22, 30, 0.76);
+  color: #FFFDF8;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+.pokeball-badge-chip:hover { transform: translate(-50%, -108%) scale(1.04); }
+.pokeball-badge-chip small {
+  font-size: 10px;
+  opacity: 0.85;
+  padding-left: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.32);
+}
+.pokeball-badge-chip.ball-master { border-color: #D8B4FE; background: rgba(74, 24, 128, 0.84); }
+.pokeball-badge-chip.ball-ultra  { border-color: #FDE047; background: rgba(14, 72, 116, 0.84); }
+.pokeball-badge-chip.ball-great  { border-color: #FDBA74; background: rgba(154, 42, 24, 0.84); }
+.pokeball-badge-chip.released    { box-shadow: 0 0 14px rgba(255, 232, 120, 0.55); }
+.pokeball-badge-chip.injured     { border-color: #FCA5A5; }
+
+@media (max-width: 640px) {
+  .pokeball-badge-chip { font-size: 10.5px; padding: 3px 8px; }
+  .walk-hospital-panel { max-height: 62vh; }
+}

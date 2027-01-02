@@ -16,10 +16,15 @@ import { PengxiMultiplayerSystem, MULTIPLAYER_CONFIG, QUICK_EMOTES } from './js/
 import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=34';
 import { PengxiSnackShopSystem } from './js/snack-shop.js?v=34';
 import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ZONE_MAP, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=34';
+import { PengxiHospitalSystem, HOSPITAL_BOUNDS, STUDENT_TREATMENTS } from './js/pokemon-hospital.js?v=37';
+import { PlaygroundPokeballsSystem, PLAYGROUND_POKEBALL_SPOTS } from './js/legendary-balls.js?v=37';
 import { installPengxiReturnBook } from './js/return-book.js?v=34';
 import { PengxiAnimeCameos } from './js/anime-cameos.js?v=34';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+let hospitalSys = null;
+let legendaryBalls = null;
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -812,7 +817,12 @@ function getTerrainY(lx, lz) {
   return GROUND_Y;
 }
 
-function getWalkGroundY(lx,lz) {
+function getWalkGroundY(lx, lz, refY) {
+  if (hospitalSys && hospitalSys.isInsideBuilding(lx, lz)) {
+    const baseRef = typeof refY === 'number' ? refY : (typeof walkCurY === 'number' ? walkCurY : GROUND_Y);
+    const hy = hospitalSys.getGroundY(lx, lz, baseRef);
+    if (hy !== null) return hy;
+  }
   for (const r of WALK_RAMPS) {
     if (!inGrade(r,lx,lz)) continue;
     const t=clamp01(((lx-r.x0)*r.ux+(lz-r.z0)*r.uz)/r.len);
@@ -1874,7 +1884,7 @@ for(let i=1;i<hillPathPts.length;i++) {
 const ghostWall = MAT(0xE2DCD0, { transparent: true, opacity: 0.44, roughness: 0.94 });
 const ghostRoof = MAT(0xB89382, { transparent: true, opacity: 0.42, roughness: 0.92 });
 for (let vz = -120; vz <= 140; vz += 36) {
-  if (vz === -48) continue; // 让出学苑路正门正对面地块给「零食有鸣」旗舰店
+  if (vz === -48 || vz === -12) continue; // 让出学苑路正门对面给「零食有鸣」旗舰店与大型双层「蓬溪综合医院」
   box(campus, 218, GROUND_Y + 8, vz, 24, 16, 13, 0, { mat: ghostWall, cast: false });
   box(campus, 218, GROUND_Y + 16.4, vz, 24.4, 0.8, 13.4, 0, { mat: ghostRoof, cast: false });
 }
@@ -1892,7 +1902,7 @@ for (let z = -172; z <= 188; z += 11.5) {
   if (z > -84 && z < -14) continue; // 避开正门前坪菱形斜坡与门房入口
   if (z > -120 && z < -102) continue; // 避开东北角后校门通道
   tree(campus, 161.2, z, { whitewash: true, h: 2.55, r: 2.35 });
-  if (!(z > -72 && z < -24)) tree(campus, 193.5, z, { whitewash: true, h: 2.55, r: 2.45 });
+  if (!(z > -72 && z < 18)) tree(campus, 193.5, z, { whitewash: true, h: 2.55, r: 2.45 });
 }
 
 /* ============================================================================
@@ -4662,6 +4672,8 @@ const WALK_SPOTS = {
   gym:      { x: -44,  z: 122,    yaw: Math.PI * 0.5,   pitch: -0.15, name: '波浪体育馆高台' },
   track:    { x: 64,   z: 88,     yaw: Math.PI * 0.45,  pitch: -0.16, name: '400米标准田径场' },
   snackshop:{ x: 193.4,z: -48,    yaw: Math.PI * 0.5,   pitch: -0.10, name: '大型零食有鸣超市' },
+  hospital: { x: 193.0,z: -5.0,   yaw: Math.PI * 0.5,   pitch: -0.06, name: '蓬溪综合医院 · 宝可梦治疗中心' },
+  pokeballs:{ x: 100.0,z: 38.2,   yaw: Math.PI,         pitch: -0.10, name: '操场三大传说精灵球' },
 };
 const walkPos = new THREE.Vector3(112, Y_PLAZA, -41);
 let walkCurY = Y_PLAZA;
@@ -5830,6 +5842,7 @@ const MAP_POIS = [
   { id: 'gym',      name: '体育馆',   x: -4,   z: 122,  w: 62, d: 86, col: '#8E99A2', tx: -44,  tz: 122,  yaw: Math.PI * 0.5 },
   { id: 'track',    name: '田径场',   x: 100,  z: 88,   w: 96, d: 148,col: '#699B62', tx: 64,   tz: 88,   yaw: Math.PI * 0.45 },
   { id: 'snackshop',name: '零食有鸣', x: 204,  z: -48,  w: 22, d: 34, col: '#FFD200', tx: 193.4,tz: -48,  yaw: Math.PI * 0.5 },
+  { id: 'hospital', name: '综合医院', x: 207,  z: -5,   w: 24, d: 38, col: '#E64646', tx: 193.0,tz: -5,   yaw: Math.PI * 0.5 },
 ];
 let mapOpen = false, mapAutoOpenedByWalk = false, mapSelectedPoi = null, mapDrawTick = 0, activeNavGoal = null;
 
@@ -6145,6 +6158,7 @@ function drawMinimap() {
   };
   drawRoad([[174, -152], [174, 192]], 7.5);         // 学苑路主干道
   drawRoad([[174, -48], [194, -48]], 4.5);          // 正门过街去零食有鸣
+  drawRoad([[174, -5], [194, -5]], 4.0);            // 学苑路去蓬溪综合医院
   drawRoad([[162, -48], [26, -48]], 4.2);           // 德才广场中轴
   drawRoad([[-94, -114], [-94, 122]], 3.2);         // 书案路与英才路
   drawRoad([[-206, -116], [-102, -116]], 3.0);      // 环溪路高台
@@ -6381,7 +6395,7 @@ function setWalkClean(on) {
   if (active) closeAllWalkSidePanels();
 }
 function closeAllWalkSidePanels(exceptEl = null) {
-  ['#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel', '#walkNpcModal', '#walkParkourPanel', '#walkSnackPanel'].forEach((sel) => {
+  ['#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel', '#walkNpcModal', '#walkParkourPanel', '#walkSnackPanel', '#walkHospitalPanel'].forEach((sel) => {
     const el = $(sel);
     if (el && el !== exceptEl) el.hidden = true;
   });
@@ -7241,7 +7255,276 @@ function updateSnackActionBar() {
   });
 }
 
-function isWalkBlocked(x, z, pad = 1.2) {
+/* ---------- 街对面双层「蓬溪综合医院 · 神奇宝贝治疗中心」+ 操场三大传说精灵球（超梦/急冻鸟/凤王） ---------- */
+let hospitalPanelTab = 'pokemon'; // 'pokemon' | 'student' | 'floors'
+let hospitalCtxKey = '';
+
+legendaryBalls = new PlaygroundPokeballsSystem({
+  campus,
+  camera,
+  canvas,
+  badgeLayerEl: $('#pokeballBadgesLayer'),
+  getGroundY: (x, z) => getWalkGroundY(x, z, GROUND_Y),
+  isMuted: () => (typeof window.__pengxiBgmMuted === 'function' ? window.__pengxiBgmMuted() : false),
+  onToast: (msg, ms) => showWalkToast(msg, ms || 3400),
+  onStateChange: () => {
+    hospitalCtxKey = '';
+    syncHospitalPanel();
+  },
+});
+
+hospitalSys = new PengxiHospitalSystem({
+  campus,
+  isMobile: IS_MOBILE,
+  isMuted: () => (typeof window.__pengxiBgmMuted === 'function' ? window.__pengxiBgmMuted() : false),
+  onToast: (msg, ms) => showWalkToast(msg, ms || 3400),
+  onStateChange: () => {
+    hospitalCtxKey = '';
+    syncHospitalPanel();
+  },
+  getPokemonList: () => (legendaryBalls ? legendaryBalls.getPokemonStatusList() : []),
+  onHealPokemonAll: () => {
+    if (legendaryBalls) legendaryBalls.healAllPokemon();
+  },
+});
+
+function teleportHospitalFloor(targetFloor) {
+  if (!hospitalSys) return null;
+  const dest = hospitalSys.getElevatorDestination(targetFloor);
+  walkPos.set(dest.x, dest.y, dest.z);
+  walkCurY = dest.y;
+  walkTarget = null;
+  walkMarker.visible = false;
+  walkJump.y = 0; walkJump.vy = 0;
+  hospitalCtxKey = '';
+  syncHospitalPanel();
+  return dest;
+}
+
+function openHospitalPanel(tab = null) {
+  const panel = $('#walkHospitalPanel');
+  if (!panel) return;
+  if (tab) hospitalPanelTab = tab;
+  setWalkMoreOpen(false);
+  closeAllWalkSidePanels(panel);
+  panel.hidden = false;
+  syncHospitalPanel();
+}
+function closeHospitalPanel() {
+  const panel = $('#walkHospitalPanel');
+  if (panel) panel.hidden = true;
+}
+if ($('#walkHospitalClose')) $('#walkHospitalClose').addEventListener('click', (e) => { e.stopPropagation(); closeHospitalPanel(); });
+document.querySelectorAll('#walkHospitalPanel .hosp-mode-tabs button').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    hospitalPanelTab = btn.dataset.hosptab || 'pokemon';
+    syncHospitalPanel();
+  });
+});
+
+function syncHospitalPanel() {
+  const panel = $('#walkHospitalPanel');
+  const body = $('#hospPanelBody');
+  if (!panel || !body) return;
+  const floor = hospitalSys ? hospitalSys.getFloorIndex(walkPos.x, walkPos.z, walkCurY) : 0;
+  const badge = $('#hospFloorBadge');
+  if (badge) badge.textContent = floor === 2 ? '2F 学生病房' : (floor === 1 ? '1F 宝可梦中心' : '院外广场');
+  document.querySelectorAll('#walkHospitalPanel .hosp-mode-tabs button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.hosptab === hospitalPanelTab);
+  });
+  if (panel.hidden) return;
+
+  if (hospitalPanelTab === 'pokemon') {
+    const mons = legendaryBalls ? legendaryBalls.getPokemonStatusList() : [];
+    const anyInjured = mons.some((m) => m.hp < 100);
+    const cards = mons.map((m) => {
+      const col = m.hp >= 75 ? '#16A34A' : (m.hp >= 45 ? '#D97706' : '#DC2626');
+      return `<div class="hosp-poke-card">
+        <div class="hosp-card-row">
+          <strong>${esc(m.ballBadge)} · ${esc(m.pokemonName)}</strong>
+          <span style="font-weight:800;color:${col}">HP ${m.hp}% ${m.released ? '· 操场已释放' : '· 球内休养'}</span>
+        </div>
+        <div class="hosp-hp-track"><div class="hosp-hp-fill" style="width:${m.hp}%;background:${col}"></div></div>
+      </div>`;
+    }).join('');
+    body.innerHTML = `
+      <div class="hosp-hero-card">
+        <strong>👩‍⚕️ 1F 乔伊护士 & 粉圆吉利蛋助手</strong>
+        欢迎来到蓬溪综合医院 1F 神奇宝贝治疗中心！把受伤或疲惫的神奇宝贝精灵球放进 6 槽位全息恢复机，几秒钟就能全部元气满满！
+      </div>
+      ${cards}
+      <button type="button" class="hosp-btn-main" id="hospHealAllPokeBtn">💖 放入恢复机 · 治疗全部神奇宝贝${anyInjured ? '（满血复活）' : '（做个元气护理）'}</button>
+      <div class="hosp-btn-row">
+        <button type="button" class="hosp-btn-soft" id="hospSimFatigueBtn">⚡ 模拟战斗轻伤</button>
+        <button type="button" class="hosp-btn-soft" id="hospGoBallsBtn">🔮 去操场精灵球</button>
+      </div>`;
+    const healBtn = body.querySelector('#hospHealAllPokeBtn');
+    if (healBtn) healBtn.addEventListener('click', (ev) => { ev.stopPropagation(); hospitalSys.triggerPokemonHeal(); });
+    const simBtn = body.querySelector('#hospSimFatigueBtn');
+    if (simBtn) simBtn.addEventListener('click', (ev) => { ev.stopPropagation(); legendaryBalls.simulateBattleFatigue(); showWalkToast('⚡ 三只传说神兽刚结束激烈演武略显疲惫，快点击上方恢复机满血治疗！', 3200); });
+    const goBalls = body.querySelector('#hospGoBallsBtn');
+    if (goBalls) goBalls.addEventListener('click', (ev) => { ev.stopPropagation(); closeHospitalPanel(); teleportWalkSpot('pokeballs'); });
+  } else if (hospitalPanelTab === 'student') {
+    const hp = hospitalSys.persisted.studentHp ?? 100;
+    const buff = hospitalSys.persisted.studentBuff || '健康状态良好';
+    const hpCol = hp >= 80 ? '#16A34A' : '#D97706';
+    const listHtml = STUDENT_TREATMENTS.map((t) => `
+      <div class="hosp-treat-card">
+        <div class="hosp-card-row">
+          <strong>${t.icon} ${esc(t.name)}</strong>
+          <span style="font-size:11px;opacity:0.75">${esc(t.dept)}</span>
+        </div>
+        <div class="hosp-treat-desc">${esc(t.desc)}</div>
+        <button type="button" class="hosp-btn-soft" data-streat="${esc(t.id)}">🩺 立即诊疗恢复</button>
+      </div>`).join('');
+    body.innerHTML = `
+      <div class="hosp-hero-card">
+        <strong>🩺 蓬溪中学校医诊疗科（1F 急诊 + 2F 病房）</strong>
+        当前同学体力：<b style="color:${hpCol}">${hp}%</b> · 状态：${esc(buff)}（已累计诊疗 ${hospitalSys.persisted.studentTreatCount || 0} 次）
+        <div class="hosp-hp-track" style="margin-top:6px"><div class="hosp-hp-fill" style="width:${hp}%;background:${hpCol}"></div></div>
+      </div>
+      ${listHtml}
+      <button type="button" class="hosp-btn-soft" id="hospSimTiredBtn">🏃 模拟操场擦伤疲惫（体验诊疗）</button>`;
+    body.querySelectorAll('[data-streat]').forEach((b) => {
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        hospitalSys.triggerStudentTreatment(b.dataset.streat, walkPos);
+      });
+    });
+    const simTired = body.querySelector('#hospSimTiredBtn');
+    if (simTired) simTired.addEventListener('click', (ev) => { ev.stopPropagation(); hospitalSys.simulateStudentTired(); });
+  } else {
+    body.innerHTML = `
+      <div class="hosp-hero-card">
+        <strong>🏥 双层综合医院空间导览（912㎡ × 2 层）</strong>
+        既可以从东南角实心双跑大楼梯慢慢走上去，也可以直接点击下方玻璃观光电梯秒达对应楼层！
+      </div>
+      <div class="hosp-treat-card">
+        <div class="hosp-card-row"><strong>1F · 神奇宝贝治疗中心 & 急诊分诊</strong><span>y = 0.59m</span></div>
+        <div class="hosp-treat-desc">中央红白精灵球大堂、弧形治疗前台、6槽位全息恢复机、乔伊护士、吉利蛋助手、蓝色PC终端、学生急诊台。</div>
+        <button type="button" class="hosp-btn-soft" id="hospElev1Btn">🛗 乘观光电梯到 1F 大堂</button>
+      </div>
+      <div class="hosp-treat-card">
+        <div class="hosp-card-row"><strong>2F · 学生综合病房 & 宝可梦VIP康复舱</strong><span>y = 5.55m</span></div>
+        <div class="hosp-treat-desc">挑空玻璃中庭俯瞰1F大厅、4张洁白学生病床与值班校医、3座透明宝可梦康复舱、观景长廊远眺校园。</div>
+        <button type="button" class="hosp-btn-main" id="hospElev2Btn">🛗 乘观光电梯上 2F 病房</button>
+      </div>`;
+    const b1 = body.querySelector('#hospElev1Btn');
+    if (b1) b1.addEventListener('click', (ev) => { ev.stopPropagation(); if (!hospitalSys.door.open) hospitalSys.toggleDoor(true); teleportHospitalFloor(1); });
+    const b2 = body.querySelector('#hospElev2Btn');
+    if (b2) b2.addEventListener('click', (ev) => { ev.stopPropagation(); if (!hospitalSys.door.open) hospitalSys.toggleDoor(true); teleportHospitalFloor(2); });
+  }
+}
+
+function handleHospitalPickTag(tag) {
+  if (!tag || !hospitalSys) return false;
+  if (tag === 'hospital_door') {
+    hospitalSys.toggleDoor();
+    return true;
+  }
+  if (tag === 'heal_pokemon') {
+    openHospitalPanel('pokemon');
+    return true;
+  }
+  if (tag === 'heal_student') {
+    openHospitalPanel('student');
+    return true;
+  }
+  if (tag === 'hospital_elevator') {
+    const curFl = hospitalSys.getFloorIndex(walkPos.x, walkPos.z, walkCurY);
+    teleportHospitalFloor(curFl === 2 ? 1 : 2);
+    return true;
+  }
+  return false;
+}
+
+function updateHospitalAndBallActionBar() {
+  const bar = $('#hospitalActionBar');
+  if (!bar) return;
+  if (!walkOn || $('#stage')?.classList.contains('hud-clean')) {
+    if (!bar.hidden) bar.hidden = true;
+    return;
+  }
+  const btns = [];
+
+  // 1. 医院附近及双层室内交互按钮
+  const hctx = hospitalSys ? hospitalSys.getNearbyContext(walkPos) : null;
+  if (hctx) {
+    if (hctx.nearDoor) {
+      btns.push({
+        act: 'hosp_door',
+        cls: 'hosp-primary',
+        txt: hospitalSys.door.open ? '🚪 关医院门 (E)' : '🏥 开门进蓬溪医院 · 宝可梦中心 (E)',
+      });
+    }
+    if (hctx.inside) {
+      if (hctx.floor === 1) {
+        if (hctx.nearPokemonDesk) {
+          btns.push({ act: 'hosp_heal_poke_now', cls: 'hosp-primary', txt: '💖 乔伊护士 · 治疗全部神奇宝贝 (E)' });
+        } else {
+          btns.push({ act: 'hosp_panel_poke', cls: 'hosp-primary', txt: '❤️ 宝可梦治疗中心' });
+        }
+        btns.push({ act: 'hosp_panel_stu', cls: '', txt: hctx.nearTriageDesk ? '🩺 急诊台 · 治疗学生 (E)' : '🩺 学生校医室' });
+        btns.push({ act: 'hosp_elev_2', cls: '', txt: '🛗 上 2F 病房' });
+      } else {
+        btns.push({ act: 'hosp_panel_stu', cls: 'hosp-primary', txt: hctx.nearDoctorDesk ? '🩺 2F 校医诊疗学生 (E)' : '🩺 学生住院诊疗' });
+        btns.push({ act: 'hosp_panel_poke', cls: '', txt: hctx.nearRehabPods ? '💖 2F 宝可梦康复舱' : '❤️ 宝可梦康复' });
+        btns.push({ act: 'hosp_elev_1', cls: '', txt: '🛗 回 1F 大堂' });
+      }
+    }
+  }
+
+  // 2. 操场三颗特制精灵球附近快捷释放/绝招/送医按钮
+  const nearBall = legendaryBalls ? legendaryBalls.getNearestBall(walkPos, 11.5) : null;
+  if (nearBall) {
+    const e = nearBall.entry;
+    const sp = e.spot;
+    const cls = `ball-${sp.ballType}`;
+    if (!e.released) {
+      btns.push({ act: `ball_toggle:${sp.id}`, cls, txt: `${sp.ballBadge} · 点击释放【${sp.pokemonName}】 (E)` });
+    } else {
+      btns.push({ act: `ball_move:${sp.id}`, cls, txt: `✨ ${sp.pokemonName}施展「${sp.moveName}」` });
+      btns.push({ act: `ball_toggle:${sp.id}`, cls: '', txt: `⚡ 收回${sp.ballName} (E)` });
+      if (e.hp < 100) {
+        btns.push({ act: 'ball_go_hosp', cls: 'hosp-primary', txt: `🏥 HP ${e.hp}% · 去对面医院治疗` });
+      }
+    }
+  }
+
+  const key = btns.map((b) => `${b.act}:${b.txt}`).join('|');
+  if (key === hospitalCtxKey) return;
+  hospitalCtxKey = key;
+  if (!btns.length) {
+    bar.hidden = true;
+    bar.innerHTML = '';
+    return;
+  }
+  bar.hidden = false;
+  bar.innerHTML = btns.map((b) => `<button type="button" class="sn-ctx-btn ${b.cls}" data-hact="${esc(b.act)}">${esc(b.txt)}</button>`).join('');
+  bar.querySelectorAll('button').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const act = btn.dataset.hact || '';
+      if (act === 'hosp_door') hospitalSys.toggleDoor();
+      else if (act === 'hosp_heal_poke_now') { openHospitalPanel('pokemon'); hospitalSys.triggerPokemonHeal(); }
+      else if (act === 'hosp_panel_poke') openHospitalPanel('pokemon');
+      else if (act === 'hosp_panel_stu') openHospitalPanel('student');
+      else if (act === 'hosp_elev_2') teleportHospitalFloor(2);
+      else if (act === 'hosp_elev_1') teleportHospitalFloor(1);
+      else if (act === 'ball_go_hosp') {
+        setActiveNav({ name: '蓬溪综合医院 · 1F 宝可梦治疗中心', x: 193.0, z: -5.0 });
+        showWalkToast('🧭 已开启金线导航！前往学苑路对面零食有鸣旁的「蓬溪综合医院」找乔伊护士恢复满血吧！', 3800);
+      } else if (act.startsWith('ball_toggle:')) {
+        legendaryBalls.toggleRelease(act.slice(12));
+      } else if (act.startsWith('ball_move:')) {
+        legendaryBalls.performSignatureMove(act.slice(10));
+      }
+    });
+  });
+}
+
+function isWalkBlocked(x, z, pad = 1.2, refY) {
   // 护栏留出两端开口，阻止横穿扶手。
   for(const r of WALK_RAMPS) {
     if(r.kind==='gate'||r.rails===false) continue;
@@ -7250,10 +7533,15 @@ function isWalkBlocked(x, z, pad = 1.2) {
     const offset=r.kind==='stairs'?r.hw+(r.topHalf-r.hw)*along/r.len+0.17:r.hw-0.19;
     if(along>0.5 && along<r.len-0.5 && Math.abs(cross-offset)<0.29) return true;
   }
-  // 街对面大型「零食有鸣」旗舰超市与斑马线走廊（x=184..220.5, z=-67.5..-28.5）使用门店精细室内碰撞
+  // 街对面大型「零食有鸣」旗舰超市与斑马线走廊（x=184..220.5, z=-67.5..-28.5）及双层「蓬溪综合医院」走廊（x=184..222.5, z=-26.2..16.2）
   const inSnackCorridor = z >= -67.5 && z <= -28.5 && x >= 184 && x <= 220.5;
+  const inHospitalCorridor = hospitalSys && hospitalSys.isInCorridor(x, z);
+  const inEastBetween = z > -28.5 && z < -26.2 && x >= 184 && x <= 220.5;
   if (inSnackCorridor) {
     if (snackShop.isBlocked(x, z)) return true;
+  } else if (inHospitalCorridor || inEastBetween) {
+    const curRef = typeof refY === 'number' ? refY : (typeof walkCurY === 'number' ? walkCurY : GROUND_Y);
+    if (hospitalSys && hospitalSys.isBlocked(x, z, curRef)) return true;
   } else {
     if (x < -262 || x > 195.2 || z < -156 || z > 204) return true;
   }
@@ -7266,10 +7554,10 @@ function isWalkBlocked(x, z, pad = 1.2) {
 // 物理步与帧率无关。陡坡细分到每步升降不超过 24 cm，断崖与栏杆只允许沿边滑动。
 function resolveWalkPos(ox,oz,nx,nz,trace) {
   const n=Math.max(1,Math.ceil(Math.hypot(nx-ox,nz-oz)/0.095));
-  let x=ox,z=oz,y=getWalkGroundY(x,z);
+  let x=ox,z=oz,y=getWalkGroundY(x,z,walkCurY);
   function step(tx,tz) {
-    if (isWalkBlocked(tx,tz)) return false;
-    const h=getWalkGroundY(tx,tz);
+    if (isWalkBlocked(tx,tz,1.2,y)) return false;
+    const h=getWalkGroundY(tx,tz,y);
     if (Math.abs(h-y)>0.2400001) return false;
     if(trace) trace(tx,tz,h,y);
     x=tx;z=tz;y=h;return true;
@@ -7281,11 +7569,11 @@ function resolveWalkPos(ox,oz,nx,nz,trace) {
       if(tz!==z) step(x,tz);
     }
   }
-  return {x,z};
+  return {x,z,y};
 }
 function walkStride(dx,dz,dist) {
   let step=dist;
-  while (step>0.001 && Math.abs(getWalkGroundY(walkPos.x+dx*step,walkPos.z+dz*step)-walkCurY)>0.24) step*=0.5;
+  while (step>0.001 && Math.abs(getWalkGroundY(walkPos.x+dx*step,walkPos.z+dz*step,walkCurY)-walkCurY)>0.24) step*=0.5;
   return {x:dx*step,z:dz*step};
 }
 function setWalkViewMode(thirdPerson) {
@@ -7359,7 +7647,9 @@ function setWalk(on, spotKey = null) {
     if ($('#parkourCollectNotice')) $('#parkourCollectNotice').hidden = true;
     if ($('#snackCoinTipPill')) $('#snackCoinTipPill').hidden = true;
     if ($('#snackActionBar')) $('#snackActionBar').hidden = true;
+    if ($('#hospitalActionBar')) $('#hospitalActionBar').hidden = true;
     snackCtxKey = '';
+    hospitalCtxKey = '';
     if (multiplayerUI) multiplayerUI.close();
     if (multiplayerSys && multiplayerSys.status !== 'offline') multiplayerSys.disconnect({ reason: '' });
     walkTarget = null; walkMarker.visible = false; walkAvatar.visible = false;
@@ -7409,6 +7699,15 @@ window.addEventListener('keydown', (e) => {
   }
   if (walkOn && e.code === 'KeyB') { toggleParkourPanel(); return; }
   if (walkOn && e.code === 'KeyE') {
+    const nearBall = legendaryBalls ? legendaryBalls.getNearestBall(walkPos, 11.5) : null;
+    if (nearBall) { legendaryBalls.toggleRelease(nearBall.entry.spot.id); return; }
+    const hctx = hospitalSys ? hospitalSys.getNearbyContext(walkPos) : null;
+    if (hctx) {
+      if (hctx.nearDoor) { hospitalSys.toggleDoor(); return; }
+      if (hctx.nearPokemonDesk) { openHospitalPanel('pokemon'); hospitalSys.triggerPokemonHeal(); return; }
+      if (hctx.nearTriageDesk || hctx.nearDoctorDesk) { openHospitalPanel('student'); return; }
+      if (hctx.nearElevator) { teleportHospitalFloor(hctx.floor === 2 ? 1 : 2); return; }
+    }
     const ctx = snackShop.getNearbyContext(walkPos);
     if (ctx.nearDoor) { snackShop.toggleDoor(); return; }
     if (ctx.nearCheckout) { openSnackPanel('checkout'); return; }
@@ -8072,6 +8371,21 @@ canvas.addEventListener('pointerup', (e) => {
       openNpcDialog(npcHits[0].object.userData.npcObj, false);
       return;
     }
+    // 优先检测是否点击了操场三大特制精灵球（大师球/高级球/超级球）或其弹出的神兽
+    if (legendaryBalls) {
+      const ballHits = raycaster.intersectObjects(legendaryBalls.pickables, false);
+      if (ballHits.length && ballHits[0].distance < 48 && ballHits[0].object.userData?.pokeballId) {
+        legendaryBalls.toggleRelease(ballHits[0].object.userData.pokeballId);
+        return;
+      }
+    }
+    // 检测是否点击了双层「蓬溪综合医院」玻璃门、乔伊护士、治疗恢复机、急诊校医、病床或电梯
+    if (hospitalSys) {
+      const hospHits = raycaster.intersectObjects(hospitalSys.pickables, false);
+      if (hospHits.length && hospHits[0].distance < 30 && hospHits[0].object.userData?.hospitalPick) {
+        if (handleHospitalPickTag(hospHits[0].object.userData.hospitalPick)) return;
+      }
+    }
     // 检测是否点击了「零食有鸣」玻璃门、货架、购物车区、收银台/店员或红绿灯过街按钮
     const snackHits = raycaster.intersectObjects(snackShop.pickables, false);
     if (snackHits.length && snackHits[0].distance < 28 && snackHits[0].object.userData?.snackPick) {
@@ -8096,6 +8410,14 @@ canvas.addEventListener('pointerup', (e) => {
     if (tourOn) setTour(false, true);
     openDuelNpcDialog();
     return;
+  }
+  if (legendaryBalls) {
+    const ballHitsOv = raycaster.intersectObjects(legendaryBalls.pickables, false);
+    if (ballHitsOv.length && ballHitsOv[0].object.userData?.pokeballId) {
+      if (tourOn) setTour(false, true);
+      legendaryBalls.toggleRelease(ballHitsOv[0].object.userData.pokeballId);
+      return;
+    }
   }
   const hits = raycaster.intersectObjects(clickableMeshes, false);
   if (!hits.length) return;
@@ -8410,8 +8732,26 @@ window.__pengxiDebug = Object.freeze({
   snackEat: (id) => snackShop.eatOwnedSnack(id),
   snackRequestGreen: () => snackShop.requestCrosswalkGreen(),
   snackStep: (dt = 0.05) => { snackShop.update(dt, dt, walkOn, walkPos, roadCars, false); updateSnackActionBar(); },
-  walkMove: (dx, dz) => { const r = resolveWalkPos(walkPos.x, walkPos.z, walkPos.x + dx, walkPos.z + dz); walkPos.x = r.x; walkPos.z = r.z; walkCurY = getWalkGroundY(walkPos.x, walkPos.z); walkPos.y = walkCurY; return { x: walkPos.x, y: walkPos.y, z: walkPos.z }; },
+  walkMove: (dx, dz) => { const r = resolveWalkPos(walkPos.x, walkPos.z, walkPos.x + dx, walkPos.z + dz); walkPos.x = r.x; walkPos.z = r.z; walkCurY = getWalkGroundY(walkPos.x, walkPos.z, r.y); walkPos.y = walkCurY; return { x: walkPos.x, y: walkPos.y, z: walkPos.z }; },
   openSnackPanel: (tab = 'browse', zoneId = 'all') => openSnackPanel(tab, zoneId),
+  getHospitalState: () => ({
+    ...(hospitalSys ? hospitalSys.getDebugSnapshot(walkPos) : {}),
+    nearby: hospitalSys ? hospitalSys.getNearbyContext(walkPos) : null,
+    panelOpen: Boolean($('#walkHospitalPanel') && !$('#walkHospitalPanel').hidden),
+    actionBarVisible: Boolean($('#hospitalActionBar') && !$('#hospitalActionBar').hidden),
+    actionBarText: $('#hospitalActionBar')?.textContent || '',
+  }),
+  hospitalToggleDoor: (open) => (hospitalSys ? hospitalSys.toggleDoor(open) : false),
+  hospitalHealPokemon: () => (hospitalSys ? hospitalSys.triggerPokemonHeal() : false),
+  hospitalTreatStudent: (id = 'scrape') => (hospitalSys ? hospitalSys.triggerStudentTreatment(id, walkPos) : null),
+  hospitalSimulateTired: () => (hospitalSys ? hospitalSys.simulateStudentTired() : null),
+  hospitalGoFloor: (fl = 2) => teleportHospitalFloor(fl),
+  openHospitalPanel: (tab = 'pokemon') => openHospitalPanel(tab),
+  hospitalStep: (dt = 0.05) => { if (hospitalSys) hospitalSys.update(dt, walkOn, walkPos, false); if (legendaryBalls) legendaryBalls.update(dt, walkOn, false); updateHospitalAndBallActionBar(); },
+  getLegendaryBallsState: () => (legendaryBalls ? legendaryBalls.getDebugSnapshot() : { spots: [] }),
+  toggleLegendaryBall: (id, state = null) => (legendaryBalls ? legendaryBalls.toggleRelease(id, state) : false),
+  legendaryMove: (id) => (legendaryBalls ? legendaryBalls.performSignatureMove(id) : false),
+  legendarySimulateFatigue: () => (legendaryBalls ? legendaryBalls.simulateBattleFatigue() : null),
   getRoadCarsState: () => roadCars.map((c) => ({ lane: c.lane, dir: c.dir, z: Number(c.z.toFixed(2)), speed: Number((c.curSpeed ?? c.speed).toFixed(2)) })),
   parkourReloadState: () => { if (parkourSys) { parkourSys.state = parkourSys._loadState(); syncParkourHud(parkourSys.getHudStats(), false); } else { syncParkourHud();
 
@@ -9027,6 +9367,9 @@ function animate(now) {
   }
   // 学苑路智能红绿灯、电子眼、车流排队停线礼让 + 「零食有鸣」自动滑门与店员动画
   snackShop.update(dt, dtSim, walkOn, walkPos, roadCars, isNight);
+  // 双层「蓬溪综合医院 · 神奇宝贝治疗中心」与操场三大传说精灵球实时动画
+  if (hospitalSys) hospitalSys.update(dt, walkOn, walkPos, isNight);
+  if (legendaryBalls) legendaryBalls.update(dt, walkOn, Boolean($('#stage')?.classList.contains('hud-clean')));
 
   // 400米标准田径场 16 人迷你 7v7 足球赛（周一早升旗期间礼让暂停，晴/春/秋活跃对阵，冬雪留 3 位棉服赏雪同学！）
   {
@@ -9396,6 +9739,7 @@ function animate(now) {
       const res = resolveWalkPos(walkPos.x, walkPos.z, walkPos.x + stride.x, walkPos.z + stride.z);
       movedDist = Math.hypot(res.x - walkPos.x, res.z - walkPos.z);
       walkPos.x = res.x; walkPos.z = res.z;
+      if (typeof res.y === 'number') walkCurY = res.y;
       if (usingJoy && !walkDragged && !walkOrbit) {
         if (Math.abs(walkJoy.x) > 0.14) walkYawTarget -= walkJoy.x * 1.42 * dt;
       }
@@ -9411,6 +9755,7 @@ function animate(now) {
         const res = resolveWalkPos(walkPos.x, walkPos.z, walkPos.x + stride.x, walkPos.z + stride.z);
         movedDist = Math.hypot(res.x - walkPos.x, res.z - walkPos.z);
         walkPos.x = res.x; walkPos.z = res.z;
+        if (typeof res.y === 'number') walkCurY = res.y;
         if (!walkDragged && !walkOrbit) {
           let diff = Math.atan2(dx, dz) - walkYawTarget;
           while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
@@ -9500,9 +9845,12 @@ function animate(now) {
     if (parkourSys && parkourSys.group.visible) {
       parkourSys.update(dt, walkPos, walkJump.y);
     }
-    if (++snackCtxTick % 8 === 0) updateSnackActionBar();
+    if (++snackCtxTick % 8 === 0) {
+      updateSnackActionBar();
+      updateHospitalAndBallActionBar();
+    }
 
-    // 漫步高位通透第三人称视角（进入零食有鸣室内自动压低机位贴合 4.2m 吊顶，绝不穿屋顶！）+ 「↻ 绕一圈」特写 + 第一视角
+    // 漫步高位通透第三人称视角（进入零食有鸣或蓬溪双层医院室内自动压低机位贴合对应楼层吊顶，绝不穿屋顶！）+ 「↻ 绕一圈」特写 + 第一视角
     const cp = Math.cos(walkPitch);
     if (walkThirdPerson) {
       const eb = walkJoy.elevBlend;
@@ -9510,14 +9858,17 @@ function animate(now) {
       const focus = walkOrbit?.focus || 0;
       const camYaw = walkYaw + (walkOrbit?.angle || 0);
       const inStore = snackShop.isInsideStore(walkPos.x, walkPos.z);
-      let camBack = inStore
-        ? THREE.MathUtils.lerp(2.65, 2.05, focus)
+      const inHospital = Boolean(hospitalSys && hospitalSys.isInsideBuilding(walkPos.x, walkPos.z));
+      const inIndoor = inStore || inHospital;
+      let camBack = inIndoor
+        ? THREE.MathUtils.lerp(2.75, 2.05, focus)
         : THREE.MathUtils.lerp(6.0 + eb * 1.4 + sprintRatio * 0.55, 2.55, focus);
       const bdx = -Math.sin(camYaw), bdz = -Math.cos(camYaw);
       const isCamOccluded = (cx, cz) => {
-        if (isWalkBlocked(cx, cz, 0.35)) return true;
-        // 在门店外时防止高位机位倒退穿进大型门店外挑黄色招牌/门楣内部
+        if (isWalkBlocked(cx, cz, 0.35, walkCurY)) return true;
+        // 在门店或医院外时防止高位机位倒退穿进招牌/墙体内部
         if (!inStore && cx >= 195.0 && cx <= 220.5 && cz >= -66.5 && cz <= -29.5) return true;
+        if (!inHospital && cx >= 195.0 && cx <= 222.5 && cz >= -25.5 && cz <= 15.5) return true;
         return false;
       };
       for (let t = 1.0; t >= 0.32; t -= 0.12) {
@@ -9525,8 +9876,11 @@ function animate(now) {
       }
       if (isCamOccluded(walkPos.x + bdx * camBack, walkPos.z + bdz * camBack)) camBack = 1.9;
       const camX = walkPos.x + bdx * camBack, camZ = walkPos.z + bdz * camBack;
-      const baseCamY = inStore
-        ? Math.min(SNACK_SHOP_BOUNDS.floorY + 3.45, Math.max(walkCurY + 1.95, walkCurY + 2.55 - Math.sin(walkPitch) * 0.95))
+      const indoorCeil = inHospital
+        ? (walkCurY >= 3.85 ? HOSPITAL_BOUNDS.roofY - 0.65 : HOSPITAL_BOUNDS.floor2Y - 0.65)
+        : SNACK_SHOP_BOUNDS.floorY + 3.45;
+      const baseCamY = inIndoor
+        ? Math.min(indoorCeil, Math.max(walkCurY + 1.95, walkCurY + 2.55 - Math.sin(walkPitch) * 0.95))
         : Math.max(walkCurY + 2.45, walkCurY + (4.45 + eb * 1.15 + sprintRatio * 0.45) - Math.sin(walkPitch) * 2.2) + walkJump.y * 0.80;
       const focusCamY = Math.max(walkCurY + 1.48, walkCurY + 1.92 - Math.sin(walkPitch) * 1.25) + walkJump.y * 0.85;
       const camY = THREE.MathUtils.lerp(baseCamY, focusCamY, focus);
