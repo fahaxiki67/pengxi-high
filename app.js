@@ -1,4 +1,4 @@
-import { installDuel } from './js/duel/index.js?v=39';
+import { installDuel } from './js/duel/index.js?v=40';
 import { buildingLOD } from './js/building-lod.js?v=34';
 import { batchCampus } from './js/campus-batches.js?v=34';
 import {
@@ -17,7 +17,7 @@ import { PengxiMultiplayerUI } from './js/multiplayer-ui.js?v=34';
 import { PengxiSnackShopSystem } from './js/snack-shop.js?v=34';
 import { SNACK_SHOP_BOUNDS, SNACK_ZONES, SNACK_ZONE_MAP, SNACK_ITEMS, SNACK_ITEM_MAP, WELCOME_BONUS_COINS } from './js/snack-shop-data.js?v=34';
 import { PengxiHospitalSystem, HOSPITAL_BOUNDS, STUDENT_TREATMENTS } from './js/pokemon-hospital.js?v=38';
-import { PlaygroundPokeballsSystem, PLAYGROUND_POKEBALL_SPOTS } from './js/legendary-balls.js?v=39';
+import { PlaygroundPokeballsSystem, PLAYGROUND_POKEBALL_SPOTS } from './js/legendary-balls.js?v=40';
 import { installPengxiReturnBook } from './js/return-book.js?v=34';
 import { PengxiAnimeCameos } from './js/anime-cameos.js?v=34';
 import * as THREE from 'three';
@@ -7362,7 +7362,7 @@ function syncHospitalPanel() {
     const healBtn = body.querySelector('#hospHealAllPokeBtn');
     if (healBtn) healBtn.addEventListener('click', (ev) => { ev.stopPropagation(); hospitalSys.triggerPokemonHeal(); });
     const simBtn = body.querySelector('#hospSimFatigueBtn');
-    if (simBtn) simBtn.addEventListener('click', (ev) => { ev.stopPropagation(); legendaryBalls.simulateBattleFatigue(); showWalkToast('⚡ 四只传说神兽刚结束激烈演武略显疲惫，快点击上方恢复机满血治疗！', 3200); });
+    if (simBtn) simBtn.addEventListener('click', (ev) => { ev.stopPropagation(); legendaryBalls.simulateBattleFatigue(); showWalkToast('⚡ 五只传说神兽刚结束激烈演武略显疲惫，快点击上方恢复机满血治疗！', 3200); });
     const goBalls = body.querySelector('#hospGoBallsBtn');
     if (goBalls) goBalls.addEventListener('click', (ev) => { ev.stopPropagation(); closeHospitalPanel(); teleportWalkSpot('pokeballs'); });
   } else if (hospitalPanelTab === 'student') {

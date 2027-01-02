@@ -8,7 +8,7 @@
 
 import { POKEMON_LANDMARKS, buildPokemonSculpt } from '../pokemon-cast.js?v=34';
 import { DIGIMON_PAIRS, buildDigimonPartner } from '../digimon-cast.js?v=34';
-import { buildLegendarySculpt } from '../legendary-balls.js?v=39';
+import { buildLegendarySculpt } from '../legendary-balls.js?v=40';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DuelAnimationController } from './animation-controller.js?v=36';
@@ -43,12 +43,12 @@ export const TIER_DEFS = [
     tier: 4,
     code: 'SS',
     name: '传说神兽',
-    group: 'SS 传说神兽 · 操场四神兽',
+    group: 'SS 传说神兽 · 操场五神兽',
     category: '神兽',
     short: 'SS 传说神兽',
     badgeClass: 'tier-ss',
     color: '#d28bff',
-    desc: '栖息在蓬溪中学操场大师球/高级球/超级球中的四大传说神兽（超梦、急冻鸟、凤王、火焰鸟）',
+    desc: '栖息在蓬溪中学操场大师球/高级球/超级球中的五大传说神兽（超梦、急冻鸟、凤王、火焰鸟、闪电鸟）',
   },
   {
     tier: 3,
@@ -110,6 +110,13 @@ export const QUICK_MATCHUP_PRESETS = [
     right: 'moltres',
   },
   {
+    id: 'preset_zap_ice_birds',
+    label: '⚡ 雷冰圣鸟（SS 对决）',
+    desc: '闪电鸟 雷鸣风暴万钧神雷 × 急冻鸟 绝对零度冰封',
+    left: 'zapdos',
+    right: 'articuno',
+  },
+  {
     id: 'preset_ss_vs_s',
     label: '❄️ 圣鸟压制（SS 压 S）',
     desc: '火焰鸟 大字爆炎 压制 喷火龙 爆烈燃烧',
@@ -132,13 +139,13 @@ export const QUICK_MATCHUP_PRESETS = [
   },
 ];
 
-// 操场四大传说神兽（SS 级，直接复用 js/legendary-balls.js 的 0 纹理精雕模型）
+// 操场五大传说神兽（SS 级，直接复用 js/legendary-balls.js 的 0 纹理精雕模型）
 const LEGENDARY_DUEL_ENTRIES = [
   {
     id: 'mewtwo',
     name: '超梦',
     subtitle: '基因神兽 · 超能力传说',
-    group: 'SS 传说神兽 · 操场四神兽',
+    group: 'SS 传说神兽 · 操场五神兽',
     faction: 'pokemon',
     powerTier: 4,
     tierCode: 'SS',
@@ -165,7 +172,7 @@ const LEGENDARY_DUEL_ENTRIES = [
     id: 'articuno',
     name: '急冻鸟',
     subtitle: '冰冻神兽 · 关都三圣鸟',
-    group: 'SS 传说神兽 · 操场四神兽',
+    group: 'SS 传说神兽 · 操场五神兽',
     faction: 'pokemon',
     powerTier: 4,
     tierCode: 'SS',
@@ -192,7 +199,7 @@ const LEGENDARY_DUEL_ENTRIES = [
     id: 'hooh',
     name: '凤王',
     subtitle: '虹色神兽 · 城都圣鸟',
-    group: 'SS 传说神兽 · 操场四神兽',
+    group: 'SS 传说神兽 · 操场五神兽',
     faction: 'pokemon',
     powerTier: 4,
     tierCode: 'SS',
@@ -219,7 +226,7 @@ const LEGENDARY_DUEL_ENTRIES = [
     id: 'moltres',
     name: '火焰鸟',
     subtitle: '火焰神兽 · 关都三圣鸟',
-    group: 'SS 传说神兽 · 操场四神兽',
+    group: 'SS 传说神兽 · 操场五神兽',
     faction: 'pokemon',
     powerTier: 4,
     tierCode: 'SS',
@@ -240,6 +247,33 @@ const LEGENDARY_DUEL_ENTRIES = [
       { name: '热风烈焰', type: 'beam', fxStyle: 'flame', role: 'ranged', desc: '振翅倾泻连珠翻滚的灼热圣火流' },
       { name: '火焰旋涡', type: 'skyfall', fxStyle: 'flame', role: 'ranged', desc: '引燃高空降下漫天烈焰流星雨' },
       { name: '大字爆炎·焚天凤翼', type: 'ultimate', fxStyle: 'flame', role: 'ultimate', desc: '烈焰双翼燃至极盛，轰出焚天灭地的大字爆炎火球洪流' },
+    ],
+  },
+  {
+    id: 'zapdos',
+    name: '闪电鸟',
+    subtitle: '电击神兽 · 关都三圣鸟',
+    group: 'SS 传说神兽 · 操场五神兽',
+    faction: 'pokemon',
+    powerTier: 4,
+    tierCode: 'SS',
+    tierCategory: '传说神兽',
+    tierLabel: 'SS 传说神兽 · 高级球',
+    powerScore: 8880,
+    make: buildLegendarySculpt,
+    canFly: true,
+    targetHeight: 5.6,
+    maxWidth: 8.4,
+    hoverHeight: 0.56,
+    element: 'spark',
+    energyColor: '#ffd428',
+    accentColor: '#38bdf8',
+    moves: ['钻啄突袭', '打雷天降', '雷鸣风暴·万钧神雷'],
+    skills: [
+      { name: '钻啄突袭', type: 'dash', fxStyle: 'lightning', role: 'melee', desc: '裹挟高压金电高速俯冲钻击' },
+      { name: '放电冲击', type: 'beam', fxStyle: 'lightning', role: 'ranged', desc: '黄黑雷翼怒展，劈出多道锯齿分叉高压闪电链' },
+      { name: '打雷天降', type: 'skyfall', fxStyle: 'lightning', role: 'ranged', desc: '引动乌云从高空劈下粗壮金色落地巨雷' },
+      { name: '雷鸣风暴·万钧神雷', type: 'ultimate', fxStyle: 'lightning', role: 'ultimate', desc: '关都雷神全力爆发，狂劈贯穿全场的万钧高压雷电洪流' },
     ],
   },
 ];

@@ -16,11 +16,11 @@ import {
   getTierCode,
   getTierShortLabel,
   evaluateMatchup,
-} from './roster.js?v=39';
+} from './roster.js?v=40';
 import { DuelArenaStage } from './stage.js?v=36';
 import { DuelParticleEffects } from './particle-effects.js?v=39';
 import { DuelSkillSystem } from './skill-system.js?v=39';
-import { DuelBattleController } from './battle-controller.js?v=39';
+import { DuelBattleController } from './battle-controller.js?v=40';
 import { DuelCameraDirector, CAMERA_MODES } from './camera-director.js?v=36';
 import { DuelSoundEngine } from './sfx.js?v=39';
 
@@ -99,7 +99,7 @@ export function installDuel({
       <div id="duelTierDrawer" class="duel-tier-drawer" hidden role="dialog" aria-label="神兽与普通兽五级分级图鉴">
         <div class="duel-tier-head">
           <div>
-            <strong>⚔️ 神兽与普通兽五级分级图鉴（共 27 位参战）</strong>
+            <strong>⚔️ 神兽与普通兽五级分级图鉴（共 28 位参战）</strong>
             <small>SSS 创世神兽 &gt; SS 传说神兽 &gt; S 精英主力 &gt; A 进阶王牌 &gt; B 普通兽类 · 同级平手 / 跨级压制击败</small>
           </div>
           <button id="duelTierClose" type="button" aria-label="关闭分级图鉴">✕</button>
