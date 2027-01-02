@@ -1,8 +1,9 @@
-// 蓬溪中学 400 米标准田径场 · 三大传说精灵球（大师球 / 高级球 / 超级球）固定点位与点击释放神兽系统
+// 蓬溪中学 400 米标准田径场 · 四大传说精灵球（大师球 / 高级球 / 超级球×2）固定点位与点击释放神兽系统
 // 固定位置（均贴合操场 GROUND_Y = 0.55，避开球门、升旗方阵、决斗裁判与施工车队）：
 //   1. 北半圆区 (100.0, 31.5)：大师球 (Master Ball) → 点击释放【超梦 Mewtwo】
-//   2. 东侧中线 (138.0, 88.0)：高级球 (Ultra Ball)  → 点击释放【急冻鸟 Articuno】
-//   3. 南半圆区 (100.0, 144.5)：超级球 (Great Ball) → 点击释放【凤王 Ho-Oh】
+//   2. 东侧中线 (130.0, 88.0)：高级球 (Ultra Ball)  → 点击释放【急冻鸟 Articuno】
+//   3. 南半圆区 (118.0, 141.5)：超级球 (Great Ball) → 点击释放【凤王 Ho-Oh】
+//   4. 西南边线 (76.0, 118.0)：超级球 (Great Ball)  → 点击释放【火焰鸟 Moltres】
 // 严格 0 新增 WebGL 纹理：全部使用顶点色放样雕塑（SculptBatch / loft / loftBone）与共享纯色材质；
 // 联动街对面「蓬溪综合医院 · 神奇宝贝治疗中心」：释放/演示招牌技会消耗体力，可送至对面医院 1F 乔伊护士满血复活。
 import * as T from 'three';
@@ -75,6 +76,26 @@ export const PLAYGROUND_POKEBALL_SPOTS = [
     releaseLine: '🔵 超级球绽放七彩虹霞！圣羽映照凤凰山——传说圣鸟【凤王】振翅腾空！',
     recallLine: '🔵 七彩霞光化作一道金芒，【凤王】归入超级球休养生息。',
     moveLine: '🔥 凤王翱翔长鸣释放【神圣之火】！七彩星屑洒满南半场（消耗 24% 体力）',
+  },
+  {
+    id: 'great_moltres',
+    ballType: 'great',
+    ballName: '超级球',
+    ballBadge: '🔵 超级球',
+    species: 'moltres',
+    pokemonName: '火焰鸟',
+    title: '火焰宝可梦 · 关都三圣鸟',
+    moveName: '大字爆炎',
+    x: 76.0,
+    z: 118.0,
+    yaw: Math.PI * 0.42, // 操场西南绿茵边线，距西中线裁判 30m，朝东北面向中场
+    beamColor: 0xFF5A1F,
+    ringColor: 0xFFD447,
+    accentHex: '#DC2626',
+    desc: '蓝红超级球中跃动着炽热圣炎，释放后【火焰鸟】燃起熊熊烈焰双翼与燃烧长尾腾空盘旋！',
+    releaseLine: '🔵 超级球迸发赤金火浪！烈焰羽翼映红跑道——传说圣鸟【火焰鸟】展翼降临！',
+    recallLine: '🔵 炽热火光收敛，【火焰鸟】安然返回超级球休养生息。',
+    moveLine: '🔥 火焰鸟振翅卷起【大字爆炎】！漫天烈焰火星映照西南操场（消耗 23% 体力）',
   },
 ];
 
@@ -864,6 +885,233 @@ function buildHoOhSculpt() {
 }
 
 // ============================================================================
+// 四之二、火焰鸟 Moltres（对照官方造型精雕：暖金流线鸟身 + 熊熊烈焰头冠/双翼/长尾，零纹理）
+// ============================================================================
+function buildMoltresSculpt() {
+  const root = new T.Group();
+  root.name = 'legendary_moltres';
+  root.add(makeSoftFootShadow(1.12));
+
+  const rig = new T.Group();
+  rig.position.y = 1.88;
+  root.add(rig);
+
+  const GOLD_BODY = 0xF5B942;
+  const GOLD_HI = 0xFFE38A;
+  const GOLD_SH = 0xD98B24;
+  const BEAK = 0xE66424;
+  const FLAME_RED = 0xE82E12;
+  const FLAME_ORG = 0xFF7B1C;
+  const FLAME_YEL = 0xFFF06A;
+  const EYE_DK = 0x1A110E;
+
+  const bodyB = new SculptBatch();
+
+  // 1. 优雅修长暖金流线身躯（前胸饱满、后尾收尖）
+  const torso = loftBone([
+    [0, 0.22, -0.78, 0.14, 0.13],
+    [0, 0.34, -0.36, 0.28, 0.25],
+    [0, 0.44,  0.12, 0.34, 0.30],
+    [0, 0.56,  0.52, 0.26, 0.24],
+    [0, 0.86,  0.76, 0.14, 0.15],
+    [0, 1.18,  0.88, 0.13, 0.14],
+  ], 18);
+  bodyB.addGrad(torso, GOLD_SH, GOLD_HI, 0.18, 1.24);
+
+  // 头部与犀利长直尖喙
+  const head = new T.SphereGeometry(0.19, 16, 12);
+  head.scale(0.92, 0.96, 1.18);
+  head.translate(0, 1.28, 0.94);
+  bodyB.addGrad(head, GOLD_BODY, GOLD_HI, 1.12, 1.46);
+
+  const beak = new T.ConeGeometry(0.068, 0.48, 10);
+  beak.rotateX(Math.PI * 0.54);
+  beak.translate(0, 1.25, 1.28);
+  bodyB.add(beak, BEAK);
+
+  // 锐利双目（黑框 + 暖红瞳）
+  for (const s of [-1, 1]) {
+    const eyeBg = new T.SphereGeometry(0.048, 10, 8);
+    eyeBg.scale(0.55, 0.9, 1.15);
+    eyeBg.translate(s * 0.145, 1.32, 1.03);
+    bodyB.add(eyeBg, EYE_DK);
+    const pupil = new T.SphereGeometry(0.025, 8, 6);
+    pupil.translate(s * 0.158, 1.325, 1.06);
+    bodyB.add(pupil, FLAME_YEL);
+  }
+
+  // 修长橙红双腿与猛禽四趾爪
+  for (const s of [-1, 1]) {
+    const leg = loftBone([
+      [s * 0.18, 0.22, -0.05, 0.065, 0.07],
+      [s * 0.20, -0.10, -0.16, 0.042, 0.044],
+      [s * 0.21, -0.44, -0.04, 0.032, 0.034],
+    ], 10);
+    bodyB.add(leg, BEAK);
+    for (const [tx, tz] of [[-0.08, 0.16], [0, 0.20], [0.08, 0.16], [0, -0.13]]) {
+      const toe = new T.ConeGeometry(0.022, 0.16, 6);
+      toe.rotateX(tz > 0 ? Math.PI * 0.42 : -Math.PI * 0.42);
+      toe.translate(s * 0.21 + tx, -0.48, -0.04 + tz * 0.6);
+      bodyB.add(toe, BEAK);
+    }
+  }
+  bodyB.mount(rig);
+
+  // 2. 燃烧的火焰头冠（多层自发光炽焰舌向后飘扬）
+  const flameRedMat = makeStdMat(FLAME_RED, { emissive: FLAME_RED, emissiveIntensity: 1.35, roughness: 0.2 });
+  const flameOrgMat = makeStdMat(FLAME_ORG, { emissive: FLAME_ORG, emissiveIntensity: 1.45, roughness: 0.18 });
+  const flameYelMat = makeStdMat(FLAME_YEL, { emissive: FLAME_YEL, emissiveIntensity: 1.6, roughness: 0.15 });
+
+  const crestGrp = new T.Group();
+  crestGrp.position.set(0, 1.42, 0.86);
+  rig.add(crestGrp);
+  const crestSpecs = [
+    [0, 0.20, -0.12, 0.13, 0.56, -0.68, 0, flameRedMat],
+    [-0.08, 0.16, -0.24, 0.11, 0.48, -0.88, 0.22, flameOrgMat],
+    [0.08, 0.16, -0.24, 0.11, 0.48, -0.88, -0.22, flameOrgMat],
+    [0, 0.14, -0.04, 0.08, 0.36, -0.52, 0, flameYelMat],
+  ];
+  for (const [cx, cy, cz, cr, ch, rx, rz, mat] of crestSpecs) {
+    const f = new T.Mesh(new T.ConeGeometry(cr, ch, 8), mat);
+    f.position.set(cx, cy, cz);
+    f.rotation.set(rx, 0, rz);
+    crestGrp.add(f);
+  }
+
+  // 3. 宏伟燃烧烈焰双翼（每侧 2.55m 翼展，金骨 + 10 簇红橙金三层燃烧翼焰）
+  function buildFlameWing(sideSign) {
+    const wPivot = new T.Group();
+    wPivot.position.set(sideSign * 0.28, 0.58, 0.14);
+
+    // 金色翼骨基部
+    const boneB = new SculptBatch();
+    const spar = loftBone([
+      [0, 0, 0, 0.11, 0.09],
+      [sideSign * 0.72, 0.22, 0.08, 0.09, 0.07],
+      [sideSign * 1.55, 0.36, -0.04, 0.07, 0.05],
+      [sideSign * 2.25, 0.26, -0.22, 0.045, 0.035],
+    ], 10);
+    boneB.addGrad(spar, GOLD_SH, GOLD_HI, -0.1, 0.5);
+    boneB.mount(wPivot);
+
+    // 10 簇分层烈焰飞羽（内金黄、中炽橙、外赤红）
+    const flameFeathers = [];
+    for (let i = 0; i < 10; i++) {
+      const frac = i / 9;
+      const fx = sideSign * (0.34 + frac * 2.05);
+      const fy = 0.16 + Math.sin(frac * Math.PI) * 0.26;
+      const fz = 0.02 - frac * 0.24 - (i % 2) * 0.14;
+      const len = 0.68 + Math.sin(frac * Math.PI * 0.85) * 0.58;
+      const rad = 0.14 + (1 - Math.abs(frac - 0.5)) * 0.09;
+
+      const fWrap = new T.Group();
+      fWrap.position.set(fx, fy, fz);
+      fWrap.rotation.set(-0.92 - frac * 0.22, sideSign * (0.14 + frac * 0.18), -sideSign * (0.32 + frac * 0.38));
+
+      const outer = new T.Mesh(new T.ConeGeometry(rad, len * 1.15, 7), i % 3 === 0 ? flameRedMat : flameOrgMat);
+      outer.position.y = len * 0.55;
+      const inner = new T.Mesh(new T.ConeGeometry(rad * 0.58, len * 0.72, 6), flameYelMat);
+      inner.position.y = len * 0.36;
+      fWrap.add(outer, inner);
+      wPivot.add(fWrap);
+      flameFeathers.push({ wrap: fWrap, baseX: fWrap.rotation.x, phase: i * 0.65 });
+    }
+    return { pivot: wPivot, flameFeathers };
+  }
+
+  const leftWing = buildFlameWing(-1);
+  const rightWing = buildFlameWing(1);
+  rig.add(leftWing.pivot, rightWing.pivot);
+
+  // 4. 熊熊燃烧的飘逸火焰长尾（4 段摆动火羽）
+  const tailGrp = new T.Group();
+  tailGrp.position.set(0, 0.24, -0.78);
+  rig.add(tailGrp);
+  const tailSegs = [];
+  let prevTail = tailGrp;
+  for (let i = 0; i < 4; i++) {
+    const seg = new T.Group();
+    seg.position.set(0, i === 0 ? 0 : 0.04, i === 0 ? 0 : -0.44);
+    const r = 0.19 - i * 0.025;
+    const h = 0.68 - i * 0.06;
+    const mOut = new T.Mesh(new T.ConeGeometry(r, h, 8), i % 2 === 0 ? flameRedMat : flameOrgMat);
+    mOut.rotation.x = -Math.PI * 0.54;
+    mOut.position.z = -h * 0.42;
+    const mIn = new T.Mesh(new T.ConeGeometry(r * 0.56, h * 0.68, 6), flameYelMat);
+    mIn.rotation.x = -Math.PI * 0.54;
+    mIn.position.z = -h * 0.34;
+    seg.add(mOut, mIn);
+    prevTail.add(seg);
+    tailSegs.push(seg);
+    prevTail = seg;
+  }
+
+  // 5. 周身盘旋升腾的 10 颗炽焰火星
+  const sparksGrp = new T.Group();
+  rig.add(sparksGrp);
+  const emberColors = [FLAME_YEL, FLAME_ORG, FLAME_RED];
+  const sparkList = [];
+  for (let i = 0; i < 10; i++) {
+    const sm = new T.Mesh(
+      new T.OctahedronGeometry(0.092, 0),
+      makeStdMat(emberColors[i % emberColors.length], { emissive: emberColors[i % emberColors.length], emissiveIntensity: 1.45 })
+    );
+    sparksGrp.add(sm);
+    sparkList.push({ mesh: sm, a: (i / 10) * Math.PI * 2, r: 1.25 + (i % 3) * 0.36, h: (i % 5) * 0.35 });
+  }
+
+  return {
+    root,
+    update(t, boost = 0) {
+      const flapSpd = 2.85 + boost * 2.4;
+      const flap = Math.sin(t * flapSpd) * (0.45 + boost * 0.16);
+      rig.position.y = 1.92 + Math.cos(t * flapSpd) * 0.20;
+      leftWing.pivot.rotation.z = -flap + 0.14;
+      rightWing.pivot.rotation.z = flap - 0.14;
+      crestGrp.scale.setScalar(1 + Math.sin(t * 9.5) * 0.08 + boost * 0.26);
+      for (const f of leftWing.flameFeathers) {
+        f.wrap.rotation.x = f.baseX + Math.sin(t * 7.5 + f.phase) * (0.09 + boost * 0.1);
+      }
+      for (const f of rightWing.flameFeathers) {
+        f.wrap.rotation.x = f.baseX + Math.sin(t * 7.5 + f.phase + 1.2) * (0.09 + boost * 0.1);
+      }
+      tailSegs.forEach((seg, idx) => {
+        seg.rotation.x = 0.06 + Math.sin(t * 4.2 - idx * 0.65) * (0.14 + boost * 0.08);
+        seg.rotation.y = Math.cos(t * 3.1 - idx * 0.55) * 0.16;
+      });
+      sparkList.forEach((sp, idx) => {
+        const ang = sp.a + t * (1.25 + boost * 2.1);
+        const y = ((sp.h + t * (0.85 + boost * 0.7)) % 2.1) - 0.75;
+        sp.mesh.position.set(Math.cos(ang) * sp.r, y, Math.sin(ang) * sp.r);
+        sp.mesh.rotation.y = t * 4 + idx;
+      });
+    },
+  };
+}
+
+// ============================================================================
+// 四之续、供体育场跨次元决斗场复用的传说四神兽雕塑构建接口（0 新增纹理）
+// ============================================================================
+export function buildLegendarySculpt(species) {
+  const built = species === 'mewtwo'
+    ? buildMewtwoSculpt()
+    : species === 'articuno'
+      ? buildArticunoSculpt()
+      : species === 'moltres'
+        ? buildMoltresSculpt()
+        : buildHoOhSculpt();
+  return {
+    root: built.root,
+    update(t, stateOrBoost = 0) {
+      const boost = typeof stateOrBoost === 'number'
+        ? stateOrBoost
+        : (stateOrBoost === 'attack' || stateOrBoost === 'charge' ? 0.96 : stateOrBoost === 'hit' ? 0.45 : 0.12);
+      built.update(t, boost);
+    },
+  };
+}
+
+// ============================================================================
 // 五、操场三精灵球主系统（含释放/回收光柱、爆发星屑、2D轻标与医院体力联动）
 // ============================================================================
 export class PlaygroundPokeballsSystem {
@@ -921,6 +1169,7 @@ export class PlaygroundPokeballsSystem {
       let monSculpt = null;
       if (spot.species === 'mewtwo') monSculpt = buildMewtwoSculpt();
       else if (spot.species === 'articuno') monSculpt = buildArticunoSculpt();
+      else if (spot.species === 'moltres') monSculpt = buildMoltresSculpt();
       else monSculpt = buildHoOhSculpt();
       monAnchor.add(monSculpt.root);
       monSculpt.root.traverse((o) => {
@@ -1106,7 +1355,7 @@ export class PlaygroundPokeballsSystem {
     entry.beamMesh.visible = true;
     entry.waveMesh.visible = true;
     entry.burstGrp.visible = true;
-    const cost = entry.spot.species === 'hooh' ? 24 : (entry.spot.species === 'mewtwo' ? 22 : 20);
+    const cost = entry.spot.species === 'hooh' ? 24 : (entry.spot.species === 'moltres' ? 23 : (entry.spot.species === 'mewtwo' ? 22 : 20));
     entry.hp = Math.max(18, entry.hp - cost);
     this._saveState();
     this._playNotes([
@@ -1123,7 +1372,7 @@ export class PlaygroundPokeballsSystem {
 
   // 医院联动：一键模拟轻伤（方便用户体验宝可梦治疗中心）或全部满血恢复！
   simulateBattleFatigue() {
-    const hps = [42, 56, 48];
+    const hps = [42, 56, 48, 52];
     this.entries.forEach((e, i) => {
       e.hp = hps[i % hps.length];
       this._syncBadgeText(e);

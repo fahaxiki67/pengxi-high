@@ -1,8 +1,14 @@
-// 蓬溪中学 · 决斗观战模式 数据驱动角色注册系统
-// 保留原校园 12 只角色 + 统一加载 assets/duel/roster.json 中的 GLB 角色（阿尔宙斯、奥米加兽及后续扩展角色）
+// 蓬溪中学 · 决斗观战模式 数据驱动角色注册与五级神兽/普通兽分级系统
+// 分级梯队（26 位全员参战，严守 0 新增 WebGL 纹理）：
+//   ★5 SSS 创世神兽 / 超究极神级：阿尔宙斯、奥米加兽、奥米加兽 Alter-S、奥米加兽·慈悲形态（4位）
+//   ★4 SS  传说神兽（操场三精灵球精雕模型直连参战）：超梦、急冻鸟、凤王（3位）
+//   ★3 S   精英主力（完全体 / 最终三阶）：喷火龙、水箭龟、妙蛙花、天女兽、祖顿兽（5位）
+//   ★2 A   进阶王牌（成熟期 / 二阶）：天使兽、迪路兽、皮卡丘·精模、皮卡丘（4位）
+//   ★1 B   普通兽类（初始一阶 / 成长期）：小火龙、妙蛙种子、杰尼龟、亚古兽等（10位）
 
 import { POKEMON_LANDMARKS, buildPokemonSculpt } from '../pokemon-cast.js?v=34';
 import { DIGIMON_PAIRS, buildDigimonPartner } from '../digimon-cast.js?v=34';
+import { buildLegendarySculpt } from '../legendary-balls.js?v=39';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DuelAnimationController } from './animation-controller.js?v=36';
@@ -12,108 +18,374 @@ export const palette = {
   spark: 0xffd23f,
   fire: 0xff5a2c,
   ice: 0x45c8ff,
-  leaf: 0x57eb88,
+  leaf: 0x4ade80,
   rose: 0xff6eb4,
   wind: 0xb89cff,
   gold: 0xffd25a,
   blue: 0x3ee2ff,
+  psychic: 0xc058ff,
+  rainbow: 0xff7b29,
 };
+
+export const TIER_DEFS = [
+  {
+    tier: 5,
+    code: 'SSS',
+    name: '创世神兽 · 超究极',
+    group: 'SSS 创世神兽 · 超究极',
+    category: '神兽',
+    short: 'SSS 创世神兽',
+    badgeClass: 'tier-sss',
+    color: '#ffd866',
+    desc: '屹立次元顶端的创世传说与超究极皇家骑士，同级势均力敌、对下全面压制',
+  },
+  {
+    tier: 4,
+    code: 'SS',
+    name: '传说神兽',
+    group: 'SS 传说神兽 · 操场四神兽',
+    category: '神兽',
+    short: 'SS 传说神兽',
+    badgeClass: 'tier-ss',
+    color: '#d28bff',
+    desc: '栖息在蓬溪中学操场大师球/高级球/超级球中的四大传说神兽（超梦、急冻鸟、凤王、火焰鸟）',
+  },
+  {
+    tier: 3,
+    code: 'S',
+    name: '精英主力兽',
+    group: 'S 精英主力 · 完全体/最终三阶',
+    category: '精英兽',
+    short: 'S 精英主力',
+    badgeClass: 'tier-s',
+    color: '#45d8ff',
+    desc: '进化至完全体或御三家最终三阶的主力战将，绝招威力震撼全场',
+  },
+  {
+    tier: 2,
+    code: 'A',
+    name: '进阶王牌兽',
+    group: 'A 进阶王牌 · 成熟期/二阶',
+    category: '进阶兽',
+    short: 'A 进阶王牌',
+    badgeClass: 'tier-a',
+    color: '#57eb88',
+    desc: '身经百战的成熟期数码宝贝与二阶王牌搭档，攻守兼备、迅捷凌厉',
+  },
+  {
+    tier: 1,
+    code: 'B',
+    name: '普通兽类',
+    group: 'B 普通兽类 · 成长期/初始一阶',
+    category: '普通兽',
+    short: 'B 普通兽类',
+    badgeClass: 'tier-b',
+    color: '#cbd5e1',
+    desc: '陪伴校园漫步的初始一阶宝可梦与成长期数码伙伴，元气满满的经典招式',
+  },
+];
+
+export const TIER_MAP = Object.fromEntries(TIER_DEFS.map((t) => [t.tier, t]));
+
+export const QUICK_MATCHUP_PRESETS = [
+  {
+    id: 'preset_sss_draw',
+    label: '⚡ 创世巅峰（SSS 平手）',
+    desc: '阿尔宙斯 创世石板审判 × 奥米加兽 冰火全部删除',
+    left: 'arceus',
+    right: 'omegamon',
+  },
+  {
+    id: 'preset_ss_myth',
+    label: '🔮 神兽激斗（SS 对决）',
+    desc: '超梦 精神击破 × 凤王 七彩神圣之火',
+    left: 'mewtwo',
+    right: 'hooh',
+  },
+  {
+    id: 'preset_ice_fire_birds',
+    label: '🔥 冰火圣鸟（SS 对决）',
+    desc: '急冻鸟 绝对零度冰封 × 火焰鸟 大字爆炎焚天',
+    left: 'articuno',
+    right: 'moltres',
+  },
+  {
+    id: 'preset_ss_vs_s',
+    label: '❄️ 圣鸟压制（SS 压 S）',
+    desc: '火焰鸟 大字爆炎 压制 喷火龙 爆烈燃烧',
+    left: 'moltres',
+    right: 'charizard',
+  },
+  {
+    id: 'preset_s_starters',
+    label: '💧 水草经典（S 同级）',
+    desc: '水箭龟 双门加农水炮 × 妙蛙花 飞叶日光束',
+    left: 'blastoise',
+    right: 'venusaur',
+  },
+  {
+    id: 'preset_a_vs_b',
+    label: '⚡ 雷鸣压制（A 压 B）',
+    desc: '皮卡丘 十万伏特高压闪电 压制 小火龙 喷射火焰',
+    left: 'pikachu_3d',
+    right: 'charmander',
+  },
+];
+
+// 操场四大传说神兽（SS 级，直接复用 js/legendary-balls.js 的 0 纹理精雕模型）
+const LEGENDARY_DUEL_ENTRIES = [
+  {
+    id: 'mewtwo',
+    name: '超梦',
+    subtitle: '基因神兽 · 超能力传说',
+    group: 'SS 传说神兽 · 操场四神兽',
+    faction: 'pokemon',
+    powerTier: 4,
+    tierCode: 'SS',
+    tierCategory: '传说神兽',
+    tierLabel: 'SS 传说神兽 · 大师球',
+    powerScore: 8950,
+    make: buildLegendarySculpt,
+    canFly: true,
+    targetHeight: 5.5,
+    maxWidth: 6.4,
+    hoverHeight: 0.48,
+    element: 'psychic',
+    energyColor: '#c058ff',
+    accentColor: '#f0abfc',
+    moves: ['暗影球', '精神强念', '精神击破·次元裂爆'],
+    skills: [
+      { name: '精神冲击', type: 'dash', fxStyle: 'psychic', role: 'melee', desc: '裹挟紫粉念力波高速突袭' },
+      { name: '暗影球', type: 'orb', fxStyle: 'psychic', role: 'ranged', desc: '双掌凝聚高密度暗紫念力球轰出' },
+      { name: '精神强念', type: 'beam', fxStyle: 'psychic', role: 'ranged', desc: '释放多重紫粉空间扭曲波纹环震击目标' },
+      { name: '精神击破·次元裂爆', type: 'ultimate', fxStyle: 'psychic', role: 'ultimate', desc: '展开高维超能法阵与空间裂环，引发毁灭念力大爆破' },
+    ],
+  },
+  {
+    id: 'articuno',
+    name: '急冻鸟',
+    subtitle: '冰冻神兽 · 关都三圣鸟',
+    group: 'SS 传说神兽 · 操场四神兽',
+    faction: 'pokemon',
+    powerTier: 4,
+    tierCode: 'SS',
+    tierCategory: '传说神兽',
+    tierLabel: 'SS 传说神兽 · 高级球',
+    powerScore: 8800,
+    make: buildLegendarySculpt,
+    canFly: true,
+    targetHeight: 5.6,
+    maxWidth: 8.4,
+    hoverHeight: 0.55,
+    element: 'ice',
+    energyColor: '#38bdf8',
+    accentColor: '#e0f2fe',
+    moves: ['冰砾突袭', '急冻光线', '绝对零度·极光冰封'],
+    skills: [
+      { name: '冰砾突袭', type: 'dash', fxStyle: 'ice', role: 'melee', desc: '双翼裹挟尖锐冰砾高速俯冲' },
+      { name: '急冻光线', type: 'beam', fxStyle: 'ice', role: 'ranged', desc: '喷射折线极光冰蓝射线，命中冻结拔地冰刺' },
+      { name: '暴风雪', type: 'skyfall', fxStyle: 'ice', role: 'ranged', desc: '振翅卷起漫天冰晶雪花风暴覆盖擂台' },
+      { name: '绝对零度·极光冰封', type: 'ultimate', fxStyle: 'ice', role: 'ultimate', desc: '释放贯穿全场的极寒急冻洪流与八根巨型冰棱尖刺' },
+    ],
+  },
+  {
+    id: 'hooh',
+    name: '凤王',
+    subtitle: '虹色神兽 · 城都圣鸟',
+    group: 'SS 传说神兽 · 操场四神兽',
+    faction: 'pokemon',
+    powerTier: 4,
+    tierCode: 'SS',
+    tierCategory: '传说神兽',
+    tierLabel: 'SS 传说神兽 · 超级球',
+    powerScore: 8900,
+    make: buildLegendarySculpt,
+    canFly: true,
+    targetHeight: 5.8,
+    maxWidth: 8.6,
+    hoverHeight: 0.62,
+    element: 'rainbow',
+    energyColor: '#ff7b29',
+    accentColor: '#fde047',
+    moves: ['圣炎俯冲', '虹羽天降', '神圣之火·七彩炼狱'],
+    skills: [
+      { name: '圣炎俯冲', type: 'dash', fxStyle: 'rainbow_fire', role: 'melee', desc: '沐浴七彩圣焰高速扑击对手' },
+      { name: '虹羽天降', type: 'skyfall', fxStyle: 'rainbow_fire', role: 'ranged', desc: '双翼洒落漫天发光七彩凤羽与圣火' },
+      { name: '神圣之火', type: 'beam', fxStyle: 'rainbow_fire', role: 'ranged', desc: '释放红金七彩连珠凤凰圣火喷流' },
+      { name: '神圣之火·七彩炼狱', type: 'ultimate', fxStyle: 'rainbow_fire', role: 'ultimate', desc: '七彩凤凰羽翼遮天，倾泻绚烂毁灭的虹色圣火洪流' },
+    ],
+  },
+  {
+    id: 'moltres',
+    name: '火焰鸟',
+    subtitle: '火焰神兽 · 关都三圣鸟',
+    group: 'SS 传说神兽 · 操场四神兽',
+    faction: 'pokemon',
+    powerTier: 4,
+    tierCode: 'SS',
+    tierCategory: '传说神兽',
+    tierLabel: 'SS 传说神兽 · 超级球',
+    powerScore: 8850,
+    make: buildLegendarySculpt,
+    canFly: true,
+    targetHeight: 5.6,
+    maxWidth: 8.4,
+    hoverHeight: 0.56,
+    element: 'fire',
+    energyColor: '#ff5a1f',
+    accentColor: '#ffe042',
+    moves: ['烈焰俯冲', '火焰旋涡', '大字爆炎·焚天凤翼'],
+    skills: [
+      { name: '烈焰俯冲', type: 'dash', fxStyle: 'flame', role: 'melee', desc: '展开燃烧双翼裹挟赤焰俯冲撞击' },
+      { name: '热风烈焰', type: 'beam', fxStyle: 'flame', role: 'ranged', desc: '振翅倾泻连珠翻滚的灼热圣火流' },
+      { name: '火焰旋涡', type: 'skyfall', fxStyle: 'flame', role: 'ranged', desc: '引燃高空降下漫天烈焰流星雨' },
+      { name: '大字爆炎·焚天凤翼', type: 'ultimate', fxStyle: 'flame', role: 'ultimate', desc: '烈焰双翼燃至极盛，轰出焚天灭地的大字爆炎火球洪流' },
+    ],
+  },
+];
 
 const BUILTIN_KITS = {
-  pikachu:    { element: 'spark', powerTier: 3, tierLabel: '二阶王牌 · 校园伙伴', moves: ['电光一闪', '电球', '十万伏特'], skills: [
-    { name: '电光一闪', type: 'dash', role: 'melee' }, { name: '铁尾连击', type: 'combo', role: 'melee' },
-    { name: '电球', type: 'orb', role: 'ranged' }, { name: '打雷天降', type: 'skyfall', role: 'ranged' },
-    { name: '十万伏特', type: 'ultimate', role: 'ultimate' },
+  pikachu:    { element: 'spark', powerTier: 2, tierCode: 'A', tierCategory: '进阶王牌兽', tierLabel: 'A 进阶王牌 · 校园伙伴', powerScore: 4100, moves: ['电光一闪', '打雷天降', '十万伏特'], skills: [
+    { name: '电光一闪', type: 'dash', fxStyle: 'lightning', role: 'melee' },
+    { name: '铁尾连击', type: 'combo', fxStyle: 'lightning', role: 'melee' },
+    { name: '打雷天降', type: 'skyfall', fxStyle: 'lightning', role: 'ranged' },
+    { name: '十万伏特', type: 'ultimate', fxStyle: 'lightning', role: 'ultimate' },
   ] },
-  charmander: { element: 'fire', powerTier: 2, tierLabel: '初始一阶 · 校园伙伴', moves: ['火焰爪', '火花', '喷射火焰'], skills: [
-    { name: '火焰爪', type: 'slash', role: 'melee' }, { name: '火花连射', type: 'orb', role: 'ranged' },
-    { name: '火焰旋涡', type: 'shockwave', role: 'melee' }, { name: '喷射火焰', type: 'ultimate', role: 'ultimate' },
+  charmander: { element: 'fire', powerTier: 1, tierCode: 'B', tierCategory: '普通兽类', tierLabel: 'B 普通兽类 · 初始一阶', powerScore: 2100, moves: ['火焰爪', '火花', '喷射火焰'], skills: [
+    { name: '火焰爪', type: 'slash', fxStyle: 'greysword', role: 'melee' },
+    { name: '火花连射', type: 'beam', fxStyle: 'flame', role: 'ranged' },
+    { name: '火焰旋涡', type: 'shockwave', fxStyle: 'flame', role: 'melee' },
+    { name: '喷射火焰', type: 'ultimate', fxStyle: 'flame', role: 'ultimate' },
   ] },
-  bulbasaur:  { element: 'leaf', powerTier: 2, tierLabel: '初始一阶 · 校园伙伴', moves: ['藤鞭', '飞叶快刀', '日光束'], skills: [
-    { name: '藤鞭突击', type: 'dash', role: 'melee' }, { name: '飞叶快刀', type: 'orb', role: 'ranged' },
-    { name: '青草护盾', type: 'shield', role: 'defense' }, { name: '日光束', type: 'ultimate', role: 'ultimate' },
+  bulbasaur:  { element: 'leaf', powerTier: 1, tierCode: 'B', tierCategory: '普通兽类', tierLabel: 'B 普通兽类 · 初始一阶', powerScore: 2100, moves: ['藤鞭', '飞叶快刀', '日光束'], skills: [
+    { name: '藤鞭突击', type: 'slash', fxStyle: 'vine', role: 'melee' },
+    { name: '飞叶快刀', type: 'orb', fxStyle: 'leaf', role: 'ranged' },
+    { name: '青草护盾', type: 'shield', fxStyle: 'leaf', role: 'defense' },
+    { name: '日光束', type: 'ultimate', fxStyle: 'solar', role: 'ultimate' },
   ] },
-  squirtle:   { element: 'ice', powerTier: 2, tierLabel: '初始一阶 · 校园伙伴', moves: ['水流喷射', '水之波动', '水炮'], skills: [
-    { name: '水流喷射', type: 'dash', role: 'melee' }, { name: '水之波动', type: 'orb', role: 'ranged' },
-    { name: '缩入壳中', type: 'shield', role: 'defense' }, { name: '高压水炮', type: 'ultimate', role: 'ultimate' },
+  squirtle:   { element: 'ice', powerTier: 1, tierCode: 'B', tierCategory: '普通兽类', tierLabel: 'B 普通兽类 · 初始一阶', powerScore: 2100, moves: ['水流喷射', '水之波动', '高压水炮'], skills: [
+    { name: '水流喷射', type: 'dash', fxStyle: 'water', role: 'melee' },
+    { name: '水之波动', type: 'orb', fxStyle: 'water', role: 'ranged' },
+    { name: '缩入壳中', type: 'shield', fxStyle: 'water', role: 'defense' },
+    { name: '高压水炮', type: 'ultimate', fxStyle: 'water', role: 'ultimate' },
   ] },
-  agumon:     { element: 'fire', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['锐爪突击', '小型火焰', '爆裂火柱'], skills: [
-    { name: '锐爪突击', type: 'slash', role: 'melee' }, { name: '小型火焰', type: 'orb', role: 'ranged' },
-    { name: '烈焰冲击波', type: 'shockwave', role: 'melee' }, { name: '爆裂火柱', type: 'ultimate', role: 'ultimate' },
+  agumon:     { element: 'fire', powerTier: 1, tierCode: 'B', tierCategory: '普通兽类', tierLabel: 'B 普通兽类 · 成长期', powerScore: 2150, moves: ['锐爪突击', '小型火焰', '爆裂火柱'], skills: [
+    { name: '锐爪突击', type: 'slash', fxStyle: 'greysword', role: 'melee' },
+    { name: '小型火焰', type: 'beam', fxStyle: 'flame', role: 'ranged' },
+    { name: '烈焰冲击波', type: 'shockwave', fxStyle: 'flame', role: 'melee' },
+    { name: '爆裂火柱', type: 'ultimate', fxStyle: 'flame', role: 'ultimate' },
   ] },
-  gabumon:    { element: 'ice', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['独角突击', '小型火焰弹', '冰蓝风暴'], skills: [
-    { name: '独角突击', type: 'dash', role: 'melee' }, { name: '小型火焰弹', type: 'orb', role: 'ranged' },
-    { name: '霜狼光束', type: 'beam', role: 'ranged' }, { name: '冰蓝风暴', type: 'ultimate', role: 'ultimate' },
+  gabumon:    { element: 'ice', powerTier: 1, tierCode: 'B', tierCategory: '普通兽类', tierLabel: 'B 普通兽类 · 成长期', powerScore: 2150, moves: ['独角突击', '爆炎火焰弹', '冰蓝风暴'], skills: [
+    { name: '独角突击', type: 'dash', fxStyle: 'ice', role: 'melee' },
+    { name: '爆炎火焰弹', type: 'orb', fxStyle: 'ice', role: 'ranged' },
+    { name: '霜狼光束', type: 'beam', fxStyle: 'ice', role: 'ranged' },
+    { name: '冰蓝风暴', type: 'ultimate', fxStyle: 'ice', role: 'ultimate' },
   ] },
-  biyomon:    { element: 'rose', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['飞翼拍击', '魔法火焰', '绯羽旋风'], canFly: true, skills: [
-    { name: '飞翼拍击', type: 'dash', role: 'melee' }, { name: '魔法火焰', type: 'orb', role: 'ranged' },
-    { name: '火羽天降', type: 'skyfall', role: 'ranged' }, { name: '绯羽旋风', type: 'ultimate', role: 'ultimate' },
+  biyomon:    { element: 'rose', powerTier: 1, tierCode: 'B', tierCategory: '普通兽类', tierLabel: 'B 普通兽类 · 成长期', powerScore: 2050, moves: ['飞翼拍击', '魔法火焰', '绯羽旋风'], canFly: true, skills: [
+    { name: '飞翼拍击', type: 'dash', fxStyle: 'rainbow_fire', role: 'melee' },
+    { name: '魔法火焰', type: 'beam', fxStyle: 'flame', role: 'ranged' },
+    { name: '火羽天降', type: 'skyfall', fxStyle: 'rainbow_fire', role: 'ranged' },
+    { name: '绯羽旋风', type: 'ultimate', fxStyle: 'rainbow_fire', role: 'ultimate' },
   ] },
-  tentomon:   { element: 'spark', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['甲壳冲刺', '飞翼闪电', '雷光风暴'], canFly: true, skills: [
-    { name: '甲壳冲刺', type: 'dash', role: 'melee' }, { name: '飞翼闪电', type: 'beam', role: 'ranged' },
-    { name: '雷电天降', type: 'skyfall', role: 'ranged' }, { name: '雷光风暴', type: 'ultimate', role: 'ultimate' },
+  tentomon:   { element: 'spark', powerTier: 1, tierCode: 'B', tierCategory: '普通兽类', tierLabel: 'B 普通兽类 · 成长期', powerScore: 2050, moves: ['甲壳冲刺', '飞翼闪电', '雷光风暴'], canFly: true, skills: [
+    { name: '甲壳冲刺', type: 'dash', fxStyle: 'lightning', role: 'melee' },
+    { name: '飞翼闪电', type: 'beam', fxStyle: 'lightning', role: 'ranged' },
+    { name: '雷电天降', type: 'skyfall', fxStyle: 'lightning', role: 'ranged' },
+    { name: '雷光风暴', type: 'ultimate', fxStyle: 'lightning', role: 'ultimate' },
   ] },
-  palmon:     { element: 'leaf', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['蔓藤突袭', '毒蔓缠绕', '花叶风暴'], skills: [
-    { name: '蔓藤突袭', type: 'slash', role: 'melee' }, { name: '毒蔓缠绕', type: 'orb', role: 'ranged' },
-    { name: '花叶风暴', type: 'ultimate', role: 'ultimate' },
+  palmon:     { element: 'leaf', powerTier: 1, tierCode: 'B', tierCategory: '普通兽类', tierLabel: 'B 普通兽类 · 成长期', powerScore: 2050, moves: ['蔓藤突袭', '毒蔓缠绕', '花叶风暴'], skills: [
+    { name: '蔓藤突袭', type: 'slash', fxStyle: 'vine', role: 'melee' },
+    { name: '毒蔓缠绕', type: 'orb', fxStyle: 'leaf', role: 'ranged' },
+    { name: '花叶风暴', type: 'ultimate', fxStyle: 'leaf', role: 'ultimate' },
   ] },
-  gomamon:    { element: 'ice', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['滑行冲撞', '鱼群大暴走', '深海涌流'], skills: [
-    { name: '滑行冲撞', type: 'dash', role: 'melee' }, { name: '鱼群大暴走', type: 'skyfall', role: 'ranged' },
-    { name: '深海涌流', type: 'ultimate', role: 'ultimate' },
+  gomamon:    { element: 'ice', powerTier: 1, tierCode: 'B', tierCategory: '普通兽类', tierLabel: 'B 普通兽类 · 成长期', powerScore: 2050, moves: ['滑行冲撞', '鱼群大暴走', '深海涌流'], skills: [
+    { name: '滑行冲撞', type: 'dash', fxStyle: 'water', role: 'melee' },
+    { name: '鱼群大暴走', type: 'skyfall', fxStyle: 'water', role: 'ranged' },
+    { name: '深海涌流', type: 'ultimate', fxStyle: 'water', role: 'ultimate' },
   ] },
-  patamon:    { element: 'wind', powerTier: 2, tierLabel: '成长期 · 数码伙伴', moves: ['羽翼突击', '空气炮', '风之漩涡'], canFly: true, skills: [
-    { name: '羽翼突击', type: 'dash', role: 'melee' }, { name: '空气炮', type: 'orb', role: 'ranged' },
-    { name: '圣风天降', type: 'skyfall', role: 'ranged' }, { name: '风之漩涡', type: 'ultimate', role: 'ultimate' },
+  patamon:    { element: 'wind', powerTier: 1, tierCode: 'B', tierCategory: '普通兽类', tierLabel: 'B 普通兽类 · 成长期', powerScore: 2050, moves: ['羽翼突击', '空气炮', '风之漩涡'], canFly: true, skills: [
+    { name: '羽翼突击', type: 'dash', fxStyle: 'psychic', role: 'melee' },
+    { name: '空气炮', type: 'orb', fxStyle: 'psychic', role: 'ranged' },
+    { name: '圣风天降', type: 'skyfall', fxStyle: 'plates_judgment', role: 'ranged' },
+    { name: '风之漩涡', type: 'ultimate', fxStyle: 'psychic', role: 'ultimate' },
   ] },
-  gatomon:    { element: 'rose', powerTier: 3, tierLabel: '成熟期 · 圣兽型', moves: ['猫猫拳', '猫眼光束', '星光连击'], skills: [
-    { name: '猫猫拳', type: 'combo', role: 'melee' }, { name: '猫眼光束', type: 'beam', role: 'ranged' },
-    { name: '神圣瞬步', type: 'teleport', role: 'melee' }, { name: '星光连击', type: 'ultimate', role: 'ultimate' },
+  gatomon:    { element: 'rose', powerTier: 2, tierCode: 'A', tierCategory: '进阶王牌兽', tierLabel: 'A 进阶王牌 · 成熟期', powerScore: 4150, moves: ['猫猫拳', '猫眼光束', '星光连击'], skills: [
+    { name: '猫猫拳', type: 'combo', fxStyle: 'holy_fist', role: 'melee' },
+    { name: '猫眼光束', type: 'beam', fxStyle: 'psychic', role: 'ranged' },
+    { name: '神圣瞬步', type: 'teleport', fxStyle: 'psychic', role: 'melee' },
+    { name: '星光连击', type: 'ultimate', fxStyle: 'holy_fist', role: 'ultimate' },
   ] },
 };
 
-export const roster = [
-  ...POKEMON_LANDMARKS.map(({ species: id, name }) => ({
-    id,
-    name,
-    subtitle: BUILTIN_KITS[id]?.tierLabel || '校园伙伴 · 神奇宝贝',
-    group: '神奇宝贝 · 校园伙伴',
-    faction: 'pokemon',
-    powerTier: BUILTIN_KITS[id]?.powerTier || 2,
-    tierLabel: BUILTIN_KITS[id]?.tierLabel || '初始一阶 · 校园伙伴',
-    make: buildPokemonSculpt,
-    canFly: Boolean(BUILTIN_KITS[id]?.canFly),
-    targetHeight: 4.5,
-    maxWidth: 6.5,
-    hoverHeight: 0,
-    element: BUILTIN_KITS[id].element,
-    moves: BUILTIN_KITS[id].moves,
-    skills: BUILTIN_KITS[id].skills,
-  })),
-  ...DIGIMON_PAIRS.map(({ monId: id, monName: name }) => ({
-    id,
-    name,
-    subtitle: BUILTIN_KITS[id]?.tierLabel || '校园伙伴 · 数码宝贝',
-    group: '数码宝贝 · 校园伙伴',
-    faction: 'digimon',
-    powerTier: BUILTIN_KITS[id]?.powerTier || 2,
-    tierLabel: BUILTIN_KITS[id]?.tierLabel || '成长期 · 数码伙伴',
-    make: buildDigimonPartner,
-    canFly: Boolean(BUILTIN_KITS[id]?.canFly),
-    targetHeight: 4.5,
-    maxWidth: 6.5,
-    hoverHeight: 0,
-    element: BUILTIN_KITS[id].element,
-    moves: BUILTIN_KITS[id].moves,
-    skills: BUILTIN_KITS[id].skills,
-  })),
-];
+function sortRosterByTier(list) {
+  list.sort((a, b) => {
+    const td = getPowerTier(b) - getPowerTier(a);
+    if (td !== 0) return td;
+    const sd = (Number(b.powerScore) || 0) - (Number(a.powerScore) || 0);
+    if (sd !== 0) return sd;
+    return (b.file ? 1 : 0) - (a.file ? 1 : 0);
+  });
+  return list;
+}
+
+export const roster = sortRosterByTier([
+  ...LEGENDARY_DUEL_ENTRIES,
+  ...POKEMON_LANDMARKS.map(({ species: id, name }) => {
+    const kit = BUILTIN_KITS[id];
+    const tDef = TIER_MAP[kit?.powerTier || 1] || TIER_MAP[1];
+    return {
+      id,
+      name,
+      subtitle: kit?.tierLabel || tDef.short,
+      group: tDef.group,
+      faction: 'pokemon',
+      powerTier: kit?.powerTier || 1,
+      tierCode: kit?.tierCode || tDef.code,
+      tierCategory: kit?.tierCategory || tDef.category,
+      tierLabel: kit?.tierLabel || tDef.short,
+      powerScore: kit?.powerScore || 2000,
+      make: buildPokemonSculpt,
+      canFly: Boolean(kit?.canFly),
+      targetHeight: 4.5,
+      maxWidth: 6.5,
+      hoverHeight: 0,
+      element: kit.element,
+      moves: kit.moves,
+      skills: kit.skills,
+    };
+  }),
+  ...DIGIMON_PAIRS.map(({ monId: id, monName: name }) => {
+    const kit = BUILTIN_KITS[id];
+    const tDef = TIER_MAP[kit?.powerTier || 1] || TIER_MAP[1];
+    return {
+      id,
+      name,
+      subtitle: kit?.tierLabel || tDef.short,
+      group: tDef.group,
+      faction: 'digimon',
+      powerTier: kit?.powerTier || 1,
+      tierCode: kit?.tierCode || tDef.code,
+      tierCategory: kit?.tierCategory || tDef.category,
+      tierLabel: kit?.tierLabel || tDef.short,
+      powerScore: kit?.powerScore || 2000,
+      make: buildDigimonPartner,
+      canFly: Boolean(kit?.canFly),
+      targetHeight: 4.5,
+      maxWidth: 6.5,
+      hoverHeight: 0,
+      element: kit.element,
+      moves: kit.moves,
+      skills: kit.skills,
+    };
+  }),
+]);
 
 const assetsBase = new URL('../../assets/duel/', import.meta.url);
 let extrasLoaded = false;
 
 export async function extras() {
   if (extrasLoaded) return roster;
-  const response = await fetch(new URL('roster.json?v=38', assetsBase), { cache: 'no-cache' });
+  const response = await fetch(new URL('roster.json?v=39', assetsBase), { cache: 'no-cache' });
   if (!response.ok) throw new Error('无法读取角色配置 assets/duel/roster.json');
   const rows = await response.json();
   if (!Array.isArray(rows)) throw new Error('roster.json 顶层必须为数组');
@@ -135,6 +407,8 @@ export async function extras() {
     }
     if ([...roster, ...valid].some((v) => v.id === r.id)) continue;
 
+    const pTier = Number(r.powerTier) || 3;
+    const tDef = TIER_MAP[pTier] || TIER_MAP[3];
     const normalizedSkills = Array.isArray(r.skills) && r.skills.length >= 3
       ? r.skills
       : [
@@ -145,9 +419,13 @@ export async function extras() {
     valid.push({
       ...r,
       subtitle: r.subtitle || r.group,
+      group: r.group || tDef.group,
       faction: r.faction || (r.group.includes('神奇') ? 'pokemon' : 'digimon'),
-      powerTier: Number(r.powerTier) || 3,
-      tierLabel: r.tierLabel || r.group,
+      powerTier: pTier,
+      tierCode: r.tierCode || tDef.code,
+      tierCategory: r.tierCategory || tDef.category,
+      tierLabel: r.tierLabel || tDef.short,
+      powerScore: Number(r.powerScore) || (pTier * 2000),
       targetHeight: Number(r.targetHeight) || 5.8,
       maxWidth: Number(r.maxWidth) || 7.8,
       hoverHeight: Number(r.hoverHeight) || 0,
@@ -156,34 +434,42 @@ export async function extras() {
     });
   }
 
-  // 把高精 GLB 主角置于列表最前，方便玩家首选
-  roster.unshift(...valid);
+  roster.push(...valid);
+  sortRosterByTier(roster);
   extrasLoaded = true;
   return roster;
 }
 
 export function getPowerTier(r) {
-  return Number(r?.powerTier) || 2;
+  return Number(r?.powerTier) || 1;
+}
+
+export function getTierDef(r) {
+  return TIER_MAP[getPowerTier(r)] || TIER_MAP[1];
+}
+
+export function getTierCode(r) {
+  return r?.tierCode || getTierDef(r).code;
 }
 
 export function getTierShortLabel(r) {
-  const tier = getPowerTier(r);
-  const label = r?.tierLabel || (
-    tier >= 5 ? '神级·超究极体' :
-    tier === 4 ? '完全体·最终三阶' :
-    tier === 3 ? '成熟期·二阶王牌' : '成长期·初始一阶'
-  );
-  return `★${tier} ${label.split(' · ')[0]}`;
+  const def = getTierDef(r);
+  const code = getTierCode(r);
+  const cat = r?.tierCategory || def.name;
+  return `${code} · ${cat}`;
 }
 
-// 统一战力强弱判定：
-// - Tier 5（阿尔宙斯 / 奥米加兽系）互打 = 平手；打其他全部阶位 = 压制击败
-// - Tier 4（完全体：天女兽/祖顿兽；最终三阶：喷火龙/水箭龟/妙蛙花）同级平手，打低阶胜
-// - Tier 3（成熟期：天使兽/迪路兽；二阶王牌：皮卡丘）同级平手，打成长期/一阶胜
-// - Tier 2（成长期数码宝贝 / 初始一阶宝可梦）同级平手
+// 五级战力强弱判定：
+// - Tier 5（SSS 创世神兽/超究极：阿尔宙斯、奥米加兽系）互打 = 平手；打 SS/S/A/B 全部压制击败
+// - Tier 4（SS 传说神兽：超梦、急冻鸟、凤王）同级平手，打 S/A/B 压制击败
+// - Tier 3（S 精英主力：喷火龙/水箭龟/妙蛙花/天女兽/祖顿兽）同级平手，打 A/B 压制击败
+// - Tier 2（A 进阶王牌：天使兽/迪路兽/皮卡丘）同级平手，打 B 普通兽压制击败
+// - Tier 1（B 普通兽类：小火龙/妙蛙种子/杰尼龟/亚古兽等）同级平手
 export function evaluateMatchup(L, R) {
   const tL = getPowerTier(L);
   const tR = getPowerTier(R);
+  const cL = getTierCode(L);
+  const cR = getTierCode(R);
   const diff = tL - tR;
   if (diff === 0) {
     return {
@@ -193,8 +479,10 @@ export function evaluateMatchup(L, R) {
       gap: 0,
       tL,
       tR,
-      badge: `同级对决 ★${tL} = ★${tR} · 平手`,
-      summary: `${L?.name || '左方'} 与 ${R?.name || '右方'} 同属 ★${tL} 阶位 · 势均力敌`,
+      cL,
+      cR,
+      badge: `同级对决 ${cL} = ${cR} · 平手`,
+      summary: `${L?.name || '左方'} 与 ${R?.name || '右方'} 同属 ${cL} 级（${getTierDef(L).name}）· 势均力敌`,
     };
   }
   const winner = diff > 0 ? 0 : 1;
@@ -211,9 +499,11 @@ export function evaluateMatchup(L, R) {
     gap,
     tL,
     tR,
-    badge: winner === 0 ? `左方压制 ★${tL} > ★${tR}` : `右方压制 ★${tR} > ★${tL}`,
+    cL,
+    cR,
+    badge: winner === 0 ? `左方压制 ${cL} > ${cR}` : `右方压制 ${cR} > ${cL}`,
     summary: gap >= 2
-      ? `${wR?.name || ''}（${wShort}）实力碾压 ${lR?.name || ''}（${lShort}）`
+      ? `${wR?.name || ''}（${wShort}）跨阶碾压 ${lR?.name || ''}（${lShort}）`
       : `${wR?.name || ''}（${wShort}）阶位占优 · 击败 ${lR?.name || ''}（${lShort}）`,
   };
 }
@@ -290,7 +580,6 @@ async function loadGlbModel(r) {
   });
 
   const animCtrl = new DuelAnimationController(rawScene, gltf.animations || [], r, null);
-  // 若带动画，先采样一帧 idle 姿势，确保包围盒计算基于真实站立姿态而非 T-pose！
   if (animCtrl.mixer) {
     animCtrl.update(0, 'idle', 0.25);
   }
@@ -314,13 +603,15 @@ async function loadGlbModel(r) {
   body.scale.setScalar(scale);
   body.updateMatrixWorld(true);
 
-  // 绑定真实骨骼/武器发射点节点
+  // 绑定真实骨骼/武器发射点节点（含双炮口/双武器 twinA/twinB）
   const emitterCfg = r.emitters || {};
   const emitterNodes = {
     melee: resolveEmitterNode(rawScene, emitterCfg.melee),
     ranged: resolveEmitterNode(rawScene, emitterCfg.ranged),
     sky: resolveEmitterNode(rawScene, emitterCfg.sky),
     ultimate: resolveEmitterNode(rawScene, emitterCfg.ultimate),
+    twinA: resolveEmitterNode(rawScene, emitterCfg.twinA),
+    twinB: resolveEmitterNode(rawScene, emitterCfg.twinB),
   };
 
   return {
@@ -391,10 +682,11 @@ function loadBuiltinModel(r) {
     radius: scaledRadius,
     isExternalGlb: false,
     r,
-    getEmitterWorldPos(_slot, fallbackOffset, out = new T.Vector3()) {
+    getEmitterWorldPos(slot, _fallbackOffset, out = new T.Vector3()) {
       body.updateMatrixWorld(true);
-      out.set(0, scaledHeight * 0.58, scaledRadius * 0.85);
-      if (fallbackOffset) out.add(fallbackOffset);
+      const invS = 1 / Math.max(0.05, scale);
+      const lat = slot === 'twinA' ? -scaledRadius * 0.36 : (slot === 'twinB' ? scaledRadius * 0.36 : 0);
+      out.set(lat * invS, (scaledHeight * 0.56) * invS, (scaledRadius * 0.58) * invS);
       return body.localToWorld(out);
     },
     update(elapsed, state, dt) {

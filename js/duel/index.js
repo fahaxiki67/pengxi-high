@@ -1,14 +1,28 @@
-// 蓬溪中学 · 体育场跨次元巅峰对决 观战模式总控与交互界面
+// 蓬溪中学 · 体育场跨次元巅峰对决 观战模式总控与交互界面（v39 五级神兽/普通兽分级图鉴 + 真实专属绝招演示 + 轻量音效）
 // 复用原 Three.js 渲染器与校园场景；非决斗模式零开销；退出后彻底释放内存并完整恢复校园浏览状态
 
 import * as T from 'three';
 import { DuelPerformanceManager } from './performance-manager.js?v=36';
-import { extras, fighter, roster, getColorHex, getAccentHex, getPowerTier, getTierShortLabel, evaluateMatchup } from './roster.js?v=38';
+import {
+  extras,
+  fighter,
+  roster,
+  TIER_DEFS,
+  QUICK_MATCHUP_PRESETS,
+  getColorHex,
+  getAccentHex,
+  getPowerTier,
+  getTierDef,
+  getTierCode,
+  getTierShortLabel,
+  evaluateMatchup,
+} from './roster.js?v=39';
 import { DuelArenaStage } from './stage.js?v=36';
-import { DuelParticleEffects } from './particle-effects.js?v=36';
-import { DuelSkillSystem } from './skill-system.js?v=38';
-import { DuelBattleController } from './battle-controller.js?v=38';
+import { DuelParticleEffects } from './particle-effects.js?v=39';
+import { DuelSkillSystem } from './skill-system.js?v=39';
+import { DuelBattleController } from './battle-controller.js?v=39';
 import { DuelCameraDirector, CAMERA_MODES } from './camera-director.js?v=36';
+import { DuelSoundEngine } from './sfx.js?v=39';
 
 const localCamera = new T.PerspectiveCamera();
 const worldMat = new T.Matrix4();
@@ -38,10 +52,12 @@ export function installDuel({
       <div class="duel-top">
         <div class="duel-brand">
           <b>蓬溪中学 · 跨次元巅峰对决</b>
-          <span>400米标准田径场中央擂台 · 按进化阶位强弱对决（同级平手 / 强者胜出）</span>
+          <span>400米标准田径场中央擂台 · SSS～B 五级神兽/普通兽战力分级与真实绝招实景演示</span>
         </div>
         <div class="duel-top-actions">
+          <button id="duelTierBtn" type="button" class="btn-tier-open" title="打开神兽与普通兽五级分级图鉴及一键绝招演示">📊 分级图鉴</button>
           <select id="duelCamSelect" class="duel-select-pill" aria-label="切换观战镜头" title="切换 8 种电影观战镜头"></select>
+          <button id="duelSfxBtn" type="button" class="active" title="开关决斗招式音效">🔊 音效 开</button>
           <button id="duelSpeedBtn" type="button" title="切换播放速度：0.5x / 1x / 2x">倍速 1x</button>
           <button id="duelQualityBtn" type="button" title="切换画面质量：省电 / 均衡 / 极致">画质 极致</button>
           <button id="duelAutoBtn" type="button" class="active" title="开启或关闭每轮自动循环战斗">自动战斗 开</button>
@@ -57,17 +73,17 @@ export function installDuel({
         <div class="duel-hp-side left">
           <div class="duel-hp-meta">
             <strong id="duelHpName0">阿尔宙斯</strong>
-            <span id="duelHpTier0" class="duel-tier-pill">★5 神级</span>
+            <span id="duelHpTier0" class="duel-tier-pill tier-sss">SSS · 创世神兽</span>
           </div>
           <div class="duel-hp-track"><i id="duelHpBar0" style="transform:scaleX(1)"></i></div>
           <small id="duelHpNum0">HP 100%</small>
         </div>
         <div class="duel-hp-mid">
-          <span id="duelMatchBadge" class="duel-match-badge">同级对决 · 平手</span>
+          <span id="duelMatchBadge" class="duel-match-badge">同级对决 SSS = SSS · 平手</span>
         </div>
         <div class="duel-hp-side right">
           <div class="duel-hp-meta">
-            <span id="duelHpTier1" class="duel-tier-pill">★5 超究极体</span>
+            <span id="duelHpTier1" class="duel-tier-pill tier-sss">SSS · 超究极神级</span>
             <strong id="duelHpName1">奥米加兽</strong>
           </div>
           <div class="duel-hp-track"><i id="duelHpBar1" style="transform:scaleX(1)"></i></div>
@@ -78,6 +94,18 @@ export function installDuel({
       <div id="duelCaption" aria-live="polite">
         <small>蓬溪中学 · 跨次元巅峰对决</small>
         <strong>正在准备体育场擂台…</strong>
+      </div>
+
+      <div id="duelTierDrawer" class="duel-tier-drawer" hidden role="dialog" aria-label="神兽与普通兽五级分级图鉴">
+        <div class="duel-tier-head">
+          <div>
+            <strong>⚔️ 神兽与普通兽五级分级图鉴（共 27 位参战）</strong>
+            <small>SSS 创世神兽 &gt; SS 传说神兽 &gt; S 精英主力 &gt; A 进阶王牌 &gt; B 普通兽类 · 同级平手 / 跨级压制击败</small>
+          </div>
+          <button id="duelTierClose" type="button" aria-label="关闭分级图鉴">✕</button>
+        </div>
+        <div id="duelPresetRow" class="duel-preset-row"></div>
+        <div id="duelTierList" class="duel-tier-list"></div>
       </div>
 
       <div id="duelFpsBadge" class="duel-fps-badge" title="实时帧率与画质档位">60 FPS</div>
@@ -96,15 +124,16 @@ export function installDuel({
           </label>
           <button type="button" class="next" aria-label="${i ? '右' : '左'}方下一个角色">›</button>
         </div>
-        <div class="duel-skills" aria-label="${i ? '右' : '左'}方招式试演"></div>
+        <div class="duel-skills" aria-label="${i ? '右' : '左'}方真实绝招演示"></div>
       </div>`).join('')}
 
       <div class="duel-center">
         <button id="duelPlayBtn" type="button" class="btn-primary">开始观战</button>
         <div class="duel-center-row">
+          <button id="duelClashBtn" type="button" title="立刻演示双方终极绝招对轰">⚡ 终极对轰</button>
           <button id="duelRestartBtn" type="button">重新开始</button>
           <button id="duelRandomBtn" type="button">随机对阵</button>
-          <button id="duelSwitchBtn" type="button">切换角色</button>
+          <button id="duelSwitchBtn" type="button">互换</button>
         </div>
       </div>
     </div>`;
@@ -116,7 +145,13 @@ export function installDuel({
   const capMain = q('#duelCaption strong');
   const meterBar = q('#duelMeter i');
   const fpsBadge = q('#duelFpsBadge');
+  const tierBtn = q('#duelTierBtn');
+  const tierDrawer = q('#duelTierDrawer');
+  const tierClose = q('#duelTierClose');
+  const presetRow = q('#duelPresetRow');
+  const tierList = q('#duelTierList');
   const camSelect = q('#duelCamSelect');
+  const sfxBtn = q('#duelSfxBtn');
   const speedBtn = q('#duelSpeedBtn');
   const qualityBtn = q('#duelQualityBtn');
   const autoBtn = q('#duelAutoBtn');
@@ -125,6 +160,7 @@ export function installDuel({
   const fullBtn = q('#duelFullBtn');
   const exitBtn = q('#duelExitBtn');
   const playBtn = q('#duelPlayBtn');
+  const clashBtn = q('#duelClashBtn');
   const restartBtn = q('#duelRestartBtn');
   const randomBtn = q('#duelRandomBtn');
   const switchBtn = q('#duelSwitchBtn');
@@ -142,6 +178,7 @@ export function installDuel({
 
   let stage = null;
   let vfx = null;
+  let sfx = null;
   let skillSys = null;
   let battle = null;
   let camDir = null;
@@ -173,10 +210,13 @@ export function installDuel({
 
     playBtn.disabled = busy;
     playBtn.textContent = busy ? '模型载入中…' : isPlaying ? (isPaused ? '继续观战' : '暂停') : '开始观战';
+    clashBtn.disabled = busy;
     restartBtn.disabled = busy || !isPlaying;
     randomBtn.disabled = busy;
     switchBtn.disabled = busy;
 
+    sfxBtn.textContent = `🔊 音效 ${!sfx || sfx.enabled ? '开' : '关'}`;
+    sfxBtn.classList.toggle('active', !sfx || sfx.enabled);
     speedBtn.textContent = `倍速 ${speedOptions[speedIdx]}x`;
     qualityBtn.textContent = `画质 ${perf.preset.label}`;
     autoBtn.textContent = `自动战斗 ${!battle || battle.autoLoop ? '开' : '关'}`;
@@ -201,12 +241,13 @@ export function installDuel({
     selectors.forEach((sel, sideIdx) => {
       const prevVal = sel.value;
       sel.replaceChildren();
-      const groups = [...new Set(roster.map((r) => r.group))];
-      for (const grp of groups) {
+      for (const tDef of TIER_DEFS) {
+        const items = roster.filter((x) => getPowerTier(x) === tDef.tier);
+        if (!items.length) continue;
         const og = document.createElement('optgroup');
-        og.label = grp;
-        for (const r of roster.filter((x) => x.group === grp)) {
-          og.appendChild(new Option(`${r.name}（★${getPowerTier(r)}）`, r.id));
+        og.label = `${tDef.code} 级 · ${tDef.name}（${items.length} 位）`;
+        for (const r of items) {
+          og.appendChild(new Option(`[${tDef.code}] ${r.name} · ${r.moves?.[2] || r.moves?.[0] || ''}`, r.id));
         }
         sel.appendChild(og);
       }
@@ -221,31 +262,108 @@ export function installDuel({
     });
   }
 
+  function renderTierDrawer() {
+    presetRow.replaceChildren();
+    for (const p of QUICK_MATCHUP_PRESETS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'duel-preset-chip';
+      btn.textContent = p.label;
+      btn.title = p.desc;
+      btn.onclick = async () => {
+        tierDrawer.hidden = true;
+        await Promise.all([chooseFighter(0, p.left), chooseFighter(1, p.right)]);
+        if (battle) {
+          battle.triggerUltimateClash();
+          syncControls();
+        }
+      };
+      presetRow.appendChild(btn);
+    }
+
+    tierList.replaceChildren();
+    for (const tDef of TIER_DEFS) {
+      const members = roster.filter((x) => getPowerTier(x) === tDef.tier);
+      if (!members.length) continue;
+      const sec = document.createElement('section');
+      sec.className = `duel-tier-sec ${tDef.badgeClass}`;
+      sec.innerHTML = `
+        <div class="duel-tier-sec-head">
+          <span class="duel-tier-pill ${tDef.badgeClass}">${tDef.code} 级</span>
+          <b>${tDef.name}</b>
+          <em>${members.length} 位 · ${tDef.desc}</em>
+        </div>
+        <div class="duel-tier-grid"></div>
+      `;
+      const grid = sec.querySelector('.duel-tier-grid');
+      for (const r of members) {
+        const ult = r.skills?.find((s) => s.type === 'ultimate' || s.role === 'ultimate') || r.skills?.[r.skills.length - 1];
+        const card = document.createElement('div');
+        card.className = 'duel-tier-card';
+        card.innerHTML = `
+          <div class="duel-tier-card-top">
+            <strong>${r.name}</strong>
+            <span>战力 ${r.powerScore || tDef.tier * 2000}</span>
+          </div>
+          <div class="duel-tier-card-sub">${r.subtitle || r.tierLabel}</div>
+          <div class="duel-tier-card-move">绝招：${ult ? ult.name : (r.moves?.[2] || '')}</div>
+          <div class="duel-tier-card-acts">
+            <button type="button" data-act="left">设左方</button>
+            <button type="button" data-act="right">设右方</button>
+            <button type="button" class="demo" data-act="demo">⚡ 演示绝招</button>
+          </div>
+        `;
+        card.querySelector('[data-act="left"]').onclick = async () => {
+          tierDrawer.hidden = true;
+          await chooseFighter(0, r.id);
+        };
+        card.querySelector('[data-act="right"]').onclick = async () => {
+          tierDrawer.hidden = true;
+          await chooseFighter(1, r.id);
+        };
+        card.querySelector('[data-act="demo"]').onclick = async () => {
+          tierDrawer.hidden = true;
+          await chooseFighter(0, r.id);
+          if (battle && ult) {
+            battle.triggerSkillTrial(0, ult);
+            syncControls();
+          }
+        };
+        grid.appendChild(card);
+      }
+      tierList.appendChild(sec);
+    }
+  }
+
   function renderSideCard(sideIdx, r) {
     const el = sides[sideIdx];
+    const tDef = getTierDef(r);
     el.querySelector('.duel-pick small').textContent = `${sideIdx ? '右方' : '左方'} · ${getTierShortLabel(r)}`;
     el.querySelector('.duel-pick b').textContent = r.name;
     selectors[sideIdx].value = r.id;
     setText(hpNames[sideIdx], r.name);
     setText(hpTiers[sideIdx], getTierShortLabel(r));
+    if (hpTiers[sideIdx]) {
+      hpTiers[sideIdx].className = `duel-tier-pill ${tDef.badgeClass}`;
+    }
 
     const bar = el.querySelector('.duel-skills');
     bar.replaceChildren();
     const list = (r.skills && r.skills.length)
-      ? r.skills.slice(0, 4)
+      ? r.skills
       : r.moves.map((name, j) => ({ name, type: j === 2 ? 'ultimate' : j === 1 ? 'beam' : 'slash', role: j === 2 ? 'ultimate' : j === 1 ? 'ranged' : 'melee' }));
-    // 确保大招按钮始终排在最后
-    const ult = r.skills?.find((s) => s.type === 'ultimate' || s.role === 'ultimate');
+    const ult = list.find((s) => s.type === 'ultimate' || s.role === 'ultimate');
     const displaySkills = list.filter((s) => s.type !== 'ultimate' && s.role !== 'ultimate').slice(0, 3);
     if (ult) displaySkills.push(ult);
 
     for (const sk of displaySkills) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = sk.name;
+      const isUlt = sk.type === 'ultimate' || sk.role === 'ultimate';
+      b.textContent = isUlt ? `⚡ ${sk.name}` : sk.name;
       b.dataset.skillName = sk.name;
-      b.dataset.isUlt = sk.type === 'ultimate' || sk.role === 'ultimate' ? '1' : '0';
-      b.title = `${sk.type === 'ultimate' ? '终极绝招对轰试演' : '点击单独试演该技能'} · ${sk.name}`;
+      b.dataset.isUlt = isUlt ? '1' : '0';
+      b.title = `${isUlt ? '点击实景演示专属终极绝招' : '点击演示招牌招式'} · ${sk.desc || sk.name}`;
       b.onclick = () => {
         if (!battle || waiting > 0) return;
         battle.triggerSkillTrial(sideIdx, sk);
@@ -289,7 +407,7 @@ export function installDuel({
       if (session !== epoch || token !== serial[sideIdx]) return;
       console.warn('[决斗模式] 模型加载失败，已自动回退校园内置角色:', id, err);
       if (!actor.f) {
-        const fallback = roster.find((x) => x.make && (sideIdx === 0 ? x.id === 'pikachu' : x.id === 'agumon'))
+        const fallback = roster.find((x) => x.make && (sideIdx === 0 ? x.id === 'mewtwo' : x.id === 'hooh'))
           || roster.find((x) => x.make);
         if (fallback) {
           actor.f = await fighter(fallback);
@@ -320,7 +438,8 @@ export function installDuel({
   function createRuntimeSubsystems() {
     stage = new DuelArenaStage(perf);
     vfx = new DuelParticleEffects(stage, perf);
-    skillSys = new DuelSkillSystem(stage, vfx);
+    sfx = new DuelSoundEngine();
+    skillSys = new DuelSkillSystem(stage, vfx, sfx);
     battle = new DuelBattleController(stage, vfx, skillSys);
     battle.setSpeed(speedOptions[speedIdx]);
     camDir = new DuelCameraDirector(stage.camera, stage, film);
@@ -332,6 +451,7 @@ export function installDuel({
   function destroyRuntimeSubsystems() {
     if (camDir) { camDir.dispose(); camDir = null; }
     if (vfx) { vfx.dispose(); vfx = null; }
+    if (sfx) { sfx.dispose(); sfx = null; }
     if (stage) { stage.dispose(); stage = null; }
     skillSys = null;
     battle = null;
@@ -341,13 +461,11 @@ export function installDuel({
     if (box.open) return;
     const session = ++epoch;
 
-    // 1. 保存并暂停当前校园状态
     savedCampusState = captureCampusState ? captureCampusState() : null;
     oldVisible = hidden.filter(Boolean).map((node) => [node, node.visible]);
     for (const [node] of oldVisible) node.visible = false;
     for (const k in walkKeys) delete walkKeys[k];
 
-    // 2. 构建决斗擂台子系统并复用原 WebGL 渲染器
     perf.enter();
     createRuntimeSubsystems();
     syncCampus();
@@ -356,15 +474,15 @@ export function installDuel({
     box.showModal();
     document.documentElement.classList.add('duel-open');
     uiHidden = false;
+    tierDrawer.hidden = true;
     lastMs = -1;
     camDir.setModeByIndex(0);
     camSelect.value = '0';
     camDir.startFlyIn();
     waiting = 1;
     syncControls();
-    setStatus('镜头飞向体育场', '正在初始化跨次元擂台…');
+    setStatus('镜头飞向体育场', '正在初始化五级神兽擂台…');
 
-    // 3. 懒加载扩展 GLB 角色配置清单
     rosterPromise ??= extras().catch((err) => {
       console.warn('[决斗模式] roster.json 读取异常，已保留内置角色:', err);
       return err;
@@ -373,10 +491,10 @@ export function installDuel({
     if (session !== epoch) return;
 
     populateSelectors();
+    renderTierDrawer();
     waiting = 0;
     autoStartOnReady = Boolean(autoStart);
 
-    // 默认左方阿尔宙斯、右方奥米加兽
     const leftDef = roster.find((r) => r.defaultSide === 'left') || roster[0];
     const rightDef = roster.find((r) => r.defaultSide === 'right') || roster[1] || roster[0];
     await Promise.all([chooseFighter(0, leftDef.id), chooseFighter(1, rightDef.id)]);
@@ -394,12 +512,11 @@ export function installDuel({
     waiting = 0;
     autoStartOnReady = false;
     uiHidden = false;
+    tierDrawer.hidden = true;
 
-    // 彻底释放决斗模式新增的 GLB/粒子/擂台几何体、材质与贴图
     destroyRuntimeSubsystems();
     perf.exit();
 
-    // 恢复校园隐藏对象、画布位置与之前保存的浏览模式/摄像机状态
     for (const [node, vis] of oldVisible) node.visible = vis;
     oldVisible = [];
     home.prepend(canvas);
@@ -413,9 +530,21 @@ export function installDuel({
     if (entryBtn) entryBtn.focus({ preventScroll: true });
   }
 
-  // 事件绑定
   if (entryBtn) entryBtn.addEventListener('click', () => open(false));
   exitBtn.addEventListener('click', close);
+
+  tierBtn.addEventListener('click', () => {
+    tierDrawer.hidden = !tierDrawer.hidden;
+  });
+  tierClose.addEventListener('click', () => {
+    tierDrawer.hidden = true;
+  });
+
+  sfxBtn.addEventListener('click', () => {
+    if (!sfx) return;
+    sfx.toggle();
+    syncControls();
+  });
 
   camSelect.addEventListener('change', () => {
     if (!camDir) return;
@@ -443,6 +572,7 @@ export function installDuel({
 
   hideBtn.addEventListener('click', () => {
     uiHidden = true;
+    tierDrawer.hidden = true;
     syncControls();
   });
 
@@ -472,6 +602,13 @@ export function installDuel({
     syncControls();
   });
 
+  clashBtn.addEventListener('click', () => {
+    if (!battle || waiting > 0) return;
+    tierDrawer.hidden = true;
+    battle.triggerUltimateClash();
+    syncControls();
+  });
+
   restartBtn.addEventListener('click', () => {
     if (!battle || waiting > 0) return;
     battle.restart();
@@ -488,24 +625,22 @@ export function installDuel({
 
   switchBtn.addEventListener('click', () => {
     if (!battle || waiting > 0) return;
-    if (battle.playing) {
-      battle.stopToPreview();
-      syncControls();
+    const leftId = selectors[0].value;
+    const rightId = selectors[1].value;
+    if (leftId && rightId && leftId !== rightId) {
+      chooseFighter(0, rightId);
+      chooseFighter(1, leftId);
     } else {
-      // 选角状态下点击「切换角色」快速左右互换或聚焦选角栏
-      const leftId = selectors[0].value;
-      const rightId = selectors[1].value;
-      if (leftId && rightId && leftId !== rightId) {
-        chooseFighter(0, rightId);
-        chooseFighter(1, leftId);
-      } else {
-        selectors[0].focus();
-      }
+      selectors[0].focus();
     }
   });
 
   box.addEventListener('cancel', (e) => {
     e.preventDefault();
+    if (!tierDrawer.hidden) {
+      tierDrawer.hidden = true;
+      return;
+    }
     if (uiHidden) {
       uiHidden = false;
       syncControls();
@@ -543,12 +678,10 @@ export function installDuel({
       dirty = false;
     }
 
-    // 1. 推进战斗与电影慢动作倍率
     const timeScale = camDir.getCinematicTimeScale(battle._lastState || {});
     const state = battle.step(rawDt * timeScale);
     battle._lastState = state;
 
-    // 2. 更新字幕、双方 HP 血条、战力对阵徽章、进度条与技能高亮
     setStatus(state.captionSub, state.captionMain);
     meterBar.style.transform = `scaleX(${state.progress || 0})`;
     const hpArr = Array.isArray(state.hp) ? state.hp : [100, 100];
@@ -580,11 +713,9 @@ export function installDuel({
       setText(fpsBadge, `${st.fps} FPS · ${st.qualityLabel}`);
     }
 
-    // 3. 更新舞台动态灯光、能量环与电影镜头
     stage.updateAmbient(battle.elapsed, state.energy || 0, state.clashPos || null);
     camDir.update(rawDt, battle.elapsed, state);
 
-    // 4. 双通道合成渲染：先用对齐中圈的世界相机渲染真实蓬溪中学完整校园，再清深度绘制高清决斗擂台与角色
     const cam = stage.camera;
     cam.updateMatrixWorld();
     worldMat.makeRotationY(Math.PI / 2);
@@ -606,19 +737,26 @@ export function installDuel({
     return true;
   }
 
-  // 暴露只读验收与调试句柄（方便自动化测试与性能测量）
   const api = {
     open,
     close,
     draw,
     isOpen: () => box.open,
+    getTiers: () => TIER_DEFS.map((t) => ({
+      ...t,
+      members: roster.filter((r) => getPowerTier(r) === t.tier).map((r) => ({ id: r.id, name: r.name, powerScore: r.powerScore })),
+    })),
     getRoster: () => roster.map((r) => ({
       id: r.id,
       name: r.name,
       group: r.group,
       powerTier: getPowerTier(r),
+      tierCode: getTierCode(r),
+      tierCategory: r.tierCategory || '',
       tierLabel: r.tierLabel || '',
+      powerScore: r.powerScore || 0,
       file: r.file || null,
+      skills: (r.skills || []).map((s) => ({ name: s.name, type: s.type, fxStyle: s.fxStyle || '' })),
     })),
     evaluatePair: (leftId, rightId) => {
       const L = roster.find((r) => r.id === leftId);
@@ -640,20 +778,48 @@ export function installDuel({
       speed: speedOptions[speedIdx],
       quality: perf.qualityId,
       uiHidden,
+      tierDrawerOpen: !tierDrawer.hidden,
       left: stage?.actors[0]?.f?.r?.id || null,
       right: stage?.actors[1]?.f?.r?.id || null,
       leftTier: stage?.actors[0]?.f?.r ? getPowerTier(stage.actors[0].f.r) : null,
       rightTier: stage?.actors[1]?.f?.r ? getPowerTier(stage.actors[1].f.r) : null,
+      leftCode: stage?.actors[0]?.f?.r ? getTierCode(stage.actors[0].f.r) : null,
+      rightCode: stage?.actors[1]?.f?.r ? getTierCode(stage.actors[1].f.r) : null,
       hp: battle ? [...battle.hp] : [100, 100],
       matchup: battle?.matchup ? { ...battle.matchup } : null,
     }),
-    // 供自动化验收跳转测试各阶段与技能
     seekTo: (sec) => {
       if (!battle) return;
       if (!battle.playing) battle.start();
       battle.paused = false;
+      battle.manualTrial = null;
       battle.clock = Math.max(0, Math.min(battle.totalDuration - 0.1, Number(sec) || 0));
       skillSys?.resetTriggerMemory();
+    },
+    demoSkill: (sideIdx, skillIndex = -1, seekRatio = 0.5) => {
+      if (!battle || !stage?.actors?.[sideIdx]?.f?.r) return false;
+      const r = stage.actors[sideIdx].f.r;
+      const list = r.skills || [];
+      if (!list.length) return false;
+      const sk = skillIndex < 0 ? (list.find((s) => s.type === 'ultimate') || list[list.length - 1]) : (list[skillIndex] || list[0]);
+      battle.triggerSkillTrial(sideIdx, sk);
+      if (battle.manualTrial && Number.isFinite(seekRatio)) {
+        battle.manualTrial.t = battle.manualTrial.dur * Math.max(0, Math.min(0.95, seekRatio));
+      }
+      syncControls();
+      return sk.name;
+    },
+    demoClash: (seekRatio = 0.52) => {
+      if (!battle) return false;
+      battle.triggerUltimateClash();
+      if (battle.manualTrial && Number.isFinite(seekRatio)) {
+        battle.manualTrial.t = battle.manualTrial.dur * Math.max(0, Math.min(0.95, seekRatio));
+      }
+      syncControls();
+      return true;
+    },
+    openTierDrawer: (openFlag = true) => {
+      tierDrawer.hidden = !openFlag;
     },
     setCameraMode: (idx) => {
       if (!camDir) return;
