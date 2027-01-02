@@ -1,5 +1,5 @@
 // 蓬溪中学 3D 校园 · 在线同屏大厅半透明面板与快捷互动微栏（延续 v27/v28 轻量 HUD 零挡屏规范）
-import { COHORT_OPTIONS, QUICK_EMOTES } from './multiplayer.js?v=43';
+import { COHORT_OPTIONS, QUICK_EMOTES } from './multiplayer.js?v=44';
 
 function escHtml(s) {
   return String(s == null ? '' : s)
@@ -189,11 +189,11 @@ export class PengxiMultiplayerUI {
       if (snap.status === 'online') {
         this.btnEl.innerHTML = `<span class="mp-dot"></span><span class="mp-btn-lbl">在线</span> ${snap.onlineCount}`;
       } else if (snap.status === 'connecting') {
-        this.btnEl.textContent = '⏳ 连接中';
+        this.btnEl.textContent = '连接中…';
       } else if (snap.status === 'reconnecting') {
-        this.btnEl.textContent = '🔄 重连中';
+        this.btnEl.textContent = '重连中…';
       } else {
-        this.btnEl.innerHTML = '🌐 <span class="mp-btn-lbl">同屏</span>';
+        this.btnEl.innerHTML = '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg><span class="mp-btn-lbl">同屏</span>';
       }
     }
 

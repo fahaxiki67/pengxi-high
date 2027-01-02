@@ -14,7 +14,7 @@
 //  11. holy_fist（天使兽巨型金色圣光重拳投影）
 
 import * as T from 'three';
-import { disposeObjectTree } from './performance-manager.js?v=43';
+import { disposeObjectTree } from './performance-manager.js?v=44';
 
 const MAX_SPARKS = 260;
 const MAX_RINGS = 12;

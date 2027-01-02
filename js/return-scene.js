@@ -1,9 +1,9 @@
 // 蓬溪中学 · 时光影集 v33 童年奇遇（16位数码宝贝 + 4位神奇宝贝 + 精灵球）、怀昔园班级小菜园与写实校园萌宠 3D 场景引擎
 // 严格 0 新增 WebGL 纹理、冷启 0 角色构建开销（按需惰性单例复用）、100% 受「童年奇遇」总开关控制
 import * as T from 'three';
-import { createWanderers } from './companions.js?v=43';
-import { DIGIMON_PAIRS, buildDigimonPair } from './digimon-cast.js?v=43';
-import { POKEMON_LANDMARKS, buildPokemonSculpt, buildPokeballSculpt } from './pokemon-cast.js?v=43';
+import { createWanderers } from './companions.js?v=44';
+import { DIGIMON_PAIRS, buildDigimonPair } from './digimon-cast.js?v=44';
+import { POKEMON_LANDMARKS, buildPokemonSculpt, buildPokeballSculpt } from './pokemon-cast.js?v=44';
 
 // 学苑路正门 · 德才广场「全员 20 位 + 精灵球」毕业大合影舞台（背后正对风帆门楼与红砂岩校名碑，朝向 -X 西侧广场景深）
 const EGG_CX = 128.4;

@@ -2,7 +2,7 @@
 // 复用原 Three.js 渲染器与校园场景；非决斗模式零开销；退出后彻底释放内存并完整恢复校园浏览状态
 
 import * as T from 'three';
-import { DuelPerformanceManager } from './performance-manager.js?v=43';
+import { DuelPerformanceManager } from './performance-manager.js?v=44';
 import {
   extras,
   fighter,
@@ -16,13 +16,13 @@ import {
   getTierCode,
   getTierShortLabel,
   evaluateMatchup,
-} from './roster.js?v=43';
-import { DuelArenaStage } from './stage.js?v=43';
-import { DuelParticleEffects } from './particle-effects.js?v=43';
-import { DuelSkillSystem } from './skill-system.js?v=43';
-import { DuelBattleController } from './battle-controller.js?v=43';
-import { DuelCameraDirector, CAMERA_MODES } from './camera-director.js?v=43';
-import { DuelSoundEngine } from './sfx.js?v=43';
+} from './roster.js?v=44';
+import { DuelArenaStage } from './stage.js?v=44';
+import { DuelParticleEffects } from './particle-effects.js?v=44';
+import { DuelSkillSystem } from './skill-system.js?v=44';
+import { DuelBattleController } from './battle-controller.js?v=44';
+import { DuelCameraDirector, CAMERA_MODES } from './camera-director.js?v=44';
+import { DuelSoundEngine } from './sfx.js?v=44';
 
 const localCamera = new T.PerspectiveCamera();
 const worldMat = new T.Matrix4();

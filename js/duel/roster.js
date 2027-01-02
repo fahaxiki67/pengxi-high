@@ -6,13 +6,13 @@
 //   ★2 A   进阶王牌（成熟期 / 二阶）：天使兽、迪路兽、皮卡丘·精模、皮卡丘（4位）
 //   ★1 B   普通兽类（初始一阶 / 成长期）：小火龙、妙蛙种子、杰尼龟、亚古兽等（10位）
 
-import { POKEMON_LANDMARKS, buildPokemonSculpt } from '../pokemon-cast.js?v=43';
-import { DIGIMON_PAIRS, buildDigimonPartner } from '../digimon-cast.js?v=43';
-import { buildLegendarySculpt } from '../legendary-balls.js?v=43';
+import { POKEMON_LANDMARKS, buildPokemonSculpt } from '../pokemon-cast.js?v=44';
+import { DIGIMON_PAIRS, buildDigimonPartner } from '../digimon-cast.js?v=44';
+import { buildLegendarySculpt } from '../legendary-balls.js?v=44';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DuelAnimationController } from './animation-controller.js?v=43';
-import { disposeObjectTree } from './performance-manager.js?v=43';
+import { DuelAnimationController } from './animation-controller.js?v=44';
+import { disposeObjectTree } from './performance-manager.js?v=44';
 
 export const palette = {
   spark: 0xffd23f,
@@ -419,7 +419,7 @@ let extrasLoaded = false;
 
 export async function extras() {
   if (extrasLoaded) return roster;
-  const response = await fetch(new URL('roster.json?v=43', assetsBase), { cache: 'no-cache' });
+  const response = await fetch(new URL('roster.json?v=44', assetsBase), { cache: 'no-cache' });
   if (!response.ok) throw new Error('无法读取角色配置 assets/duel/roster.json');
   const rows = await response.json();
   if (!Array.isArray(rows)) throw new Error('roster.json 顶层必须为数组');

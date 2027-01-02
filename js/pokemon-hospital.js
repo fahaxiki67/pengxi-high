@@ -5,8 +5,8 @@
 // 双路径上下楼：实心双跑折返无障碍大楼梯（连续坡度 100% 可步走）+ 透明玻璃观光电梯（一键直达）
 // 性能红线：全栋仅新增 1 张紧凑门头招牌纹理，其余全部纯色/顶点色共享材质与合批几何体，严守手机微信端 < 90 纹理红线。
 import * as THREE from 'three';
-import { makePerson, poseGuide } from './people.js?v=43';
-import { SculptBatch, makeSoftFootShadow } from './childhood-mascots.js?v=43';
+import { makePerson, poseGuide } from './people.js?v=44';
+import { SculptBatch, makeSoftFootShadow } from './childhood-mascots.js?v=44';
 
 export const HOSPITAL_STORAGE_KEY = 'pengxi_hospital_v1';
 

@@ -13,7 +13,7 @@ import {
   loftBone,
   SculptBatch,
   makeSoftFootShadow,
-} from './childhood-mascots.js?v=43';
+} from './childhood-mascots.js?v=44';
 
 export const LEGENDARY_STORAGE_KEY = 'pengxi_legendary_balls_v1';
 
